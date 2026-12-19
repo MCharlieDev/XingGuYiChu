@@ -249,7 +249,7 @@ XGYG1.<base64url(JSON 载荷，无填充)>.<FNV-1a 32 位校验，8 位小写十
 - **底部悬浮栏**（`WardrobeView.vue` 的 `.dock`）：`padding: 10px calc(14px + --safe-right) calc(10px + --safe-bottom) calc(14px + --safe-left)`；**Toast**（`ToastHost.vue`）底部 `28px + --safe-bottom`，手机端 `92px + --safe-bottom`，刚好浮在「我的搭配」栏与手势条之上。
 - **弹层**（`ModalDialog.vue`）：居中弹层四边叠加安全区、面板 `max-height` 扣掉上下安全区；底部抽屉左右叠加 `--safe-left / --safe-right`、底部 `18px + --safe-bottom`，`max-height: min(90dvh, 100dvh - --safe-top - 12px)`。
 - 非刘海设备 / 桌面浏览器上 `env()` 为 0，回退值与之前一致；只有真机进入安全区时才出现额外留白。验证脚本 `.research/safe-area.mjs` 通过覆盖 CSS 变量模拟：竖屏 390×844（top 47 / bottom 34）下顶栏高 111px、dock 底部内边距 44px、抽屉底部内边距 52px、Toast 距底 126px、展示卡页底部内边距 78px、滚到底时最后一张物品卡距 dock 仍有 35px；横屏 844×390（左右各 47、bottom 21）下顶栏左右内边距 72.32px、dock 左右内边距 61px，均无横向溢出。
-- 开发预览（仅 `import.meta.env.DEV` 生效）：`src/main.ts` 会在 hash 查询带 `safe=1`（竖屏：顶 47 / 底 34）或 `safe=landscape`（横屏：左右 47 / 底 21）时注入同名 CSS 变量覆盖 `env()`，方便在普通显示器 / 设计工作台里直接看到避让效果。用法：`/#/wardrobe?safe=1`、`/#/display?demo=1&safe=1`、横屏 `/#/wardrobe?safe=landscape`；去掉参数即恢复真实 `env()`，生产构建不包含这段逻辑。README 里的「设计工作台」预览地址就带着它。
+- 开发预览（仅 `import.meta.env.DEV` 生效）：`src/main.ts` 会在 hash 查询带 `safe=1`（竖屏：顶 47 / 底 34）或 `safe=landscape`（横屏：左右 47 / 底 21）时注入同名 CSS 变量覆盖 `env()`，方便在普通显示器 / 设计工作台里直接看到避让效果。用法：`/#/wardrobe?safe=1`、`/#/display?demo=1&safe=1`、横屏 `/#/wardrobe?safe=landscape`。选择的模式会记在 `sessionStorage`（键 `xgyc.preview-safe`），并且监听 `hashchange`：工作台里点顶栏导航、刷新或热更新后依然生效，地址随时改成 `safe=0` 即可清除模拟、恢复真实 `env()`（真机或去掉模拟时 `env()` 为 0，桌面浏览器里就没有额外留白）。生产构建不包含这段逻辑；README 里的「设计工作台」预览地址就带着 `safe=1`。
 
 ### 首页（`/`）
 
