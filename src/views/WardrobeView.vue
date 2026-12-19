@@ -43,6 +43,24 @@ const sheetOpen = ref(false);
 const shareOpen = ref(false);
 const clearOpen = ref(false);
 
+/** 全量数据有 670 件服饰：首屏只渲染 48 张卡，底部「加载更多」增量追加，避免一次铺开 670 个 DOM 节点 */
+const PAGE_SIZE = 48;
+const visibleCount = ref(PAGE_SIZE);
+const visibleClothing = computed(() => store.filteredClothing.slice(0, visibleCount.value));
+const remainingCount = computed(() => Math.max(0, store.filteredClothing.length - visibleCount.value));
+
+/** 过滤条件 / 关键词 / 数据变化后，回到第一页 */
+watch(
+  () => store.filteredClothing,
+  () => {
+    visibleCount.value = PAGE_SIZE;
+  },
+);
+
+function showMoreClothing(): void {
+  visibleCount.value += PAGE_SIZE;
+}
+
 /** 搜索框：v-model 计算属性直接读写 store.keyword */
 const keywordModel = computed<string>({
   get: () => store.keyword,
@@ -284,12 +302,19 @@ onMounted(() => {
 
           <div v-if="store.filteredClothing.length > 0" class="item-grid">
             <ClothingCard
-              v-for="item in store.filteredClothing"
+              v-for="item in visibleClothing"
               :key="item.id"
               :item="item"
               :selected="isSelected(item)"
               @activate="onCardActivate(item)"
             />
+          </div>
+
+          <div v-if="remainingCount > 0" class="load-more">
+            <button type="button" class="btn btn-soft load-more__btn" @click="showMoreClothing">
+              加载更多（还有 {{ remainingCount }} 件）
+            </button>
+            <span class="load-more__meta">已显示 {{ visibleClothing.length }} / {{ store.filteredClothing.length }} 件</span>
           </div>
 
           <div v-else class="workspace__empty card">
@@ -633,6 +658,23 @@ onMounted(() => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
   gap: clamp(10px, 1.2vw, 16px);
+}
+
+.load-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 14px 0 4px;
+}
+
+.load-more__btn {
+  min-width: 220px;
+}
+
+.load-more__meta {
+  font-size: 12px;
+  color: var(--muted);
 }
 
 /* ---------- 加载 / 错误 / 空态 ---------- */

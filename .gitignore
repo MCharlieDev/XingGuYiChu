@@ -3,6 +3,7 @@ dist/
 dist-ssr/
 .npm-cache/
 .research/
+.cache/
 *.local
 *.log
 *.tsbuildinfo

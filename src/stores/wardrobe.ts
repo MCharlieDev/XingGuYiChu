@@ -2,7 +2,7 @@
  * 星谷衣橱 · 当前搭配状态（Pinia setup store）
  *
  * 职责：
- * 1. 异步加载 + 校验静态数据（默认 fetch src/mock/data.json 经 Vite 暴露的 URL）；
+ * 1. 异步加载 + 校验静态数据（默认 fetch src/data/wardrobe.json 经 Vite 暴露的 URL；bwiki 全量数据由 scripts/build-data.mjs 生成）；
  * 2. 管理左侧筛选条件，并按「同维度 OR、跨维度 AND」过滤服饰；
  * 3. 管理服饰选择（按槽位单选，套装/连体衣与上装/下装互斥，饰品按子部位独立）；
  * 4. 管理妆发选择与固定色盘换色；
@@ -13,7 +13,7 @@
  */
 import { computed, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
-import wardrobeDataUrl from '../mock/data.json?url';
+import wardrobeDataUrl from '../data/wardrobe.json?url';
 import { encodeShareCode } from '../lib/shareCode';
 import { parseWardrobeData } from '../lib/wardrobeData';
 import {
@@ -59,7 +59,7 @@ async function defaultLoader(): Promise<unknown> {
 
 /**
  * 计算某件服饰落在哪个槽位。
- * 饰品按 accessorySlot 拆分为 5 个独立槽位；其余服饰一个 category 对应一个槽位。
+ * 饰品按 accessorySlot 拆分为 5 个独立槽位（头 / 面 / 耳 / 背 / 手持）；其余服饰一个 category 对应一个槽位。
  */
 export function getClothingSlot(item: ClothingItem): ClothingSlot {
   return item.category === 'accessory' ? `accessory:${item.accessorySlot}` : item.category;
@@ -100,7 +100,7 @@ function createEmptyClothingSelection(): Record<ClothingSlot, string | null> {
     shoes: null,
     'accessory:head': null,
     'accessory:face': null,
-    'accessory:hand': null,
+    'accessory:ear': null,
     'accessory:back': null,
     'accessory:held': null,
   };

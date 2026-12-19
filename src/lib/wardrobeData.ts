@@ -1,5 +1,5 @@
 /**
- * 静态服饰数据的运行时校验（对应 src/mock/data.json）。
+ * 静态服饰数据的运行时校验（src/data/wardrobe.json；旧的 src/mock/data.json 也走同一套校验）。
  *
  * TypeScript 只能在编译期检查代码里的类型，fetch 到的 JSON 是 unknown；
  * 这里在数据进入 store 之前做一次完整的结构校验：
@@ -25,6 +25,7 @@ import {
   type HairColorOption,
   type MakeupItemByKind,
   type MakeupItems,
+  type ItemMeta,
   type MakeupKind,
   type Material,
   type Size,
@@ -42,48 +43,59 @@ const CLOTHING_CATEGORIES: readonly ClothingCategory[] = [
   'shoes',
   'accessory',
 ];
-const ACCESSORY_SLOTS: readonly AccessorySlot[] = ['head', 'face', 'hand', 'back', 'held'];
+const ACCESSORY_SLOTS: readonly AccessorySlot[] = ['head', 'face', 'ear', 'back', 'held'];
 const CLOTHING_COLORS: readonly ClothingColor[] = [
   'white',
   'black',
   'grey',
-  'beige',
   'brown',
   'red',
   'pink',
   'orange',
   'yellow',
   'green',
+  'cyan',
   'blue',
-  'navy',
   'purple',
+  'silver',
+  'gold',
+  'multi',
 ];
 const MATERIALS: readonly Material[] = [
-  'cotton',
-  'linen',
-  'knit',
-  'wool',
+  'fabric',
   'denim',
-  'leather',
+  'plush',
   'silk',
-  'synthetic',
+  'metal',
+  'leather',
+  'knit',
+  'rubber',
+  'plastic',
+  'rattan',
+  'paper',
 ];
 const STYLES: readonly StyleTag[] = [
-  'casual',
-  'sweet',
-  'elegant',
-  'cool',
+  'fun',
+  'youthful',
+  'romantic',
+  'handsome',
+  'professional',
+  'classic',
   'sporty',
-  'retro',
-  'forest',
-  'preppy',
+  'artistic',
 ];
 const SIZES: readonly Size[] = ['S', 'M', 'L'];
 const ACQUISITION_CHANNELS: readonly AcquisitionChannel[] = [
   'gelianShop',
+  'tvShop',
   'gacha',
+  'curioShop',
+  'starMarket',
+  'wanliHouse',
+  'friendship',
   'event',
   'quest',
+  'starter',
   'other',
 ];
 const HAIR_COLOR_FAMILIES: readonly HairColorFamily[] = [
@@ -130,24 +142,71 @@ function readOptionalImage(obj: Record<string, unknown>, path: string): string |
   return obj.image === undefined ? undefined : asString(obj.image, `${path}.image`);
 }
 
+/** 允许空数组的枚举数组（目前用于 availableSizes：空数组 = 尺码暂未标注） */
+function asEnumArray<T extends string>(value: unknown, allowed: readonly T[], path: string): T[] {
+  return asArray(value, path).map((item, index) => asEnum(item, allowed, `${path}[${index}]`));
+}
+
+function asStringArray(value: unknown, path: string): string[] {
+  return asArray(value, path).map((item, index) => asString(item, `${path}[${index}]`));
+}
+
+/**
+ * 读取 bwiki 一并带回的可选资料（ItemMeta）。
+ * 只拷贝出现过的字段，保持「缺省即不带该键」的约定，避免把 undefined 塞进 JSON。
+ */
+function readOptionalMeta(obj: Record<string, unknown>, path: string): ItemMeta {
+  const meta: {
+    rarity?: number;
+    subCategory?: string;
+    sourceText?: string;
+    source?: AcquisitionChannel;
+    limited?: boolean;
+    activity?: string;
+    relatedNeighbors?: string[];
+    setName?: string;
+    components?: string[];
+  } = {};
+
+  if (obj.rarity !== undefined) {
+    if (typeof obj.rarity !== 'number' || !Number.isInteger(obj.rarity) || obj.rarity < 1) {
+      fail(`${path}.rarity 应为正整数`);
+    }
+    meta.rarity = obj.rarity;
+  }
+  if (obj.subCategory !== undefined) {
+    meta.subCategory = asString(obj.subCategory, `${path}.subCategory`);
+  }
+  if (obj.sourceText !== undefined) {
+    meta.sourceText = asString(obj.sourceText, `${path}.sourceText`);
+  }
+  if (obj.source !== undefined) {
+    meta.source = asEnum(obj.source, ACQUISITION_CHANNELS, `${path}.source`);
+  }
+  if (obj.limited !== undefined) {
+    if (typeof obj.limited !== 'boolean') fail(`${path}.limited 应为布尔值`);
+    meta.limited = obj.limited;
+  }
+  if (obj.activity !== undefined) {
+    meta.activity = asString(obj.activity, `${path}.activity`);
+  }
+  if (obj.relatedNeighbors !== undefined) {
+    meta.relatedNeighbors = asStringArray(obj.relatedNeighbors, `${path}.relatedNeighbors`);
+  }
+  if (obj.setName !== undefined) {
+    meta.setName = asString(obj.setName, `${path}.setName`);
+  }
+  if (obj.components !== undefined) {
+    meta.components = asStringArray(obj.components, `${path}.components`);
+  }
+  return meta;
+}
+
 function asEnum<T extends string>(value: unknown, allowed: readonly T[], path: string): T {
   if (typeof value !== 'string' || !(allowed as readonly string[]).includes(value)) {
     fail(`${path} 取值不合法：${JSON.stringify(value)}`);
   }
   return value as T;
-}
-
-/** 非空字符串枚举数组 */
-function asNonEmptyEnumArray<T extends string>(
-  value: unknown,
-  allowed: readonly T[],
-  path: string,
-): T[] {
-  const array = asArray(value, path);
-  if (array.length === 0) {
-    fail(`${path} 不能为空数组`);
-  }
-  return array.map((item, index) => asEnum(item, allowed, `${path}[${index}]`));
 }
 
 /** 校验并登记一个全局唯一 ID，返回原始 ID 字符串 */
@@ -215,17 +274,19 @@ function parseClothingItem(raw: unknown, path: string, seen: Set<string>): Cloth
   const image = readOptionalImage(obj, path);
   const category = asEnum(obj.category, CLOTHING_CATEGORIES, `${path}.category`);
 
-  // 固定词条：颜色 / 材质 / 风格均为不可为空的枚举数组
-  const colors = asNonEmptyEnumArray(obj.colors, CLOTHING_COLORS, `${path}.colors`);
-  const materials = asNonEmptyEnumArray(obj.materials, MATERIALS, `${path}.materials`);
-  const styles = asNonEmptyEnumArray(obj.styles, STYLES, `${path}.styles`);
-  // availableSizes 列出“能穿这件衣服的友邻尺码”，不在列表中的尺码视为不可穿
-  const availableSizes = asNonEmptyEnumArray(obj.availableSizes, SIZES, `${path}.availableSizes`);
+  // 固定词条：颜色 / 材质 / 风格来自 bwiki 原表，允许为空数组（原表有个别条目未标注材质 / 风格），界面按「未标注」展示
+  const colors = asEnumArray(obj.colors, CLOTHING_COLORS, `${path}.colors`);
+  const materials = asEnumArray(obj.materials, MATERIALS, `${path}.materials`);
+  const styles = asEnumArray(obj.styles, STYLES, `${path}.styles`);
+  // availableSizes 列出“能穿这件衣服的友邻尺码”，不在列表中的尺码视为不可穿；空数组 = bwiki 暂未标注
+  const availableSizes = asEnumArray(obj.availableSizes, SIZES, `${path}.availableSizes`);
   const source = asEnum(obj.source, ACQUISITION_CHANNELS, `${path}.source`);
+  const meta = readOptionalMeta(obj, path);
   const base = {
     id,
     name,
     ...(image === undefined ? {} : { image }),
+    ...meta,
     colors,
     materials,
     styles,
@@ -261,6 +322,7 @@ function parseMakeupItem<K extends MakeupKind>(
   const id = readUniqueId(obj.id, `${path}.id`, seen);
   const name = asString(obj.name, `${path}.name`);
   const image = readOptionalImage(obj, path);
+  const meta = readOptionalMeta(obj, path);
 
   const actualKind = asEnum(obj.kind, MAKEUP_KINDS, `${path}.kind`);
   if (actualKind !== kind) {
@@ -287,6 +349,7 @@ function parseMakeupItem<K extends MakeupKind>(
     id,
     name,
     ...(image === undefined ? {} : { image }),
+    ...meta,
     kind,
     availableColorIds,
   } as unknown as MakeupItemByKind[K];

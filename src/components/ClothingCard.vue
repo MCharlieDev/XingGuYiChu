@@ -5,7 +5,7 @@
  * - 可选中模式下是一个切换按钮（aria-pressed），选中时高亮并出现对勾；
  * - 图鉴等浏览场景把 selectable 设为 false，仅作为「查看详情」按钮。
  */
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import ItemGlyph from './ItemGlyph.vue';
 import {
   ACCESSORY_SLOT_LABEL,
@@ -44,11 +44,31 @@ const categoryLabel = computed(() =>
     : CLOTHING_CATEGORY_LABEL[props.item.category],
 );
 
-const colorText = computed(() =>
-  props.item.colors.map((color) => CLOTHING_COLOR_LABEL[color]).join(' / '),
-);
+const colorText = computed(() => {
+  const labels = props.item.colors.map((color) => CLOTHING_COLOR_LABEL[color]);
+  return labels.length > 0 ? labels.join(' / ') : '未标注';
+});
 
-const colorDot = computed(() => CLOTHING_COLOR_HEX[props.item.colors[0] ?? 'beige']);
+/** 卡片上只显示短文案（多色时「主色 +N」），完整色名放在 title 里，避免窄卡片把文字截掉 */
+const colorShort = computed(() => {
+  const colors = props.item.colors;
+  const [lead] = colors;
+  if (lead === undefined) return '未标注';
+  const leadLabel = CLOTHING_COLOR_LABEL[lead];
+  return colors.length > 1 ? `${leadLabel} +${colors.length - 1}` : leadLabel;
+});
+
+const colorDot = computed(() => CLOTHING_COLOR_HEX[props.item.colors[0] ?? 'grey']);
+
+/** 真实物品图：有 image 就显示，加载失败时自动回退到占位字形 */
+const imageFailed = ref(false);
+watch(
+  () => props.item.image,
+  () => {
+    imageFailed.value = false;
+  },
+);
+const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value);
 </script>
 
 <template>
@@ -67,7 +87,19 @@ const colorDot = computed(() => CLOTHING_COLOR_HEX[props.item.colors[0] ?? 'beig
     <span class="item-card__art">
       <span class="item-card__cat">{{ categoryLabel }}</span>
       <span class="item-card__ring" aria-hidden="true"></span>
-      <span class="item-card__glyph"><ItemGlyph :kind="slot" /></span>
+      <span class="item-card__glyph" :class="{ 'has-image': showImage }">
+        <img
+          v-if="showImage"
+          class="item-card__img"
+          :src="item.image"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable="false"
+          @error="imageFailed = true"
+        />
+        <ItemGlyph v-else :kind="slot" />
+      </span>
       <span v-if="selected" class="item-card__check" aria-hidden="true">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4.5 10.5l3.6 3.6 7.4-8" />
@@ -82,9 +114,13 @@ const colorDot = computed(() => CLOTHING_COLOR_HEX[props.item.colors[0] ?? 'beig
       </span>
       <span class="item-card__meta">
         <span class="item-card__color" :title="`固定颜色：${colorText}`">
-          <i aria-hidden="true"></i>{{ colorText }}
+          <i aria-hidden="true"></i>{{ colorShort }}
         </span>
-        <span class="item-card__sizes" :aria-label="`可穿尺码：${item.availableSizes.join('、')}`">
+        <span
+          v-if="item.availableSizes.length > 0"
+          class="item-card__sizes"
+          :aria-label="`可穿尺码：${item.availableSizes.join('、')}`"
+        >
           <span
             v-for="size in ALL_SIZES"
             :key="size"
@@ -170,6 +206,18 @@ const colorDot = computed(() => CLOTHING_COLOR_HEX[props.item.colors[0] ?? 'beig
 
 .item-card:hover .item-card__glyph {
   transform: scale(1.06) rotate(-2deg);
+}
+
+.item-card__glyph.has-image {
+  width: 56%;
+  height: 84%;
+}
+
+.item-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 12px rgba(40, 30, 20, 0.16));
 }
 
 .item-card__cat {
@@ -307,6 +355,11 @@ const colorDot = computed(() => CLOTHING_COLOR_HEX[props.item.colors[0] ?? 'beig
   .item-card__glyph {
     width: 42%;
     height: 52%;
+  }
+
+  .item-card__glyph.has-image {
+    width: 54%;
+    height: 80%;
   }
 
   .item-card__info {

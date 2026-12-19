@@ -23,14 +23,14 @@ const baseData = parseWardrobeData(wardrobeMock);
 
 /** 在基准数据基础上补充的服饰：覆盖下装 / 连体衣 / 套装 / 袜子 / 鞋子 / 多个饰品槽位 */
 const extraClothing: ClothingItem[] = [
-  { id: 'bottom-001', name: '测试下装', category: 'bottom', colors: ['blue'], materials: ['denim'], styles: ['casual', 'cool'], availableSizes: ['M', 'L'], source: 'gelianShop' },
-  { id: 'onepiece-001', name: '测试连体衣', category: 'onepiece', colors: ['green'], materials: ['cotton'], styles: ['sweet'], availableSizes: ['S', 'M'], source: 'quest' },
-  { id: 'suit-001', name: '测试套装', category: 'suit', colors: ['navy'], materials: ['wool'], styles: ['elegant', 'preppy'], availableSizes: ['M'], source: 'gacha' },
-  { id: 'socks-001', name: '测试袜子', category: 'socks', colors: ['white'], materials: ['cotton'], styles: ['casual'], availableSizes: ['S', 'M', 'L'], source: 'quest' },
-  { id: 'shoes-001', name: '测试鞋子', category: 'shoes', colors: ['brown'], materials: ['leather'], styles: ['retro'], availableSizes: ['M', 'L'], source: 'event' },
-  { id: 'accessory-002', name: '测试面饰', category: 'accessory', accessorySlot: 'face', colors: ['black'], materials: ['leather'], styles: ['cool'], availableSizes: ['S', 'M', 'L'], source: 'gacha' },
-  { id: 'accessory-003', name: '测试头饰二', category: 'accessory', accessorySlot: 'head', colors: ['pink'], materials: ['silk'], styles: ['sweet'], availableSizes: ['S'], source: 'event' },
-  { id: 'accessory-004', name: '测试手持', category: 'accessory', accessorySlot: 'held', colors: ['yellow'], materials: ['synthetic'], styles: ['sporty'], availableSizes: ['S', 'M'], source: 'other' },
+  { id: 'bottom-001', name: '测试下装', category: 'bottom', colors: ['blue'], materials: ['denim'], styles: ['fun', 'handsome'], availableSizes: ['M', 'L'], source: 'gelianShop' },
+  { id: 'onepiece-001', name: '测试连体衣', category: 'onepiece', colors: ['green'], materials: ['fabric'], styles: ['romantic'], availableSizes: ['S', 'M'], source: 'quest' },
+  { id: 'suit-001', name: '测试套装', category: 'suit', colors: ['cyan'], materials: ['plush'], styles: ['classic', 'professional'], availableSizes: ['M'], source: 'gacha' },
+  { id: 'socks-001', name: '测试袜子', category: 'socks', colors: ['white'], materials: ['fabric'], styles: ['fun'], availableSizes: ['S', 'M', 'L'], source: 'quest' },
+  { id: 'shoes-001', name: '测试鞋子', category: 'shoes', colors: ['brown'], materials: ['leather'], styles: ['artistic'], availableSizes: ['M', 'L'], source: 'event' },
+  { id: 'accessory-002', name: '测试面饰', category: 'accessory', accessorySlot: 'face', colors: ['black'], materials: ['leather'], styles: ['handsome'], availableSizes: ['S', 'M', 'L'], source: 'gacha' },
+  { id: 'accessory-003', name: '测试头饰二', category: 'accessory', accessorySlot: 'head', colors: ['pink'], materials: ['silk'], styles: ['romantic'], availableSizes: ['S'], source: 'event' },
+  { id: 'accessory-004', name: '测试手持', category: 'accessory', accessorySlot: 'held', colors: ['yellow'], materials: ['plastic'], styles: ['sporty'], availableSizes: ['S', 'M'], source: 'other' },
 ];
 
 /** 基准数据 + extraClothing + 眉 / 眼各一个，同样经过运行时校验 */
@@ -125,8 +125,8 @@ describe('mock/data.json 与 parseWardrobeData', () => {
     expect(tops.map((item) => item.id)).toEqual(['top-001', 'top-002']);
 
     // 两件上装的风格与友邻尺码互不相同
-    expect(tops[0]!.styles).toEqual(['sweet', 'elegant']);
-    expect(tops[1]!.styles).toEqual(['cool', 'retro']);
+    expect(tops[0]!.styles).toEqual(['romantic', 'classic']);
+    expect(tops[1]!.styles).toEqual(['handsome', 'artistic']);
     expect(tops[0]!.availableSizes).toEqual(['S', 'M']);
     expect(tops[1]!.availableSizes).toEqual(['M', 'L']);
 
@@ -187,7 +187,7 @@ describe('mock/data.json 与 parseWardrobeData', () => {
     );
   });
 
-  it('校验器校验服饰的枚举词条与非空数组', () => {
+  it('校验器校验服饰的枚举词条，并允许颜色 / 尺码为空数组（未标注）', () => {
     const badStyle = looseMock();
     badStyle.clothing[0]!.styles = ['vintage'];
     expect(() => parseWardrobeData(badStyle)).toThrow('clothing[0].styles[0] 取值不合法');
@@ -202,11 +202,11 @@ describe('mock/data.json 与 parseWardrobeData', () => {
 
     const emptySizes = looseMock();
     emptySizes.clothing[0]!.availableSizes = [];
-    expect(() => parseWardrobeData(emptySizes)).toThrow('clothing[0].availableSizes 不能为空数组');
+    expect(parseWardrobeData(emptySizes).clothing[0]!.availableSizes).toEqual([]);
 
     const emptyColors = looseMock();
     emptyColors.clothing[0]!.colors = [];
-    expect(() => parseWardrobeData(emptyColors)).toThrow('clothing[0].colors 不能为空数组');
+    expect(parseWardrobeData(emptyColors).clothing[0]!.colors).toEqual([]);
 
     const badCategory = looseMock();
     badCategory.clothing[0]!.category = 'dress';
@@ -324,7 +324,7 @@ describe('loadWardrobe：数据加载', () => {
     expect(store.isLoading).toBe(false);
   });
 
-  it('默认加载器通过 fetch 读取 mock/data.json 并解析 JSON', async () => {
+  it('默认加载器通过 fetch 读取 data/wardrobe.json 并解析 JSON', async () => {
     const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(
       async () =>
         new Response(JSON.stringify(wardrobeMock), {
@@ -338,7 +338,7 @@ describe('loadWardrobe：数据加载', () => {
     await store.loadWardrobe();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('mock/data.json');
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('data/wardrobe.json');
     expect(store.status).toBe('ready');
     expect(store.allClothing).toHaveLength(3);
   });
@@ -485,8 +485,8 @@ describe('筛选：toggleFilterValue / resetFilters / matchesClothingFilters', (
     expect(matchesClothingFilters(top, emptyFilters())).toBe(true);
 
     // 单个维度：命中任一取值即可
-    expect(matchesClothingFilters(top, { ...emptyFilters(), styles: ['cool', 'elegant'] })).toBe(true);
-    expect(matchesClothingFilters(top, { ...emptyFilters(), styles: ['cool', 'retro'] })).toBe(false);
+    expect(matchesClothingFilters(top, { ...emptyFilters(), styles: ['handsome', 'classic'] })).toBe(true);
+    expect(matchesClothingFilters(top, { ...emptyFilters(), styles: ['handsome', 'artistic'] })).toBe(false);
     expect(matchesClothingFilters(top, { ...emptyFilters(), sizes: ['M'] })).toBe(true);
     expect(matchesClothingFilters(top, { ...emptyFilters(), sizes: ['L'] })).toBe(false);
     expect(matchesClothingFilters(top, { ...emptyFilters(), categories: ['top', 'shoes'] })).toBe(true);
@@ -496,7 +496,7 @@ describe('筛选：toggleFilterValue / resetFilters / matchesClothingFilters', (
     // 跨维度：全部通过才命中
     const combined: WardrobeFilters = {
       categories: ['top'],
-      styles: ['elegant'],
+      styles: ['classic'],
       sources: ['gelianShop'],
       sizes: ['S', 'L'],
     };
@@ -539,7 +539,7 @@ describe('筛选：toggleFilterValue / resetFilters / matchesClothingFilters', (
 
     store.toggleFilterValue('categories', 'top');
     store.toggleFilterValue('categories', 'accessory');
-    store.toggleFilterValue('styles', 'retro');
+    store.toggleFilterValue('styles', 'artistic');
     expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-002', 'accessory-001']);
 
     store.toggleFilterValue('sources', 'gacha');
@@ -558,7 +558,7 @@ describe('筛选：toggleFilterValue / resetFilters / matchesClothingFilters', (
 
     // 筛选只影响 filteredClothing，不改动物品自带的固定词条与全量列表
     expect(store.allClothing).toHaveLength(3);
-    expect(store.allClothing[1]!.styles).toEqual(['cool', 'retro']);
+    expect(store.allClothing[1]!.styles).toEqual(['handsome', 'artistic']);
     expect(store.allClothing[1]!.availableSizes).toEqual(['M', 'L']);
   });
 
@@ -578,7 +578,7 @@ describe('筛选：toggleFilterValue / resetFilters / matchesClothingFilters', (
   it('resetFilters 清空四个维度', async () => {
     const store = await loadedStore();
     store.toggleFilterValue('categories', 'top');
-    store.toggleFilterValue('styles', 'sweet');
+    store.toggleFilterValue('styles', 'romantic');
     store.toggleFilterValue('sources', 'gelianShop');
     store.toggleFilterValue('sizes', 'S');
     expect(store.hasActiveFilters).toBe(true);

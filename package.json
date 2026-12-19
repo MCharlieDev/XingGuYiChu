@@ -2,7 +2,7 @@
   "name": "xinggu-yichu",
   "version": "0.1.0",
   "private": true,
-  "description": "星谷衣橱 — 《星布谷地》服饰搭配辅助工具 V1 核心骨架",
+  "description": "星谷衣橱 — 《星布谷地》玩家搭配手帐（数据来自星布谷地 bwiki）",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "data:fetch": "node scripts/fetch-wiki.mjs",
+    "data:build": "node scripts/build-data.mjs"
   },
   "dependencies": {
     "pinia": "^4.1.1",

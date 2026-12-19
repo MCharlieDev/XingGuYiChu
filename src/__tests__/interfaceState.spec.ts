@@ -392,7 +392,7 @@ describe('图鉴 store：入口 tab、六维筛选与关键字', () => {
   it('全部入口下只要选了任一服饰维度，妆发就被排除', async () => {
     await loadedStore();
     const wiki = useWikiStore();
-    wiki.toggleWikiFilterValue('materials', 'cotton');
+    wiki.toggleWikiFilterValue('materials', 'fabric');
     expect(wiki.entries.map((entry) => entry.item.id)).toEqual(['top-001']);
     expect(wiki.entries.every((entry) => entry.type === 'clothing')).toBe(true);
   });
@@ -400,7 +400,7 @@ describe('图鉴 store：入口 tab、六维筛选与关键字', () => {
   it('多维度叠加：风格 sweet + 尺码 L 只剩饰品；再叠加颜色 black 仍命中', async () => {
     await loadedStore();
     const wiki = useWikiStore();
-    wiki.toggleWikiFilterValue('styles', 'sweet');
+    wiki.toggleWikiFilterValue('styles', 'romantic');
     expect(wiki.entries.map((entry) => entry.item.id)).toEqual(['top-001', 'accessory-001']);
 
     wiki.toggleWikiFilterValue('sizes', 'L');

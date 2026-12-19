@@ -76,11 +76,12 @@ defineProps<{ kind: ClothingSlot | MakeupKind }>();
       <path d="M8 24 L4 21 M40 24 L44 21" />
     </template>
 
-    <!-- 饰品 · 手：戒指 -->
-    <template v-else-if="kind === 'accessory:hand'">
-      <circle cx="24" cy="31" r="8.5" />
-      <path d="M24 6 L31 13 L24 20 L17 13 Z" />
-      <path d="M17 13 H31" />
+    <!-- 饰品 · 耳：耳坠 -->
+    <template v-else-if="kind === 'accessory:ear'">
+      <circle cx="14" cy="16" r="4" />
+      <path d="M14 20 L10.5 28.5 L14 37 L17.5 28.5 Z" />
+      <circle cx="34" cy="16" r="4" />
+      <path d="M34 20 L30.5 28.5 L34 37 L37.5 28.5 Z" />
     </template>
 
     <!-- 饰品 · 背：小背包 -->

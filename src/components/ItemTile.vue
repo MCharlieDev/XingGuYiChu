@@ -5,7 +5,7 @@
  * - 妆发：展示类别、名称、可换颜色的色点与可选数量，并标出「可换色」。
  * 整张卡是一个 RouterLink，点击进入 /wiki/:id 详情页。
  */
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import ItemGlyph from './ItemGlyph.vue';
 import { getClothingSlot, useWardrobeStore } from '../stores/wardrobe';
@@ -66,11 +66,31 @@ const styleLabels = computed<string[]>(() =>
   clothing.value ? clothing.value.styles.map((style) => STYLE_LABEL[style]) : [],
 );
 
-const colorDot = computed(() => CLOTHING_COLOR_HEX[clothing.value?.colors[0] ?? 'beige']);
+const colorDot = computed(() => CLOTHING_COLOR_HEX[clothing.value?.colors[0] ?? 'grey']);
 
-const colorText = computed(() =>
-  clothing.value ? clothing.value.colors.map((color) => CLOTHING_COLOR_LABEL[color]).join(' / ') : '',
+/** 真实物品图：有 image 就显示，加载失败时自动回退到占位字形 */
+const imageFailed = ref(false);
+watch(
+  () => props.item.image,
+  () => {
+    imageFailed.value = false;
+  },
 );
+const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value);
+
+const colorText = computed(() => {
+  const colors = clothing.value?.colors ?? [];
+  return colors.length > 0 ? colors.map((color) => CLOTHING_COLOR_LABEL[color]).join(' / ') : '未标注';
+});
+
+/** 图鉴卡片上的短色名（多色时「主色 +N」），完整色名放在 title 里 */
+const colorShort = computed(() => {
+  const colors = clothing.value?.colors ?? [];
+  const [lead] = colors;
+  if (lead === undefined) return '未标注';
+  const leadLabel = CLOTHING_COLOR_LABEL[lead];
+  return colors.length > 1 ? `${leadLabel} +${colors.length - 1}` : leadLabel;
+});
 
 const sizeFlags = computed<{ size: Size; on: boolean; label: string }[]>(() =>
   ALL_SIZES.map((size) => ({
@@ -114,7 +134,19 @@ const swatchAria = computed(() => {
     <span class="wiki-tile__art">
       <span class="wiki-tile__cat">{{ kindLabel }}</span>
       <span class="wiki-tile__ring" aria-hidden="true"></span>
-      <span class="wiki-tile__glyph"><ItemGlyph :kind="glyphKind" /></span>
+      <span class="wiki-tile__glyph" :class="{ 'has-image': showImage }">
+        <img
+          v-if="showImage"
+          class="wiki-tile__img"
+          :src="item.image"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable="false"
+          @error="imageFailed = true"
+        />
+        <ItemGlyph v-else :kind="glyphKind" />
+      </span>
       <span v-if="!isClothing" class="wiki-tile__badge">可换色</span>
     </span>
 
@@ -127,9 +159,9 @@ const swatchAria = computed(() => {
         </span>
         <span class="wiki-tile__meta">
           <span class="wiki-tile__color" :title="`固定颜色：${colorText}`">
-            <i aria-hidden="true"></i>{{ colorText }}
+            <i aria-hidden="true"></i>{{ colorShort }}
           </span>
-          <span class="wiki-tile__sizes" :aria-label="sizeAria">
+          <span v-if="(clothing?.availableSizes.length ?? 0) > 0" class="wiki-tile__sizes" :aria-label="sizeAria">
             <span
               v-for="flag in sizeFlags"
               :key="flag.size"
@@ -229,6 +261,18 @@ const swatchAria = computed(() => {
 
 .wiki-tile:hover .wiki-tile__glyph {
   transform: scale(1.06) rotate(-2deg);
+}
+
+.wiki-tile__glyph.has-image {
+  width: 58%;
+  height: 84%;
+}
+
+.wiki-tile__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 12px rgba(40, 30, 20, 0.16));
 }
 
 .wiki-tile__cat {
@@ -391,6 +435,11 @@ const swatchAria = computed(() => {
   .wiki-tile__glyph {
     width: 42%;
     height: 52%;
+  }
+
+  .wiki-tile__glyph.has-image {
+    width: 54%;
+    height: 80%;
   }
 
   .wiki-tile__info {

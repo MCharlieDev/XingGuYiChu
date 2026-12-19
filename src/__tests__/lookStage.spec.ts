@@ -19,7 +19,7 @@ describe('lookStage：试衣间的部位与 2D 图层约定', () => {
     expect(new Set(values).size).toBe(values.length);
   });
 
-  it('叠放顺序：背饰 → 袜 → 鞋 → 下装 → 上装 → 连体衣 → 套装 → 眼 → 眉 → 头发 → 面饰 → 头饰 → 手饰 → 手持', () => {
+  it('叠放顺序：背饰 → 袜 → 鞋 → 下装 → 上装 → 连体衣 → 套装 → 眼 → 眉 → 头发 → 面饰 → 耳饰 → 头饰 → 手持', () => {
     const ascending: LookSlotKey[] = [
       'accessory:back',
       'socks',
@@ -32,8 +32,8 @@ describe('lookStage：试衣间的部位与 2D 图层约定', () => {
       'brow',
       'hair',
       'accessory:face',
+      'accessory:ear',
       'accessory:head',
-      'accessory:hand',
       'accessory:held',
     ];
     const ranked = [...ascending].sort((a, b) => LOOK_LAYER_Z[a] - LOOK_LAYER_Z[b]);
@@ -50,14 +50,15 @@ describe('lookStage：试衣间的部位与 2D 图层约定', () => {
     expect(LOOK_LAYER_Z.onepiece).toBeLessThan(LOOK_LAYER_Z.suit);
   });
 
-  it('妆发压在主服装之上：头发盖住眉眼，面饰与头饰再压在头发之上', () => {
+  it('妆发压在主服装之上：头发盖住眉眼，面饰、耳饰与头饰再压在头发之上', () => {
     expect(LOOK_LAYER_Z.suit).toBeLessThan(LOOK_LAYER_Z.eye);
     expect(LOOK_LAYER_Z.eye).toBeLessThan(LOOK_LAYER_Z.brow);
     expect(LOOK_LAYER_Z.brow).toBeLessThan(LOOK_LAYER_Z.hair);
     expect(LOOK_LAYER_Z.hair).toBeLessThan(LOOK_LAYER_Z['accessory:face']);
+    expect(LOOK_LAYER_Z['accessory:face']).toBeLessThan(LOOK_LAYER_Z['accessory:ear']);
+    expect(LOOK_LAYER_Z['accessory:ear']).toBeLessThan(LOOK_LAYER_Z['accessory:head']);
     expect(LOOK_LAYER_Z['accessory:face']).toBeLessThan(LOOK_LAYER_Z['accessory:head']);
-    expect(LOOK_LAYER_Z['accessory:head']).toBeLessThan(LOOK_LAYER_Z['accessory:hand']);
-    expect(LOOK_LAYER_Z['accessory:hand']).toBeLessThan(LOOK_LAYER_Z['accessory:held']);
+    expect(LOOK_LAYER_Z['accessory:head']).toBeLessThan(LOOK_LAYER_Z['accessory:held']);
   });
 
   it('isMakeupKey 只认头发 / 眉毛 / 眼睛，其余槽位（含饰品子槽）都判为服饰', () => {

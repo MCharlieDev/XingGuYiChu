@@ -7,7 +7,8 @@
  * 3. 妆发（头发 / 眉毛 / 眼睛）的颜色是可切换的“固定枚举”：物品只声明 availableColorIds，
  *    可选值必须来自 ColorPalette 色盘，不存在连续调色盘，也不允许任意色值。
  *
- * 注意：V1 的风格、材质、获取途径、色盘选项均为占位清单，接入官方全量数据时集中校准本文件即可。
+ * 注意：风格、颜色、材质、获取途径已按星布谷地 bwiki「服饰筛选 / 服饰套装」的真实词表校准
+ * （见 scripts/build-data.mjs 的映射表）；妆发色盘仍为 V1 占位，待官方色号页数据补齐后只改 colors 即可。
  */
 
 // ===========================================================================
@@ -24,8 +25,8 @@ export type ClothingCategory =
   | 'shoes'
   | 'accessory';
 
-/** 饰品的佩戴子部位：头 / 面 / 手 / 背 / 手持 */
-export type AccessorySlot = 'head' | 'face' | 'hand' | 'back' | 'held';
+/** 饰品的佩戴子部位（bwiki param9）：头 / 面 / 耳 / 背 / 手持（手套归在「手持配饰」下） */
+export type AccessorySlot = 'head' | 'face' | 'ear' | 'back' | 'held';
 
 /** 除饰品外的服饰部位（对应一个单选槽位） */
 export type GarmentSlot = Exclude<ClothingCategory, 'accessory'>;
@@ -35,44 +36,60 @@ export type ClothingColor =
   | 'white'
   | 'black'
   | 'grey'
-  | 'beige'
   | 'brown'
   | 'red'
   | 'pink'
   | 'orange'
   | 'yellow'
   | 'green'
+  | 'cyan'
   | 'blue'
-  | 'navy'
-  | 'purple';
+  | 'purple'
+  | 'silver'
+  | 'gold'
+  | 'multi';
 
 /** 服饰的固定材质词条 */
 export type Material =
-  | 'cotton'
-  | 'linen'
-  | 'knit'
-  | 'wool'
+  | 'fabric'
   | 'denim'
-  | 'leather'
+  | 'plush'
   | 'silk'
-  | 'synthetic';
+  | 'metal'
+  | 'leather'
+  | 'knit'
+  | 'rubber'
+  | 'plastic'
+  | 'rattan'
+  | 'paper';
 
 /** 服饰的固定风格标签 */
 export type StyleTag =
-  | 'casual'
-  | 'sweet'
-  | 'elegant'
-  | 'cool'
+  | 'fun'
+  | 'youthful'
+  | 'romantic'
+  | 'handsome'
+  | 'professional'
+  | 'classic'
   | 'sporty'
-  | 'retro'
-  | 'forest'
-  | 'preppy';
+  | 'artistic';
 
 /** 友邻尺码：S / M / L */
 export type Size = 'S' | 'M' | 'L';
 
-/** 获取途径（V1 占位清单：如格连商店、卡池等） */
-export type AcquisitionChannel = 'gelianShop' | 'gacha' | 'event' | 'quest' | 'other';
+/** 获取途径：按 bwiki 原始途径文本归类，精确原文保存在 ItemMeta.sourceText */
+export type AcquisitionChannel =
+  | 'gelianShop'
+  | 'tvShop'
+  | 'gacha'
+  | 'curioShop'
+  | 'starMarket'
+  | 'wanliHouse'
+  | 'friendship'
+  | 'event'
+  | 'quest'
+  | 'starter'
+  | 'other';
 
 /** 可换色的妆发系统：头发 / 眉毛 / 眼睛 */
 export type MakeupKind = 'hair' | 'brow' | 'eye';
@@ -100,7 +117,7 @@ export const CLOTHING_CATEGORY_LABEL: Readonly<Record<ClothingCategory, string>>
 export const ACCESSORY_SLOT_LABEL: Readonly<Record<AccessorySlot, string>> = {
   head: '头饰',
   face: '面饰',
-  hand: '手饰',
+  ear: '耳饰',
   back: '背饰',
   held: '手持',
 };
@@ -109,38 +126,43 @@ export const CLOTHING_COLOR_LABEL: Readonly<Record<ClothingColor, string>> = {
   white: '白色',
   black: '黑色',
   grey: '灰色',
-  beige: '米色',
   brown: '棕色',
   red: '红色',
   pink: '粉色',
   orange: '橙色',
   yellow: '黄色',
   green: '绿色',
+  cyan: '青色',
   blue: '蓝色',
-  navy: '藏青',
   purple: '紫色',
+  silver: '银色',
+  gold: '金色',
+  multi: '彩色',
 };
 
 export const MATERIAL_LABEL: Readonly<Record<Material, string>> = {
-  cotton: '棉',
-  linen: '亚麻',
-  knit: '针织',
-  wool: '毛呢',
-  denim: '牛仔',
-  leather: '皮革',
+  fabric: '布艺',
+  denim: '牛仔布',
+  plush: '毛绒',
   silk: '丝绸',
-  synthetic: '合成纤维',
+  metal: '金属',
+  leather: '皮革',
+  knit: '针织',
+  rubber: '橡胶',
+  plastic: '塑料',
+  rattan: '藤草',
+  paper: '纸制',
 };
 
 export const STYLE_LABEL: Readonly<Record<StyleTag, string>> = {
-  casual: '休闲',
-  sweet: '甜美',
-  elegant: '优雅',
-  cool: '酷感',
+  fun: '趣味',
+  youthful: '青春',
+  romantic: '浪漫',
+  handsome: '帅气',
+  professional: '职业',
+  classic: '古典',
   sporty: '运动',
-  retro: '复古',
-  forest: '森系',
-  preppy: '学院',
+  artistic: '艺术',
 };
 
 export const SIZE_LABEL: Readonly<Record<Size, string>> = {
@@ -151,9 +173,15 @@ export const SIZE_LABEL: Readonly<Record<Size, string>> = {
 
 export const ACQUISITION_CHANNEL_LABEL: Readonly<Record<AcquisitionChannel, string>> = {
   gelianShop: '格连商店',
-  gacha: '卡池',
+  tvShop: '络米电视购',
+  gacha: '星海唤舟',
+  curioShop: '奇物商城',
+  starMarket: '星空街市',
+  wanliHouse: '万礼馆',
+  friendship: '友邻',
   event: '活动',
   quest: '任务',
+  starter: '初始解锁',
   other: '其他',
 };
 
@@ -187,7 +215,7 @@ export const CLOTHING_SLOT_ORDER: readonly ClothingSlot[] = [
   'shoes',
   'accessory:head',
   'accessory:face',
-  'accessory:hand',
+  'accessory:ear',
   'accessory:back',
   'accessory:held',
 ];
@@ -202,7 +230,7 @@ export const CLOTHING_SLOT_LABEL: Readonly<Record<ClothingSlot, string>> = {
   shoes: CLOTHING_CATEGORY_LABEL.shoes,
   'accessory:head': ACCESSORY_SLOT_LABEL.head,
   'accessory:face': ACCESSORY_SLOT_LABEL.face,
-  'accessory:hand': ACCESSORY_SLOT_LABEL.hand,
+  'accessory:ear': ACCESSORY_SLOT_LABEL.ear,
   'accessory:back': ACCESSORY_SLOT_LABEL.back,
   'accessory:held': ACCESSORY_SLOT_LABEL.held,
 };
@@ -210,12 +238,37 @@ export const CLOTHING_SLOT_LABEL: Readonly<Record<ClothingSlot, string>> = {
 /**
  * 搭配中的服饰槽位：
  * - 上装 / 下装 / 连体衣 / 套装 / 袜子 / 鞋子 各 1 个槽位；
- * - 饰品按子部位拆成 5 个槽位（accessory:head 等），不同子部位可以同时佩戴。
+ * - 饰品按子部位拆成 5 个槽位（accessory:head / face / ear / back / held），不同子部位可以同时佩戴。
  */
 export type ClothingSlot = GarmentSlot | `accessory:${AccessorySlot}`;
 
+/**
+ * 从 bwiki 一并带回来的可选资料（展示 / 详情用，不参与搭配逻辑）。
+ * 字段都可缺省：手工编写的 mock 或未来只填核心词条的物品仍然合法。
+ */
+export interface ItemMeta {
+  /** 稀有度（星级，bwiki param3：1 / 3 / 4 / 5 / 6） */
+  readonly rarity?: number;
+  /** 更细一级的子类别原文，例如 连体裤 / T恤 / 短发 / 头部饰品 */
+  readonly subCategory?: string;
+  /** 获取途径原文（含礼盒、活动等长文本），界面优先展示它而不是归类后的 source */
+  readonly sourceText?: string;
+  /** 获取途径归类；服饰上为必填（见 ClothingBase），妆发与旧版手写 mock 可缺省 */
+  readonly source?: AcquisitionChannel;
+  /** 是否限时（bwiki param12 = 限时） */
+  readonly limited?: boolean;
+  /** 相关活动名（bwiki param11，可为空） */
+  readonly activity?: string;
+  /** 可穿这件服饰的友邻名单（bwiki param8 相关友邻，可为空） */
+  readonly relatedNeighbors?: readonly string[];
+  /** 所属套组名（服饰；由「服饰套装」页的组件列表回填） */
+  readonly setName?: string;
+  /** 套装包含的组件名称（仅套装使用） */
+  readonly components?: readonly string[];
+}
+
 /** 所有服饰的公共字段（固定词条，全部 readonly） */
-export interface ClothingBase {
+export interface ClothingBase extends ItemMeta {
   /** 稳定唯一 ID，例如 top-001 */
   readonly id: string;
   /** 展示名称 */
@@ -231,7 +284,7 @@ export interface ClothingBase {
   readonly materials: readonly Material[];
   /** 固定风格标签 */
   readonly styles: readonly StyleTag[];
-  /** 可穿这件衣服的友邻尺码（S/M/L 的子集）；不在列表里的尺码即“不能穿” */
+  /** 可穿这件衣服的友邻尺码（S/M/L 的子集）；不在列表里的尺码即“不能穿”，空数组表示数据暂未标注尺码 */
   readonly availableSizes: readonly Size[];
   /** 获取途径 */
   readonly source: AcquisitionChannel;
@@ -257,7 +310,7 @@ export type ClothingItem = AccessoryItem | GarmentItem;
 // ===========================================================================
 
 /** 妆发物品的公共字段：颜色只能从固定色盘 ID 里选 */
-export interface MakeupBase {
+export interface MakeupBase extends ItemMeta {
   /** 稳定唯一 ID，例如 hair-001 */
   readonly id: string;
   /** 展示名称 */

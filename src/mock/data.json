@@ -30,8 +30,8 @@
       "name": "奶油泡泡袖衬衫",
       "category": "top",
       "colors": ["white"],
-      "materials": ["cotton"],
-      "styles": ["sweet", "elegant"],
+      "materials": ["fabric"],
+      "styles": ["romantic", "classic"],
       "availableSizes": ["S", "M"],
       "source": "gelianShop"
     },
@@ -41,7 +41,7 @@
       "category": "top",
       "colors": ["brown"],
       "materials": ["denim"],
-      "styles": ["cool", "retro"],
+      "styles": ["handsome", "artistic"],
       "availableSizes": ["M", "L"],
       "source": "gacha"
     },
@@ -51,8 +51,8 @@
       "category": "accessory",
       "accessorySlot": "head",
       "colors": ["black"],
-      "materials": ["wool"],
-      "styles": ["sweet", "retro"],
+      "materials": ["plush"],
+      "styles": ["romantic", "artistic"],
       "availableSizes": ["S", "M", "L"],
       "source": "event"
     }

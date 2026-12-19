@@ -58,9 +58,9 @@ describe('glyphKindForItem：物品 → 占位插画形状', () => {
 
 describe('tintForItem：物品 → 小图底色', () => {
   it('服饰取第一个风格对应的粉彩（与物品大卡同一套 STYLE_TINT）', () => {
-    expect(topSweet.styles[0]).toBe('sweet');
-    expect(tintForItem(topSweet)).toBe(STYLE_TINT.sweet);
-    expect(tintForItem(topCool)).toBe(STYLE_TINT.cool);
+    expect(topSweet.styles[0]).toBe('romantic');
+    expect(tintForItem(topSweet)).toBe(STYLE_TINT.romantic);
+    expect(tintForItem(topCool)).toBe(STYLE_TINT.handsome);
     expect(tintForItem(hat)).toBe(STYLE_TINT[hat.styles[0]!]);
     expect(tintForStyle(undefined)).toBe('honey');
   });
@@ -76,7 +76,7 @@ describe('tintForItem：物品 → 小图底色', () => {
   it('带 image 的服饰仍然能正常取形状与底色（图片加载失败时还能回退占位图）', () => {
     const withImage = { ...topSweet, image: '/assets/clothing/top-001.png' };
     expect(glyphKindForItem(withImage)).toBe('top');
-    expect(tintForItem(withImage)).toBe(STYLE_TINT.sweet);
+    expect(tintForItem(withImage)).toBe(STYLE_TINT.romantic);
   });
 });
 

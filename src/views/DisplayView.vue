@@ -84,25 +84,25 @@ const PRIMARY_SLOTS: readonly ClothingSlot[] = ['top', 'bottom', 'onepiece', 'su
 const ACCENT_SLOTS: readonly ClothingSlot[] = [
   'accessory:head',
   'accessory:face',
-  'accessory:hand',
+  'accessory:ear',
   'accessory:back',
   'accessory:held',
 ];
 
 /**
- * 服饰在拼贴里的阅读顺序：先头饰 / 面饰，再上身、下身，然后袜子、鞋子，最后手饰、背饰、手持。
+ * 服饰在拼贴里的阅读顺序：先头饰 / 面饰 / 耳饰，再上身、下身，然后袜子、鞋子，最后背饰、手持。
  * 妆发（头发 / 眉毛 / 眼睛）统一排在服饰前面，所以这里不包含连体衣之前的空档说明。
  */
 const LOOK_SLOT_ORDER: readonly ClothingSlot[] = [
   'accessory:head',
   'accessory:face',
+  'accessory:ear',
   'top',
   'bottom',
   'onepiece',
   'suit',
   'socks',
   'shoes',
-  'accessory:hand',
   'accessory:back',
   'accessory:held',
 ];

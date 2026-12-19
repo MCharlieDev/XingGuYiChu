@@ -6,7 +6,7 @@
  * - 「用它去搭配」把条目带入当前搭配（服饰按槽位替换，妆发选中并保留已选颜色），然后跳到工作区。
  * 详情数据来自 wardrobe store 已加载的数据，不再单独请求接口。
  */
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import SiteHeader from '../components/SiteHeader.vue';
 import ItemGlyph from '../components/ItemGlyph.vue';
@@ -43,6 +43,8 @@ interface FieldView {
   label: string;
   /** 纯文本值（尺码行里是「S、M 码可穿」的补充说明） */
   text?: string;
+  /** 可跳转到图鉴条目的文字（如所属套装） */
+  linkTo?: string;
   /** 标签胶囊值（材质、风格） */
   chips?: string[];
   /** 带色点的颜色值 */
@@ -102,40 +104,98 @@ const glyphKind = computed<ClothingSlot | MakeupKind>(() => {
   return makeup.value?.kind ?? 'hair';
 });
 
+/** bwiki 真实物品图：有 image 就显示，加载失败回退到占位字形（与列表卡同一套策略） */
+const imageFailed = ref(false);
+watch(
+  () => item.value?.image,
+  () => {
+    imageFailed.value = false;
+  },
+);
+const showImage = computed(() => Boolean(item.value?.image) && !imageFailed.value);
+
 const leadText = computed(() =>
   isClothing.value
     ? '颜色和材质由游戏固定，不能更换；下面是它的全部固定词条。'
     : '颜色可以在固定色盘里更换，下面是这款妆发当前支持的全部色号。',
 );
 
-/** 服饰的固定词条（顺序：部位 → 颜色 → 材质 → 风格 → 获取途径 → 尺码） */
+/** 服饰与妆发共用的补充词条：稀有度、获取途径原文、限时活动、相关友邻、所属套装 */
+function metaFieldsOf(entry: ClothingItem | MakeupItem): FieldView[] {
+  const fields: FieldView[] = [];
+  if (typeof entry.rarity === 'number' && entry.rarity > 0) {
+    fields.push({ label: '稀有度', text: '★'.repeat(Math.min(6, entry.rarity)) });
+  }
+  fields.push({
+    label: '获取途径',
+    text: entry.sourceText ?? (entry.source ? ACQUISITION_CHANNEL_LABEL[entry.source] : '未标注'),
+  });
+  if (entry.activity) fields.push({ label: '活动', text: entry.activity });
+  if (entry.relatedNeighbors && entry.relatedNeighbors.length > 0) {
+    fields.push({ label: '相关友邻', chips: [...entry.relatedNeighbors] });
+  }
+  if (!('kind' in entry) && entry.category !== 'suit' && entry.setName) {
+    const suit = store.allClothing.find(
+      (candidate) => candidate.category === 'suit' && candidate.name === entry.setName,
+    );
+    fields.push({ label: '所属套装', text: entry.setName, linkTo: suit?.id });
+  }
+  return fields;
+}
+
+/** 服饰的固定词条（顺序：部位 → 颜色 → 材质 → 风格 → 套装组件/尺码 → 补充词条） */
 const clothingFields = computed<FieldView[]>(() => {
   const c = clothing.value;
   if (!c) return [];
-  const missing = ALL_SIZES.filter((size) => !c.availableSizes.includes(size));
-  const sizeText =
-    missing.length === 0
-      ? `${c.availableSizes.join('、')} 码均可穿`
-      : `${c.availableSizes.join('、')} 码可穿 · ${missing.join('、')} 码不可穿`;
-  return [
-    { label: '部位', text: kindPill.value },
-    {
+  const fields: FieldView[] = [{ label: '部位', text: kindPill.value }];
+  // bwiki 的二级分类（如 连体裤 / 连衣裙 / 帽子），比大类更具体
+  if (c.subCategory) fields.push({ label: '细分类别', text: c.subCategory });
+  if (c.colors.length > 0) {
+    fields.push({
       label: '固定颜色',
       dots: c.colors.map((color: ClothingColor) => ({
         label: CLOTHING_COLOR_LABEL[color],
         hex: CLOTHING_COLOR_HEX[color],
       })),
-    },
-    { label: '固定材质', chips: c.materials.map((material) => MATERIAL_LABEL[material]) },
-    { label: '风格标签', chips: c.styles.map((style) => STYLE_LABEL[style]) },
-    { label: '获取途径', text: ACQUISITION_CHANNEL_LABEL[c.source] },
-    {
+    });
+  } else {
+    fields.push({ label: '固定颜色', text: '未标注' });
+  }
+  if (c.materials.length > 0) {
+    fields.push({ label: '固定材质', chips: c.materials.map((material) => MATERIAL_LABEL[material]) });
+  } else {
+    fields.push({ label: '固定材质', text: '未标注' });
+  }
+  if (c.styles.length > 0) {
+    fields.push({ label: '风格标签', chips: c.styles.map((style) => STYLE_LABEL[style]) });
+  } else {
+    fields.push({ label: '风格标签', text: '未标注' });
+  }
+  if (c.category === 'suit' && c.components && c.components.length > 0) {
+    fields.push({ label: '套装组件', text: c.components.join('、') });
+  }
+  const missing = ALL_SIZES.filter((size) => !c.availableSizes.includes(size));
+  if (c.availableSizes.length === 0) {
+    fields.push({ label: '友邻尺码', text: '暂未标注尺码' });
+  } else {
+    const sizeText =
+      missing.length === 0
+        ? `${c.availableSizes.join('、')} 码均可穿`
+        : `${c.availableSizes.join('、')} 码可穿 · ${missing.join('、')} 码不可穿`;
+    fields.push({
       label: '友邻尺码',
       sizeDots: ALL_SIZES.map((size) => ({ size, on: c.availableSizes.includes(size) })),
       text: sizeText,
-    },
-  ];
+    });
+  }
+  fields.push(...metaFieldsOf(c));
+  return fields;
 });
+
+/** 妆发的补充词条（与服饰共用的 metaFieldsOf） */
+const makeupMetaFields = computed<FieldView[]>(() =>
+  makeup.value ? metaFieldsOf(makeup.value) : [],
+);
 
 /** 妆发可选色号：从固定色盘里按物品的 availableColorIds 过滤 */
 const makeupSwatches = computed<SwatchView[]>(() => {
@@ -250,7 +310,18 @@ onMounted(() => {
           <div class="detail__art">
             <span class="detail__pill">{{ kindPill }}</span>
             <span class="detail__ring" aria-hidden="true"></span>
-            <span class="detail__glyph"><ItemGlyph :kind="glyphKind" /></span>
+            <span class="detail__glyph" :class="{ 'has-image': showImage }">
+              <img
+                v-if="showImage"
+                class="detail__img"
+                :src="item.image"
+                alt=""
+                decoding="async"
+                draggable="false"
+                @error="imageFailed = true"
+              />
+              <ItemGlyph v-else :kind="glyphKind" />
+            </span>
           </div>
 
           <div class="detail__body">
@@ -285,6 +356,13 @@ onMounted(() => {
                       </span>
                       <span class="value-size-text">{{ field.text }}</span>
                     </template>
+                    <RouterLink
+                      v-else-if="field.linkTo"
+                      class="field__link"
+                      :to="{ name: 'wiki-item', params: { id: field.linkTo } }"
+                    >
+                      {{ field.text }}
+                    </RouterLink>
                     <template v-else>{{ field.text }}</template>
                   </dd>
                 </div>
@@ -304,6 +382,15 @@ onMounted(() => {
                 <div class="field">
                   <dt class="field__label">可选颜色</dt>
                   <dd class="field__value">共 {{ makeupSwatches.length }} 种</dd>
+                </div>
+                <div v-for="field in makeupMetaFields" :key="field.label" class="field">
+                  <dt class="field__label">{{ field.label }}</dt>
+                  <dd class="field__value">
+                    <span v-if="field.chips" class="value-chips">
+                      <span v-for="chip in field.chips" :key="chip" class="value-chip">{{ chip }}</span>
+                    </span>
+                    <template v-else>{{ field.text }}</template>
+                  </dd>
                 </div>
               </dl>
               <ul v-if="makeupSwatches.length > 0" class="palette" :aria-label="`可选颜色共 ${makeupSwatches.length} 种`">
@@ -496,6 +583,29 @@ onMounted(() => {
   width: 46%;
   aspect-ratio: 1;
   color: var(--tint-ink);
+}
+
+.detail__glyph.has-image {
+  width: 72%;
+}
+
+.detail__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 22px rgba(40, 30, 20, 0.18));
+}
+
+.field__link {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.field__link:hover {
+  color: var(--primary-strong);
 }
 
 .detail__body {
@@ -873,6 +983,11 @@ onMounted(() => {
     width: auto;
     height: 58%;
     aspect-ratio: 1;
+  }
+
+  .detail__glyph.has-image {
+    width: auto;
+    height: 86%;
   }
 
   .detail__ring {

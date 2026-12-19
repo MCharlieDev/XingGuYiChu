@@ -7,14 +7,14 @@ import type { ClothingItem, ClothingSlot, MakeupItem, MakeupKind, StyleTag } fro
 export type TintName = 'honey' | 'clay' | 'green' | 'lake' | 'violet';
 
 export const STYLE_TINT: Readonly<Record<StyleTag, TintName>> = {
-  casual: 'honey',
-  sweet: 'clay',
-  elegant: 'violet',
-  cool: 'lake',
+  fun: 'honey',
+  youthful: 'green',
+  romantic: 'clay',
+  handsome: 'lake',
+  professional: 'violet',
+  classic: 'honey',
   sporty: 'green',
-  retro: 'honey',
-  forest: 'green',
-  preppy: 'lake',
+  artistic: 'violet',
 };
 
 export function tintForStyle(style: StyleTag | undefined): TintName {
