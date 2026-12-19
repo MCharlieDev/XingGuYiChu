@@ -15,14 +15,15 @@ import { useToast } from '../composables/useToast';
 
 const router = useRouter();
 const store = useWardrobeStore();
-const { allClothing, status, selectedClothingIds, hasAnySelection } = storeToRefs(store);
+const { allSuits, allWearableClothing, status, selectedClothingIds, hasAnySelection } = storeToRefs(store);
 const toast = useToast();
 
 const code = ref('');
 const importError = ref<string | null>(null);
 
-/** 已收录的服饰件数（只数服饰，由数据动态得出；mock 阶段为 3） */
-const clothingCount = computed(() => allClothing.value.length);
+/** 已收录的散件 / 套装数量（都只数服饰：妆发不算服装，也不显示在这行里） */
+const clothingCount = computed(() => allWearableClothing.value.length);
+const suitCount = computed(() => allSuits.value.length);
 
 /** 主按钮文案：没选过 = 开始搭配；已有搭配 = 继续搭配（服饰件数 > 0 时带上件数） */
 const primaryLabel = computed(() => {
@@ -137,7 +138,7 @@ function retryLoad(): void {
 
       <p class="home__count" aria-live="polite">
         <template v-if="store.isReady">
-          已收录 <strong>{{ clothingCount }}</strong> 件服饰
+          已收录 <strong>{{ clothingCount }}</strong> 件散件 · <strong>{{ suitCount }}</strong> 套套装
         </template>
         <template v-else-if="status === 'error'">
           衣橱数据没能打开，<button type="button" class="home__retry" @click="retryLoad">重新加载</button>

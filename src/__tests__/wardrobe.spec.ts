@@ -12,7 +12,7 @@ import {
   type ShareCodeErrorCode,
 } from '../lib/shareCode';
 import { getClothingSlot, matchesClothingFilters, useWardrobeStore } from '../stores/wardrobe';
-import type { ClothingItem, OutfitSnapshot, WardrobeFilters } from '../types';
+import type { ClothingItem, OutfitSnapshot, WardrobeFilters, WearableClothingItem } from '../types';
 
 // ---------------------------------------------------------------------------
 // 测试夹具
@@ -25,7 +25,7 @@ const baseData = parseWardrobeData(wardrobeMock);
 const extraClothing: ClothingItem[] = [
   { id: 'bottom-001', name: '测试下装', category: 'bottom', colors: ['blue'], materials: ['denim'], styles: ['fun', 'handsome'], availableSizes: ['M', 'L'], source: 'gelianShop' },
   { id: 'onepiece-001', name: '测试连体衣', category: 'onepiece', colors: ['green'], materials: ['fabric'], styles: ['romantic'], availableSizes: ['S', 'M'], source: 'quest' },
-  { id: 'suit-001', name: '测试套装', category: 'suit', colors: ['cyan'], materials: ['plush'], styles: ['classic', 'professional'], availableSizes: ['M'], source: 'gacha' },
+  { id: 'suit-001', name: '测试套装', category: 'suit', components: ['测试下装', '测试袜子'], colors: ['cyan'], materials: ['plush'], styles: ['classic', 'professional'], availableSizes: [], source: 'gacha' },
   { id: 'socks-001', name: '测试袜子', category: 'socks', colors: ['white'], materials: ['fabric'], styles: ['fun'], availableSizes: ['S', 'M', 'L'], source: 'quest' },
   { id: 'shoes-001', name: '测试鞋子', category: 'shoes', colors: ['brown'], materials: ['leather'], styles: ['artistic'], availableSizes: ['M', 'L'], source: 'event' },
   { id: 'accessory-002', name: '测试面饰', category: 'accessory', accessorySlot: 'face', colors: ['black'], materials: ['leather'], styles: ['handsome'], availableSizes: ['S', 'M', 'L'], source: 'gacha' },
@@ -298,7 +298,8 @@ describe('loadWardrobe：数据加载', () => {
     expect(store.isLoading).toBe(false);
     expect(store.error).toBeNull();
     expect(store.allClothing.map((item) => item.id)).toEqual(['top-001', 'top-002', 'accessory-001']);
-    expect(store.filteredClothing).toHaveLength(3);
+    // V1.5 默认停在上装页签：全部 3 件里只有 2 件上装会列出来
+    expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-001', 'top-002']);
     expect(store.hairItems.map((item) => item.id)).toEqual(['hair-001']);
     expect(store.browItems).toEqual([]);
     expect(store.eyeItems).toEqual([]);
@@ -363,7 +364,7 @@ describe('loadWardrobe：数据加载', () => {
   it('加载失败会清空已加载数据、已选搭配与筛选条件，之后可重新加载恢复', async () => {
     const store = await loadedStore(richData);
     store.selectClothing('top-001');
-    store.toggleFilterValue('categories', 'top');
+    store.toggleFilterValue('styles', 'romantic');
 
     await store.loadWardrobe(async () => ({ unexpected: true }));
 
@@ -474,14 +475,14 @@ describe('loadWardrobe：数据加载', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 三、筛选
+// 三、筛选（V1.5：部位不再进筛选——外层页签切换 categoryTab；筛选条只保留风格 / 获取途径 / 友邻尺码）
 // ---------------------------------------------------------------------------
 
-describe('筛选：toggleFilterValue / resetFilters / matchesClothingFilters', () => {
-  const emptyFilters = (): WardrobeFilters => ({ categories: [], styles: [], sources: [], sizes: [] });
+describe('筛选：部位页签 + toggleFilterValue / resetFilters / matchesClothingFilters', () => {
+  const emptyFilters = (): WardrobeFilters => ({ styles: [], sources: [], sizes: [] });
 
   it('matchesClothingFilters：空条件放行，同维度 OR、跨维度 AND', () => {
-    const top = baseData.clothing[0]!; // top-001：sweet/elegant，S/M，gelianShop
+    const top = baseData.clothing[0]! as WearableClothingItem; // top-001：romantic/classic，S/M，gelianShop
     expect(matchesClothingFilters(top, emptyFilters())).toBe(true);
 
     // 单个维度：命中任一取值即可
@@ -489,13 +490,10 @@ describe('筛选：toggleFilterValue / resetFilters / matchesClothingFilters', (
     expect(matchesClothingFilters(top, { ...emptyFilters(), styles: ['handsome', 'artistic'] })).toBe(false);
     expect(matchesClothingFilters(top, { ...emptyFilters(), sizes: ['M'] })).toBe(true);
     expect(matchesClothingFilters(top, { ...emptyFilters(), sizes: ['L'] })).toBe(false);
-    expect(matchesClothingFilters(top, { ...emptyFilters(), categories: ['top', 'shoes'] })).toBe(true);
-    expect(matchesClothingFilters(top, { ...emptyFilters(), categories: ['bottom'] })).toBe(false);
     expect(matchesClothingFilters(top, { ...emptyFilters(), sources: ['gacha'] })).toBe(false);
 
     // 跨维度：全部通过才命中
     const combined: WardrobeFilters = {
-      categories: ['top'],
       styles: ['classic'],
       sources: ['gelianShop'],
       sizes: ['S', 'L'],
@@ -506,88 +504,93 @@ describe('筛选：toggleFilterValue / resetFilters / matchesClothingFilters', (
   });
 
   it('getClothingSlot：普通服饰按 category，饰品按 accessorySlot 拆分', () => {
-    expect(getClothingSlot(baseData.clothing[0]!)).toBe('top');
-    expect(getClothingSlot(extraClothing[1]!)).toBe('onepiece');
-    expect(getClothingSlot(baseData.clothing[2]!)).toBe('accessory:head');
-    expect(getClothingSlot(extraClothing[5]!)).toBe('accessory:face');
+    expect(getClothingSlot(baseData.clothing[0]! as WearableClothingItem)).toBe('top');
+    expect(getClothingSlot(extraClothing[1]! as WearableClothingItem)).toBe('onepiece');
+    expect(getClothingSlot(baseData.clothing[2]! as WearableClothingItem)).toBe('accessory:head');
+    expect(getClothingSlot(extraClothing[5]! as WearableClothingItem)).toBe('accessory:face');
   });
 
   it('未加载数据时筛选结果为空，也不抛错', () => {
     const store = useWardrobeStore();
-    store.toggleFilterValue('categories', 'top');
+    store.toggleFilterValue('styles', 'romantic');
     expect(store.hasActiveFilters).toBe(true);
     expect(store.filteredClothing).toEqual([]);
   });
 
-  it('按分类过滤：同维度多选为 OR，再次点击同一取值可取消', async () => {
-    const store = await loadedStore();
-
-    store.toggleFilterValue('categories', 'top');
+  it('外层部位页签：默认上装，切换页签后只列该部位的散件；切页签不算筛选条件；套装不进散件页签', async () => {
+    const store = await loadedStore(richData);
+    expect(store.categoryTab).toBe('top');
     expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-001', 'top-002']);
 
-    store.toggleFilterValue('categories', 'accessory');
-    expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-001', 'top-002', 'accessory-001']);
-
-    store.toggleFilterValue('categories', 'top');
-    store.toggleFilterValue('categories', 'accessory');
+    store.setCategoryTab('accessory');
+    // 饰品是一个部位页签：头饰 / 面饰 / 手饰等子槽位都在里面，由卡片角标区分
+    expect(store.filteredClothing.map((item) => item.id)).toEqual([
+      'accessory-001',
+      'accessory-002',
+      'accessory-003',
+      'accessory-004',
+    ]);
     expect(store.hasActiveFilters).toBe(false);
-    expect(store.filteredClothing).toHaveLength(3);
+
+    store.setCategoryTab('bottom');
+    expect(store.filteredClothing.map((item) => item.id)).toEqual(['bottom-001']);
+
+    store.setCategoryTab('top');
+    store.setCategoryTab('accessory');
+    expect(store.filteredClothing).toHaveLength(4);
+    expect(store.filteredClothing.some((item) => item.id === 'suit-001')).toBe(false);
   });
 
   it('风格 / 获取途径 / 友邻尺码逐层叠加为 AND，同时不修改原物品列表', async () => {
     const store = await loadedStore();
 
-    store.toggleFilterValue('categories', 'top');
-    store.toggleFilterValue('categories', 'accessory');
     store.toggleFilterValue('styles', 'artistic');
-    expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-002', 'accessory-001']);
-
-    store.toggleFilterValue('sources', 'gacha');
     expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-002']);
 
-    store.toggleFilterValue('sources', 'event');
-    expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-002', 'accessory-001']);
+    store.setCategoryTab('accessory');
+    expect(store.filteredClothing.map((item) => item.id)).toEqual(['accessory-001']);
 
-    // 只选 S 码：top-002 只支持 M/L，被过滤；accessory-001 支持 S/M/L，保留
+    store.toggleFilterValue('sources', 'event');
+    expect(store.filteredClothing.map((item) => item.id)).toEqual(['accessory-001']);
+
+    // 只选 S 码：饰品支持 S/M/L，保留
     store.toggleFilterValue('sizes', 'S');
     expect(store.filteredClothing.map((item) => item.id)).toEqual(['accessory-001']);
 
-    // 再加 L 码（同维度 OR）：两件都支持 L，同时保留
-    store.toggleFilterValue('sizes', 'L');
-    expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-002', 'accessory-001']);
-
     // 筛选只影响 filteredClothing，不改动物品自带的固定词条与全量列表
-    expect(store.allClothing).toHaveLength(3);
-    expect(store.allClothing[1]!.styles).toEqual(['handsome', 'artistic']);
-    expect(store.allClothing[1]!.availableSizes).toEqual(['M', 'L']);
+    expect(store.allClothing.length).toBeGreaterThanOrEqual(3);
+    expect(store.allWearableClothing.find((item) => item.id === 'top-002')!.styles).toEqual(['handsome', 'artistic']);
+    expect(store.allWearableClothing.find((item) => item.id === 'top-002')!.availableSizes).toEqual(['M', 'L']);
   });
 
   it('尺码筛选按“能穿”理解：不接受 S 码的上装不会出现在 S 码筛选结果里', async () => {
     const store = await loadedStore();
+    store.setCategoryTab('accessory');
     store.toggleFilterValue('sizes', 'S');
-    expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-001', 'accessory-001']);
+    expect(store.filteredClothing.map((item) => item.id)).toEqual(['accessory-001']);
 
     await store.loadWardrobe(async () => richData);
     store.resetFilters();
     store.toggleFilterValue('sizes', 'L');
-    store.toggleFilterValue('categories', 'top');
+    store.setCategoryTab('top');
     // top-002 支持 M/L，命中；top-001 只有 S/M，不命中
     expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-002']);
   });
 
-  it('resetFilters 清空四个维度', async () => {
+  it('resetFilters 清空风格 / 获取途径 / 友邻尺码三个维度与关键字（不动当前部位页签）', async () => {
     const store = await loadedStore();
-    store.toggleFilterValue('categories', 'top');
     store.toggleFilterValue('styles', 'romantic');
     store.toggleFilterValue('sources', 'gelianShop');
     store.toggleFilterValue('sizes', 'S');
+    store.setKeyword('奶油');
     expect(store.hasActiveFilters).toBe(true);
     expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-001']);
 
     store.resetFilters();
     expect(store.hasActiveFilters).toBe(false);
     expect(store.filters).toEqual(emptyFilters());
-    expect(store.filteredClothing).toHaveLength(3);
+    expect(store.categoryTab).toBe('top');
+    expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-001', 'top-002']);
   });
 });
 
@@ -641,7 +644,7 @@ describe('服饰选择：selectClothing / toggleClothing / clearClothingSlot / c
     expect(store.outfitSnapshot.clothing).toEqual(store.selectedClothingIds);
   });
 
-  it('上装与下装可共存，换成连体衣或套装会清掉上下装，反之亦然', async () => {
+  it('上装与下装可共存，换成连体衣会清掉上下装，反之亦然；套装不走 selectClothing', async () => {
     const store = await loadedStore(richData);
 
     store.selectClothing('top-001');
@@ -655,23 +658,23 @@ describe('服饰选择：selectClothing / toggleClothing / clearClothingSlot / c
     expect(store.selectedClothing.top).toBeNull();
     expect(store.selectedClothing.bottom).toBeNull();
 
-    // 再选上装：清掉连体衣与套装
+    // 再选上装：清掉连体衣
     store.selectClothing('top-001');
     expect(store.selectedClothing.top).toBe('top-001');
     expect(store.selectedClothing.onepiece).toBeNull();
-    expect(store.selectedClothing.suit).toBeNull();
 
-    // 选中套装：清掉上装与下装；同套内的两件套装互斥
+    // 下装 / 鞋子各自独立
     store.selectClothing('bottom-001');
-    store.selectClothing('suit-001');
-    expect(store.selectedClothing.suit).toBe('suit-001');
-    expect(store.selectedClothing.top).toBeNull();
-    expect(store.selectedClothing.bottom).toBeNull();
-    expect(store.selectedClothing.onepiece).toBeNull();
+    store.selectClothing('shoes-001');
+    expect(store.selectedClothing.bottom).toBe('bottom-001');
+    expect(store.selectedClothing.shoes).toBe('shoes-001');
 
-    store.selectClothing('onepiece-001');
-    expect(store.selectedClothing.onepiece).toBe('onepiece-001');
-    expect(store.selectedClothing.suit).toBeNull();
+    // 套装不是可单独穿戴的槽位：必须走 applySuit 拆成散件
+    expect(() => store.selectClothing('suit-001')).toThrow(/套装/);
+    expect(() => store.toggleClothing('suit-001')).toThrow(/套装/);
+    expect(store.selectedClothing.onepiece).toBeNull();
+    expect(store.selectedClothing.top).toBe('top-001');
+    expect(store.suitPartInfo(store.allSuits[0]!).complete).toBe(false);
   });
 
   it('同一槽位单选：新物品直接替换旧物品；toggle 不同物品也是替换', async () => {

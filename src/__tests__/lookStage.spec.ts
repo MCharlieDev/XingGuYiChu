@@ -7,10 +7,10 @@ import { CLOTHING_SLOT_ORDER, MAKEUP_KINDS } from '../types';
  * 以后 2D 部件图按 LOOK_LAYER_Z 从小到大叠放，数字越大越靠前（越靠近观众）。
  */
 describe('lookStage：试衣间的部位与 2D 图层约定', () => {
-  it('LOOK_LAYER_Z 恰好覆盖全部 11 个服饰槽位与 3 个妆发类别', () => {
+  it('LOOK_LAYER_Z 恰好覆盖全部 10 个散件槽位与 3 个妆发类别（套装不占图层）', () => {
     const expected = [...CLOTHING_SLOT_ORDER, ...MAKEUP_KINDS].sort();
     expect(Object.keys(LOOK_LAYER_Z).sort()).toEqual(expected);
-    expect(Object.keys(LOOK_LAYER_Z)).toHaveLength(14);
+    expect(Object.keys(LOOK_LAYER_Z)).toHaveLength(13);
   });
 
   it('每个部位都有唯一的正数 z 值，层与层之间不会打架', () => {
@@ -19,7 +19,7 @@ describe('lookStage：试衣间的部位与 2D 图层约定', () => {
     expect(new Set(values).size).toBe(values.length);
   });
 
-  it('叠放顺序：背饰 → 袜 → 鞋 → 下装 → 上装 → 连体衣 → 套装 → 眼 → 眉 → 头发 → 面饰 → 耳饰 → 头饰 → 手持', () => {
+  it('叠放顺序：背饰 → 袜 → 鞋 → 下装 → 上装 → 连体衣 → 眼 → 眉 → 头发 → 面饰 → 耳饰 → 头饰 → 手持', () => {
     const ascending: LookSlotKey[] = [
       'accessory:back',
       'socks',
@@ -27,7 +27,6 @@ describe('lookStage：试衣间的部位与 2D 图层约定', () => {
       'bottom',
       'top',
       'onepiece',
-      'suit',
       'eye',
       'brow',
       'hair',
@@ -47,11 +46,10 @@ describe('lookStage：试衣间的部位与 2D 图层约定', () => {
     expect(LOOK_LAYER_Z.shoes).toBeLessThan(LOOK_LAYER_Z.bottom);
     expect(LOOK_LAYER_Z.bottom).toBeLessThan(LOOK_LAYER_Z.top);
     expect(LOOK_LAYER_Z.top).toBeLessThan(LOOK_LAYER_Z.onepiece);
-    expect(LOOK_LAYER_Z.onepiece).toBeLessThan(LOOK_LAYER_Z.suit);
   });
 
   it('妆发压在主服装之上：头发盖住眉眼，面饰、耳饰与头饰再压在头发之上', () => {
-    expect(LOOK_LAYER_Z.suit).toBeLessThan(LOOK_LAYER_Z.eye);
+    expect(LOOK_LAYER_Z.onepiece).toBeLessThan(LOOK_LAYER_Z.eye);
     expect(LOOK_LAYER_Z.eye).toBeLessThan(LOOK_LAYER_Z.brow);
     expect(LOOK_LAYER_Z.brow).toBeLessThan(LOOK_LAYER_Z.hair);
     expect(LOOK_LAYER_Z.hair).toBeLessThan(LOOK_LAYER_Z['accessory:face']);

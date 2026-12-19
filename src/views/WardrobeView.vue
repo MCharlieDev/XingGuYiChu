@@ -1,29 +1,38 @@
 <script setup lang="ts">
 /**
- * 搭配工作区 /wardrobe：
- * - 桌面（≥1100px）：左侧筛选栏 + 中间搜索/筛选条件/物品网格 + 右侧当前搭配；
- * - 平板（860–1099px）：筛选收进底部抽屉，其余两栏保留；
- * - 手机（<860px）：单列网格 + 底部「我的搭配」dock，点开底部抽屉看搭配、换妆发颜色、生成/清空。
- * 已选服饰、槽位、妆发颜色由 wardrobe store 持久化到 localStorage；本页不提供「取消全部选择」以外的清空入口，
- * 清空只能通过带确认弹窗的「清空搭配」按钮完成。
+ * 搭配工作区 /wardrobe（散件）：
+ * - 顶层只有服饰的两种形态：这里挑散件（可单独穿戴的服饰），套装在 /wardrobe/sets 单独一页；
+ * - 散件再按部位分成外层页签（上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 饰品）——像 bwiki 那样摆在明面上，
+ *   不用去筛选里找；当前页签内再按 风格 / 获取途径 / 友邻尺码 筛选，桌面端筛选条常驻在网格上方；
+ * - 妆发不算服装：不出现在页签、筛选和卡片列表里；「我的搭配」只展示当前正在使用的妆发，
+ *   点它就能切换，试衣间（/display）的衣橱里也有单独的妆发页签可以换；
+ * - 宽屏右侧是「我的搭配」（OutfitPanel），窄屏改用底部悬浮 dock + 抽屉。
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import SiteHeader from '../components/SiteHeader.vue';
+import WardrobeTabs from '../components/WardrobeTabs.vue';
 import FilterPanel from '../components/FilterPanel.vue';
 import ClothingCard from '../components/ClothingCard.vue';
 import OutfitPanel from '../components/OutfitPanel.vue';
 import ShareCodeDialog from '../components/ShareCodeDialog.vue';
 import ModalDialog from '../components/ModalDialog.vue';
+import ItemGlyph from '../components/ItemGlyph.vue';
 import { getClothingSlot, useWardrobeStore } from '../stores/wardrobe';
 import { useMediaQuery } from '../composables/useMediaQuery';
 import { useToast } from '../composables/useToast';
 import {
   ACQUISITION_CHANNEL_LABEL,
   CLOTHING_CATEGORY_LABEL,
+  CLOTHING_TAB_ORDER,
   MAKEUP_KINDS,
   SIZE_LABEL,
   STYLE_LABEL,
-  type ClothingItem,
+  type AcquisitionChannel,
+  type ClothingSlot,
+  type ClothingTab,
+  type Size,
+  type StyleTag,
+  type WearableClothingItem,
 } from '../types';
 
 interface ActiveChip {
@@ -32,10 +41,16 @@ interface ActiveChip {
   remove: () => void;
 }
 
+interface FilterRow {
+  key: 'styles' | 'sources' | 'sizes';
+  label: string;
+  options: readonly { value: string; label: string }[];
+  isActive: (value: string) => boolean;
+  toggle: (value: string) => void;
+}
+
 const store = useWardrobeStore();
 const toast = useToast();
-
-/** 宽屏时筛选栏常驻左侧；窄屏时改用底部抽屉 */
 const isWide = useMediaQuery('(min-width: 1100px)');
 
 const filterOpen = ref(false);
@@ -43,13 +58,14 @@ const sheetOpen = ref(false);
 const shareOpen = ref(false);
 const clearOpen = ref(false);
 
-/** 全量数据有 670 件服饰：首屏只渲染 48 张卡，底部「加载更多」增量追加，避免一次铺开 670 个 DOM 节点 */
+/** 首屏 48 张卡，底部「加载更多」增量追加 */
 const PAGE_SIZE = 48;
 const visibleCount = ref(PAGE_SIZE);
 const visibleClothing = computed(() => store.filteredClothing.slice(0, visibleCount.value));
-const remainingCount = computed(() => Math.max(0, store.filteredClothing.length - visibleCount.value));
+const remainingCount = computed(() =>
+  Math.max(0, store.filteredClothing.length - visibleCount.value),
+);
 
-/** 过滤条件 / 关键词 / 数据变化后，回到第一页 */
 watch(
   () => store.filteredClothing,
   () => {
@@ -64,49 +80,90 @@ function showMoreClothing(): void {
 /** 搜索框：v-model 计算属性直接读写 store.keyword */
 const keywordModel = computed<string>({
   get: () => store.keyword,
-  set: (value) => store.setKeyword(value),
+  set: (value) => {
+    store.setKeyword(value);
+  },
 });
 
-/** 左侧筛选器里已激活的条件数（不含搜索关键词） */
+/** 外层部位页签：图标 + 名称 + 数量（仿 bwiki 的深色分类横条） */
+const CAT_GLYPH: Readonly<Record<ClothingTab, ClothingSlot>> = {
+  top: 'top',
+  bottom: 'bottom',
+  onepiece: 'onepiece',
+  socks: 'socks',
+  shoes: 'shoes',
+  accessory: 'accessory:head',
+};
+const catTabs = computed(() =>
+  CLOTHING_TAB_ORDER.map((tab) => ({
+    tab,
+    glyph: CAT_GLYPH[tab],
+    label: CLOTHING_CATEGORY_LABEL[tab],
+    count: store.categoryCounts[tab],
+  })),
+);
+const currentTabLabel = computed(() => CLOTHING_CATEGORY_LABEL[store.categoryTab]);
+
+/** 网格上方常驻的筛选条：风格 / 获取途径 / 友邻尺码（品类已经是外层页签，妆发不参与） */
+const styleOptions = Object.entries(STYLE_LABEL).map(([value, label]) => ({ value, label }));
+const sourceOptions = Object.entries(ACQUISITION_CHANNEL_LABEL).map(([value, label]) => ({ value, label }));
+const sizeOptions: readonly { value: Size; label: string }[] = (['S', 'M', 'L'] as const).map((size) => ({
+  value: size,
+  label: SIZE_LABEL[size],
+}));
+
+const filterRows = computed<FilterRow[]>(() => [
+  {
+    key: 'styles',
+    label: '风格',
+    options: styleOptions,
+    isActive: (value) => store.filters.styles.includes(value as StyleTag),
+    toggle: (value) => store.toggleFilterValue('styles', value as StyleTag),
+  },
+  {
+    key: 'sources',
+    label: '获取途径',
+    options: sourceOptions,
+    isActive: (value) => store.filters.sources.includes(value as AcquisitionChannel),
+    toggle: (value) => store.toggleFilterValue('sources', value as AcquisitionChannel),
+  },
+  {
+    key: 'sizes',
+    label: '友邻尺码',
+    options: sizeOptions,
+    isActive: (value) => store.filters.sizes.includes(value as Size),
+    toggle: (value) => store.toggleFilterValue('sizes', value as Size),
+  },
+]);
+
+/** 只数筛选维度（不含关键字）；用于「筛选」按钮上的小角标 */
 const filterCount = computed(
-  () =>
-    store.filters.categories.length +
-    store.filters.styles.length +
-    store.filters.sources.length +
-    store.filters.sizes.length,
+  () => store.filters.styles.length + store.filters.sources.length + store.filters.sizes.length,
 );
 
-/** 当前全部生效条件（搜索 + 四维筛选），展示为可逐个移除的胶囊 */
 const activeChips = computed<ActiveChip[]>(() => {
   const chips: ActiveChip[] = [];
   const keyword = store.keyword.trim();
   if (keyword !== '') {
     chips.push({ key: 'keyword', label: `搜索：${keyword}`, remove: () => store.setKeyword('') });
   }
-  for (const value of store.filters.categories) {
-    chips.push({
-      key: `category:${value}`,
-      label: CLOTHING_CATEGORY_LABEL[value],
-      remove: () => store.toggleFilterValue('categories', value),
-    });
-  }
   for (const value of store.filters.styles) {
     chips.push({
-      key: `style:${value}`,
-      label: STYLE_LABEL[value],
+      key: `styles:${value}`,
+      label: `风格：${STYLE_LABEL[value]}`,
       remove: () => store.toggleFilterValue('styles', value),
     });
   }
   for (const value of store.filters.sources) {
     chips.push({
-      key: `source:${value}`,
-      label: ACQUISITION_CHANNEL_LABEL[value],
+      key: `sources:${value}`,
+      label: `途径：${ACQUISITION_CHANNEL_LABEL[value]}`,
       remove: () => store.toggleFilterValue('sources', value),
     });
   }
   for (const value of store.filters.sizes) {
     chips.push({
-      key: `size:${value}`,
+      key: `sizes:${value}`,
       label: `${SIZE_LABEL[value]}能穿`,
       remove: () => store.toggleFilterValue('sizes', value),
     });
@@ -114,68 +171,63 @@ const activeChips = computed<ActiveChip[]>(() => {
   return chips;
 });
 
-/** 妆发已选项数（头发 / 眉毛 / 眼睛各算一项） */
 const makeupCount = computed(
   () => MAKEUP_KINDS.filter((kind) => store.makeupSelection[kind] !== null).length,
 );
-
-/** 已选总项数：服饰件数 + 妆发项数 */
 const selectedCount = computed(() => store.selectedClothingIds.length + makeupCount.value);
-
-/** 手机 dock 副标题 */
 const selectedSummary = computed(() => {
   if (selectedCount.value === 0) return '还没有选择，点开挑一挑';
-  const parts = [`已选 ${store.selectedClothingIds.length} 件服饰`];
-  if (makeupCount.value > 0) parts.push(`${makeupCount.value} 项妆发`);
-  return parts.join(' · ');
+  const clothing = `已选 ${store.selectedClothingIds.length} 件服饰`;
+  if (makeupCount.value === 0) return clothing;
+  return `${clothing} · ${makeupCount.value} 项妆发`;
 });
 
-const emptyTitle = computed(() =>
-  store.allClothing.length === 0 ? '衣橱里还没有服饰数据' : '没有符合条件的服饰',
-);
+const emptyTitle = computed(() => {
+  if (store.tabItems.length === 0) return `「${currentTabLabel.value}」还没有收录单品`;
+  return '没有找到符合条件的散件';
+});
 
-const emptyText = computed(() =>
-  store.allClothing.length === 0
-    ? '导入一份服饰数据后，就能在这里开始搭配了。'
-    : '换个关键词，或者把筛选条件放宽一点试试。',
-);
+const emptyText = computed(() => {
+  if (store.tabItems.length === 0) return '换一个部位页签看看，或者稍后再来。';
+  return '把筛选放宽一点，或者换一个关键词试试。';
+});
 
-function isSelected(item: ClothingItem): boolean {
+/** 服饰卡片的选中态（仅散件；套装不占槽位） */
+function isSelected(item: WearableClothingItem): boolean {
   return store.selectedClothing[getClothingSlot(item)] === item.id;
 }
 
-/** 点击卡片：已选则取消，未选则选中（store 会自动处理槽位互斥） */
-function onCardActivate(item: ClothingItem): void {
+function onCardActivate(item: WearableClothingItem): void {
   store.toggleClothing(item.id);
 }
 
-/** 打开分享码弹窗：先收起手机上的抽屉，避免两个弹层叠在一起 */
 function openShare(): void {
   filterOpen.value = false;
   sheetOpen.value = false;
   shareOpen.value = true;
 }
 
-/** 打开清空确认：同样先收起手机抽屉 */
 function openClear(): void {
   filterOpen.value = false;
   sheetOpen.value = false;
   clearOpen.value = true;
 }
 
-/** 确认清空：只清搭配（服饰 + 妆发 + 存档），筛选条件、主题、图鉴状态都不动 */
 function confirmClear(): void {
   store.clearOutfit();
   clearOpen.value = false;
+  sheetOpen.value = false;
   toast.success('已清空当前搭配');
 }
 
 watch(isWide, (wide) => {
-  if (wide) filterOpen.value = false;
+  if (wide) {
+    filterOpen.value = false;
+    sheetOpen.value = false;
+  }
 });
 
 onMounted(() => {
-  // 直接访问 /#/wardrobe 时，App 的 onMounted 尚未执行；这里兜底触发一次加载（幂等）
   if (store.status === 'idle') void store.loadWardrobe();
 });
 </script>
@@ -185,16 +237,18 @@ onMounted(() => {
     <SiteHeader />
 
     <main class="workspace">
-      <div class="workspace__head">
+      <!-- 页头：标题 + 散件 / 套装 切换 + 搜索 -->
+      <header class="workspace__head">
         <div class="workspace__titles">
           <p class="workspace__eyebrow">WARDROBE</p>
           <h1 class="workspace__title">搭配工作区</h1>
-          <p class="workspace__lead">挑服饰、换妆发颜色，然后生成你的搭配码。</p>
+          <p class="workspace__lead">先挑散件：上装、下装、袜子、鞋子、饰品都在外面的页签里，点一下就看；套装单独在另一页整套穿。</p>
+          <WardrobeTabs />
         </div>
 
-        <label class="search" :class="{ 'is-disabled': !store.isReady }">
-          <span class="sr-only">搜索服饰</span>
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+        <label class="search">
+          <span class="sr-only">搜索散件服饰</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="6.5" />
             <path d="M16 16l4.5 4.5" />
           </svg>
@@ -202,7 +256,7 @@ onMounted(() => {
             v-model="keywordModel"
             class="search__input"
             type="search"
-            placeholder="搜索服饰名称或 ID"
+            placeholder="搜索散件名称或 ID"
             autocomplete="off"
             autocapitalize="off"
             spellcheck="false"
@@ -220,7 +274,7 @@ onMounted(() => {
             </svg>
           </button>
         </label>
-      </div>
+      </header>
 
       <!-- 加载中 -->
       <div
@@ -237,9 +291,9 @@ onMounted(() => {
       <!-- 加载失败 -->
       <div v-else-if="store.status === 'error'" class="workspace__state card" role="alert">
         <span class="workspace__state-art" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3.5 21 19H3L12 3.5Z" />
-            <path d="M12 9.5v4.5M12 16.6v.2" />
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4l8.5 15h-17L12 4Z" />
+            <path d="M12 10v4M12 16.6v.2" />
           </svg>
         </span>
         <p class="workspace__state-title">衣橱打不开了</p>
@@ -247,17 +301,53 @@ onMounted(() => {
         <button type="button" class="btn btn-soft workspace__retry" @click="store.loadWardrobe()">重新加载</button>
       </div>
 
-      <!-- 数据就绪 -->
       <div v-else class="workspace__layout">
-        <aside class="workspace__side card" aria-label="筛选">
-          <FilterPanel />
-        </aside>
+        <section class="workspace__main" aria-label="散件列表">
+          <!-- 外层部位页签：像 bwiki 一样摆在最上面（上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 饰品） -->
+          <div class="catbar" role="group" aria-label="散件分类">
+            <button
+              v-for="item in catTabs"
+              :key="item.tab"
+              type="button"
+              class="cat-tab"
+              :class="{ 'is-active': store.categoryTab === item.tab }"
+              :aria-pressed="store.categoryTab === item.tab"
+              @click="store.setCategoryTab(item.tab)"
+            >
+              <span class="cat-tab__icon" aria-hidden="true"><ItemGlyph :kind="item.glyph" /></span>
+              <span class="cat-tab__label">{{ item.label }}</span>
+              <span class="cat-tab__count">{{ item.count }}</span>
+            </button>
+          </div>
 
-        <section class="workspace__main" aria-label="服饰列表">
+          <!-- 页签内筛选：桌面端常驻（风格 / 获取途径 / 友邻尺码），窄屏收进「筛选」抽屉 -->
+          <div class="fbar" role="group" aria-label="筛选当前页签">
+            <div v-for="row in filterRows" :key="row.key" class="fbar__row">
+              <span class="fbar__label">{{ row.label }}</span>
+              <div class="fbar__opts">
+                <button
+                  v-for="option in row.options"
+                  :key="option.value"
+                  type="button"
+                  class="chip-btn"
+                  :class="{ 'is-active': row.isActive(option.value) }"
+                  :aria-pressed="row.isActive(option.value)"
+                  @click="row.toggle(option.value)"
+                >{{ option.label }}</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 结果概览 -->
           <div class="workspace__summary">
             <div class="workspace__count-line">
-              <button type="button" class="workspace__filter-trigger" @click="filterOpen = true">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+              <button
+                type="button"
+                class="workspace__filter-trigger"
+                aria-haspopup="dialog"
+                @click="filterOpen = true"
+              >
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
                   <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
                   <circle cx="16" cy="7" r="2" />
                   <circle cx="8" cy="17" r="2" />
@@ -269,13 +359,14 @@ onMounted(() => {
               <p class="workspace__count" aria-live="polite">
                 <template v-if="store.hasActiveFilters">
                   找到 <strong>{{ store.filteredClothing.length }}</strong> 件
-                  <span class="workspace__count-total">/ 共 {{ store.allClothing.length }} 件</span>
+                  <span class="workspace__count-total">/ 共 {{ store.tabItems.length }} 件{{ currentTabLabel }}</span>
                 </template>
                 <template v-else>
-                  全部 <strong>{{ store.allClothing.length }}</strong> 件服饰
+                  全部 <strong>{{ store.tabItems.length }}</strong> 件{{ currentTabLabel }}
                 </template>
               </p>
             </div>
+
             <button
               v-if="store.hasActiveFilters"
               type="button"
@@ -284,6 +375,7 @@ onMounted(() => {
             >重置全部</button>
           </div>
 
+          <!-- 已选条件胶囊 -->
           <ul v-if="activeChips.length > 0" class="chips" aria-label="当前筛选条件">
             <li v-for="chip in activeChips" :key="chip.key">
               <button
@@ -317,7 +409,7 @@ onMounted(() => {
             <span class="load-more__meta">已显示 {{ visibleClothing.length }} / {{ store.filteredClothing.length }} 件</span>
           </div>
 
-          <div v-else class="workspace__empty card">
+          <div v-else-if="store.filteredClothing.length === 0" class="workspace__empty card">
             <span class="workspace__empty-art" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 4.5a2 2 0 0 1 2 2c0 1.4-2 1.7-2 3.2" />
@@ -341,7 +433,7 @@ onMounted(() => {
       </div>
     </main>
 
-    <!-- 手机底部操作栏：只在窄屏显示（CSS 控制），数据就绪后出现 -->
+    <!-- 手机底部操作栏：窄屏才显示（CSS 控制） -->
     <div v-if="store.isReady" class="dock" role="region" aria-label="搭配操作栏">
       <button type="button" class="dock__main" @click="sheetOpen = true">
         <span class="dock__icon" aria-hidden="true">
@@ -364,7 +456,7 @@ onMounted(() => {
     </div>
 
     <!-- 筛选抽屉（窄屏） -->
-    <ModalDialog v-if="filterOpen" title="筛选服饰" sheet @close="filterOpen = false">
+    <ModalDialog v-if="filterOpen" title="筛选散件" sheet @close="filterOpen = false">
       <FilterPanel hide-head />
       <template #footer>
         <button
@@ -382,7 +474,7 @@ onMounted(() => {
       </template>
     </ModalDialog>
 
-    <!-- 手机搭配抽屉 -->
+    <!-- 手机搭配抽屉：只展示当前在用的服饰与妆发 -->
     <ModalDialog v-if="sheetOpen" title="当前搭配" sheet @close="sheetOpen = false">
       <OutfitPanel in-sheet @generate="openShare" @clear="openClear" />
     </ModalDialog>
@@ -427,7 +519,12 @@ onMounted(() => {
   align-items: flex-end;
   justify-content: space-between;
   gap: 14px 20px;
-  margin-bottom: clamp(16px, 2vw, 22px);
+  margin-bottom: clamp(14px, 1.8vw, 20px);
+}
+
+.workspace__titles {
+  min-width: 0;
+  max-width: 720px;
 }
 
 .workspace__eyebrow {
@@ -450,6 +547,7 @@ onMounted(() => {
 .workspace__lead {
   margin-top: 6px;
   font-size: 13px;
+  line-height: 1.7;
   letter-spacing: 0.02em;
   color: var(--muted);
 }
@@ -457,10 +555,10 @@ onMounted(() => {
 .search {
   position: relative;
   display: flex;
-  flex: 0 1 320px;
+  flex: 0 1 300px;
   align-items: center;
   gap: 8px;
-  width: min(100%, 320px);
+  width: min(100%, 300px);
   height: 46px;
   padding: 0 12px 0 16px;
   border: 1px solid var(--line);
@@ -523,18 +621,12 @@ onMounted(() => {
   color: var(--ink);
 }
 
-/* ---------- 三栏布局 ---------- */
+/* ---------- 两栏：列表 + 我的搭配 ---------- */
 .workspace__layout {
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr) 308px;
+  grid-template-columns: minmax(0, 1fr) 308px;
   gap: clamp(16px, 1.8vw, 24px);
   align-items: start;
-}
-
-.workspace__side {
-  position: sticky;
-  top: calc(var(--header-total) + 16px);
-  padding: 16px 15px 18px;
 }
 
 .workspace__outfit {
@@ -545,6 +637,150 @@ onMounted(() => {
 
 .workspace__main {
   min-width: 0;
+}
+
+/* ---------- 部位分类横条（仿 bwiki：深底 + 图标 + 数量 + 黄底激活） ---------- */
+.catbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 2px;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: 22px;
+  background: #3b332e;
+  box-shadow: var(--shadow-xs);
+}
+
+:global(html[data-theme='night']) .catbar {
+  background: #262247;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.cat-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  color: #f3e7d5;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.cat-tab:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.cat-tab__icon {
+  display: inline-block;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  opacity: 0.92;
+}
+
+.cat-tab__count {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+
+.cat-tab.is-active {
+  background: #f2d27a;
+  color: #3b2c14;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+}
+
+.cat-tab.is-active .cat-tab__count {
+  opacity: 0.8;
+}
+
+:global(html[data-theme='night']) .cat-tab {
+  color: #e6e0f7;
+}
+
+:global(html[data-theme='night']) .cat-tab:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+:global(html[data-theme='night']) .cat-tab.is-active {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* ---------- 页签内筛选条 ---------- */
+.fbar {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 12px;
+  padding: 11px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--shadow-xs);
+}
+
+.fbar__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fbar__label {
+  flex: none;
+  width: 54px;
+  padding-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.fbar__opts {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.chip-btn {
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.chip-btn:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.chip-btn.is-active {
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
 }
 
 /* ---------- 结果概览 ---------- */
@@ -786,7 +1022,7 @@ onMounted(() => {
   display: none;
 }
 
-/* ---------- 对话框内的补充样式（插槽内容带本组件作用域） ---------- */
+/* ---------- 对话框内补充 ---------- */
 .filter-foot__reset {
   flex: 0 0 auto;
   height: 44px;
@@ -832,19 +1068,10 @@ onMounted(() => {
   .workspace__layout {
     grid-template-columns: minmax(0, 1fr) 300px;
   }
-
-  .workspace__side {
-    display: none;
-  }
-
-  .workspace__filter-trigger {
-    display: inline-flex;
-  }
 }
 
 @media (max-width: 859px) {
   .workspace {
-    /* 给手机端底部「我的搭配」悬浮栏 + 底部安全区留出空间 */
     padding-bottom: calc(112px + var(--safe-bottom));
   }
 
@@ -854,6 +1081,15 @@ onMounted(() => {
 
   .workspace__outfit {
     display: none;
+  }
+
+  /* 窄屏：筛选收进「筛选」按钮的抽屉，分类页签仍然摆在外面 */
+  .fbar {
+    display: none;
+  }
+
+  .workspace__filter-trigger {
+    display: inline-flex;
   }
 
   .dock {
@@ -956,6 +1192,23 @@ onMounted(() => {
 
   .workspace__lead {
     font-size: 12.5px;
+  }
+
+  .catbar {
+    padding: 7px 8px;
+    border-radius: 18px;
+  }
+
+  .cat-tab {
+    height: 34px;
+    gap: 5px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .cat-tab__icon {
+    width: 15px;
+    height: 15px;
   }
 }
 </style>

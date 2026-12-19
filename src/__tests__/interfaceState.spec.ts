@@ -338,20 +338,23 @@ describe('搜索关键字与 hasAnySelection', () => {
     store.setKeyword('TOP-002');
     expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-002']);
 
+    // 搜索只在当前部位页签内生效：切到饰品页签才能搜到 accessory-001
+    store.setCategoryTab('accessory');
     store.setKeyword('  accessory  ');
     expect(store.filteredClothing.map((item) => item.id)).toEqual(['accessory-001']);
 
     store.setKeyword('不存在的名字');
     expect(store.filteredClothing).toEqual([]);
 
+    store.setCategoryTab('top');
     store.setKeyword('   ');
-    expect(store.filteredClothing).toHaveLength(3);
+    expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-001', 'top-002']);
     expect(store.hasActiveFilters).toBe(false);
   });
 
   it('关键字与标签筛选是「且」的关系；resetFilters 同时清掉关键字', async () => {
     const store = await loadedStore();
-    store.toggleFilterValue('categories', 'top');
+    store.toggleFilterValue('styles', 'classic');
     store.setKeyword('奶油');
     expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-001']);
 
@@ -361,7 +364,7 @@ describe('搜索关键字与 hasAnySelection', () => {
     store.resetFilters();
     expect(store.keyword).toBe('');
     expect(store.hasActiveFilters).toBe(false);
-    expect(store.filteredClothing).toHaveLength(3);
+    expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-001', 'top-002']);
   });
 });
 

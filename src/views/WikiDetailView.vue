@@ -13,7 +13,7 @@ import ItemGlyph from '../components/ItemGlyph.vue';
 import { getClothingSlot, useWardrobeStore } from '../stores/wardrobe';
 import { useToast } from '../composables/useToast';
 import { CLOTHING_COLOR_HEX } from '../lib/clothingColors';
-import { tintForStyle, type TintName } from '../lib/tints';
+import { tintForStyle, type GlyphKind, type TintName } from '../lib/tints';
 import {
   ACCESSORY_SLOT_LABEL,
   ACQUISITION_CHANNEL_LABEL,
@@ -26,12 +26,11 @@ import {
   STYLE_LABEL,
   type ClothingColor,
   type ClothingItem,
-  type ClothingSlot,
   type ColorSwatch,
   type HairColorOption,
   type MakeupItem,
-  type MakeupKind,
   type Size,
+  type SuitItem,
 } from '../types';
 
 interface DotView {
@@ -77,6 +76,13 @@ const makeup = computed<MakeupItem | null>(
   () => store.allMakeupItems.find((entry) => entry.id === id.value) ?? null,
 );
 const isClothing = computed(() => clothing.value !== null);
+/** 套装：本身不是可穿戴槽位，而是多件散件组合；单独拎出来方便详情页给出「整套穿上」入口 */
+const suit = computed<SuitItem | null>(() => {
+  const c = clothing.value;
+  return c !== null && c.category === 'suit' ? c : null;
+});
+const isSuit = computed(() => suit.value !== null);
+const suitInfo = computed(() => (suit.value ? store.suitPartInfo(suit.value) : null));
 const item = computed<ClothingItem | MakeupItem | null>(() => clothing.value ?? makeup.value);
 
 /** 左上角小标签 / 部位文案 */
@@ -99,8 +105,10 @@ const tintName = computed<TintName>(() => {
   return 'honey';
 });
 
-const glyphKind = computed<ClothingSlot | MakeupKind>(() => {
-  if (clothing.value) return getClothingSlot(clothing.value);
+const glyphKind = computed<GlyphKind>(() => {
+  if (suit.value) return 'suit';
+  const c = clothing.value;
+  if (c !== null && c.category !== 'suit') return getClothingSlot(c);
   return makeup.value?.kind ?? 'hair';
 });
 
@@ -114,11 +122,14 @@ watch(
 );
 const showImage = computed(() => Boolean(item.value?.image) && !imageFailed.value);
 
-const leadText = computed(() =>
-  isClothing.value
+const leadText = computed(() => {
+  if (suit.value) {
+    return '套装由多件散件组成：穿上整套会把下面每一件分别带进搭配，之后在工作区也能单独换掉其中任意一件。';
+  }
+  return isClothing.value
     ? '颜色和材质由游戏固定，不能更换；下面是它的全部固定词条。'
-    : '颜色可以在固定色盘里更换，下面是这款妆发当前支持的全部色号。',
-);
+    : '颜色可以在固定色盘里更换，下面是这款妆发当前支持的全部色号。';
+});
 
 /** 服饰与妆发共用的补充词条：稀有度、获取途径原文、限时活动、相关友邻、所属套装 */
 function metaFieldsOf(entry: ClothingItem | MakeupItem): FieldView[] {
@@ -174,19 +185,22 @@ const clothingFields = computed<FieldView[]>(() => {
   if (c.category === 'suit' && c.components && c.components.length > 0) {
     fields.push({ label: '套装组件', text: c.components.join('、') });
   }
-  const missing = ALL_SIZES.filter((size) => !c.availableSizes.includes(size));
-  if (c.availableSizes.length === 0) {
-    fields.push({ label: '友邻尺码', text: '暂未标注尺码' });
-  } else {
-    const sizeText =
-      missing.length === 0
-        ? `${c.availableSizes.join('、')} 码均可穿`
-        : `${c.availableSizes.join('、')} 码可穿 · ${missing.join('、')} 码不可穿`;
-    fields.push({
-      label: '友邻尺码',
-      sizeDots: ALL_SIZES.map((size) => ({ size, on: c.availableSizes.includes(size) })),
-      text: sizeText,
-    });
+  // 套装本身不是一个可穿的尺码单位（尺码属于里面的每件散件），所以套装不显示尺码行
+  if (c.category !== 'suit') {
+    const missing = ALL_SIZES.filter((size) => !c.availableSizes.includes(size));
+    if (c.availableSizes.length === 0) {
+      fields.push({ label: '友邻尺码', text: '暂未标注尺码' });
+    } else {
+      const sizeText =
+        missing.length === 0
+          ? `${c.availableSizes.join('、')} 码均可穿`
+          : `${c.availableSizes.join('、')} 码可穿 · ${missing.join('、')} 码不可穿`;
+      fields.push({
+        label: '友邻尺码',
+        sizeDots: ALL_SIZES.map((size) => ({ size, on: c.availableSizes.includes(size) })),
+        text: sizeText,
+      });
+    }
   }
   fields.push(...metaFieldsOf(c));
   return fields;
@@ -219,12 +233,22 @@ const makeupSwatches = computed<SwatchView[]>(() => {
 
 const isSelected = computed(() => {
   const c = clothing.value;
-  if (c) return store.selectedClothing[getClothingSlot(c)] === c.id;
+  if (c) {
+    if (c.category === 'suit') return store.suitPartInfo(c).complete;
+    return store.selectedClothing[getClothingSlot(c)] === c.id;
+  }
   const m = makeup.value;
   return m ? store.makeupSelection[m.kind]?.itemId === m.id : false;
 });
 
-const useLabel = computed(() => (isSelected.value ? '已带入搭配 · 去工作区' : '用它去搭配'));
+const useLabel = computed(() => {
+  const info = suitInfo.value;
+  if (info !== null) {
+    if (info.complete) return '已整套穿上 · 去工作区';
+    return info.worn > 0 ? '补全整套 · 去工作区' : '穿上整套';
+  }
+  return isSelected.value ? '已带入搭配 · 去工作区' : '用它去搭配';
+});
 
 /** 同类条目里的上一件 / 下一件（方便连续翻图鉴） */
 const siblings = computed<readonly (ClothingItem | MakeupItem)[]>(() =>
@@ -245,7 +269,9 @@ function useInOutfit(): void {
   const c = clothing.value;
   const m = makeup.value;
   if (c) {
-    store.selectClothing(c.id);
+    // 套装不是槽位：把它下面的散件逐件带上；散件则走原来的按槽位替换
+    if (c.category === 'suit') store.applySuit(c.id);
+    else store.selectClothing(c.id);
   } else if (m) {
     // 已选同一件时不再调用 selectMakeup，避免把用户挑好的颜色重置为第一个色号
     if (store.makeupSelection[m.kind]?.itemId !== m.id) store.selectMakeup(m.kind, m.id);
@@ -325,7 +351,7 @@ onMounted(() => {
           </div>
 
           <div class="detail__body">
-            <p class="detail__eyebrow">{{ isClothing ? '服饰图鉴' : '妆发图鉴' }}</p>
+            <p class="detail__eyebrow">{{ isSuit ? '套装图鉴' : isClothing ? '服饰图鉴' : '妆发图鉴' }}</p>
             <h1 class="detail__name">{{ item.name }}</h1>
             <p class="detail__id"><span class="mono">{{ item.id }}</span></p>
             <p class="detail__lead">{{ leadText }}</p>
@@ -417,7 +443,12 @@ onMounted(() => {
               </button>
             </div>
             <p class="detail__hint">
-              带入后只会替换冲突的部位（例如连体衣会替换上装和下装），其他已选单品保持不变。
+              <template v-if="isSuit">
+                穿上整套会把组件里的散件逐件带进搭配（每件按自己的槽位替换冲突部位）；组件里原本就是同一部位的多件，以列表里靠后的那件为准。
+              </template>
+              <template v-else>
+                带入后只会替换冲突的部位（例如连体衣会替换上装和下装），其他已选单品保持不变。
+              </template>
             </p>
           </div>
         </article>

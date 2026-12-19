@@ -28,13 +28,13 @@ import {
   MAKEUP_KINDS,
   MAKEUP_KIND_LABEL,
   STYLE_LABEL,
-  type ClothingItem,
   type ClothingSlot,
   type ColorSwatch,
   type MakeupItem,
   type MakeupKind,
   type OutfitSnapshot,
   type StyleTag,
+  type WearableClothingItem,
 } from '../types';
 
 type PieceGroup = 'primary' | 'accent' | 'minor';
@@ -45,7 +45,7 @@ interface LookPiece {
   group: PieceGroup;
   /** 小标签：服饰用槽位名（上装 / 头饰…），妆发用系统名（头发 / 眉毛 / 眼睛） */
   label: string;
-  item: ClothingItem | MakeupItem;
+  item: WearableClothingItem | MakeupItem;
   /** 仅妆发：当前选中的颜色（名字 + 色值）；服饰固定颜色已在图鉴里说明，这里不重复贴色点 */
   color: ColorSwatch | null;
 }
@@ -79,8 +79,8 @@ const snapshot = computed<OutfitSnapshot>(() =>
   isDemo.value ? DEMO_SNAPSHOT : store.outfitSnapshot,
 );
 
-/** 上装 / 下装 / 连体衣 / 套装在拼贴里当主件（最大），饰品与头发当次件，眉眼袜鞋最小 */
-const PRIMARY_SLOTS: readonly ClothingSlot[] = ['top', 'bottom', 'onepiece', 'suit'];
+/** 上装 / 下装 / 连体衣在拼贴里当主件（最大），饰品与头发当次件，眉眼袜鞋最小 */
+const PRIMARY_SLOTS: readonly ClothingSlot[] = ['top', 'bottom', 'onepiece'];
 const ACCENT_SLOTS: readonly ClothingSlot[] = [
   'accessory:head',
   'accessory:face',
@@ -100,7 +100,6 @@ const LOOK_SLOT_ORDER: readonly ClothingSlot[] = [
   'top',
   'bottom',
   'onepiece',
-  'suit',
   'socks',
   'shoes',
   'accessory:back',
@@ -140,10 +139,10 @@ const pieces = computed<LookPiece[]>(() => {
   }
 
   // 按快照里的服饰 ID 找回物品并归位到槽位（示例快照也走同一条查表路径）
-  const bySlot = new Map<ClothingSlot, ClothingItem>();
+  const bySlot = new Map<ClothingSlot, WearableClothingItem>();
   for (const id of snapshot.value.clothing) {
     const item = store.clothingIndex.get(id);
-    if (item === undefined) continue;
+    if (item === undefined || item.category === 'suit') continue;
     const slot: ClothingSlot =
       item.category === 'accessory' ? `accessory:${item.accessorySlot}` : item.category;
     if (!bySlot.has(slot)) bySlot.set(slot, item);

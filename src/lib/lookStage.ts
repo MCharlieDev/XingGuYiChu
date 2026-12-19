@@ -17,7 +17,7 @@ export function isMakeupKey(key: LookSlotKey): key is MakeupKind {
 
 /**
  * 2D 上身拼搭的图层顺序预留：数字越大越靠上层（也越靠近观众）。
- * 背饰在最底 → 袜、鞋 → 下装 → 上装 → 连体衣 / 套装（与上下装互斥）→ 眉眼与头发 → 面饰 / 耳饰 / 头饰 → 手持物。
+ * 背饰在最底 → 袜、鞋 → 下装 → 上装 → 连体衣（与上下装互斥）→ 眉眼与头发 → 面饰 / 耳饰 / 头饰 → 手持物。
  * 鞋在袜之上、但在裤脚之下；妆发里头发压住眉眼，面饰（眼镜等）、耳饰、头饰再压在头发之上。
  * 头发目前只占一层（整头）；以后拿到「后发 / 前发」分层素材时可以再拆。
  */
@@ -28,7 +28,6 @@ export const LOOK_LAYER_Z: Readonly<Record<LookSlotKey, number>> = {
   bottom: 20,
   top: 22,
   onepiece: 24,
-  suit: 26,
   eye: 40,
   brow: 42,
   hair: 44,

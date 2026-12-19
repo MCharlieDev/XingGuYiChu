@@ -52,7 +52,10 @@ const wornClothingSlots = computed<ReadonlySet<ClothingSlot>>(() => {
   const slots = new Set<ClothingSlot>();
   for (const id of viewSnapshot.value.clothing) {
     const item = store.clothingIndex.get(id);
-    if (item !== undefined) slots.add(clothingSlotOf(item));
+    if (item !== undefined) {
+      const slot = clothingSlotOf(item);
+      if (slot !== null) slots.add(slot);
+    }
   }
   return slots;
 });
@@ -114,7 +117,8 @@ function setGroup(group: 'clothing' | 'makeup'): void {
   emit('update:modelValue', target);
 }
 
-function clothingSlotOf(item: ClothingItem): ClothingSlot {
+function clothingSlotOf(item: ClothingItem): ClothingSlot | null {
+  if (item.category === 'suit') return null;
   return item.category === 'accessory' ? `accessory:${item.accessorySlot}` : item.category;
 }
 
@@ -131,7 +135,7 @@ const candidates = computed<Candidate[]>(() => {
       meta: `可选 ${item.availableColorIds.length} 种固定颜色`,
     }));
   }
-  return store.allClothing
+  return store.allWearableClothing
     .filter((item) => clothingSlotOf(item) === key)
     .map((item) => ({
       id: item.id,

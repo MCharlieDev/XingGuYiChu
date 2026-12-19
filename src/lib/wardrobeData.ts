@@ -282,6 +282,16 @@ function parseClothingItem(raw: unknown, path: string, seen: Set<string>): Cloth
   const availableSizes = asEnumArray(obj.availableSizes, SIZES, `${path}.availableSizes`);
   const source = asEnum(obj.source, ACQUISITION_CHANNELS, `${path}.source`);
   const meta = readOptionalMeta(obj, path);
+
+  // 组件清单只属于套装定义；普通散件身上出现 components 直接判为数据错误
+  if (category !== 'suit' && obj.components !== undefined) {
+    fail(`${path}.components 只允许出现在套装上`);
+  }
+  // 非饰品不允许出现 accessorySlot 字段，避免数据歧义
+  if (category !== 'accessory' && obj.accessorySlot !== undefined) {
+    fail(`${path}.accessorySlot 只允许出现在饰品上`);
+  }
+
   const base = {
     id,
     name,
@@ -299,10 +309,14 @@ function parseClothingItem(raw: unknown, path: string, seen: Set<string>): Cloth
     return { ...base, category, accessorySlot };
   }
 
-  // 非饰品不允许出现 accessorySlot 字段，避免数据歧义
-  if (obj.accessorySlot !== undefined) {
-    fail(`${path}.accessorySlot 只允许出现在饰品上`);
+  // 套装：虚拟组合，不是可佩戴槽位；必须带非空的组件名单
+  if (category === 'suit') {
+    if (meta.components === undefined || meta.components.length === 0) {
+      fail(`${path}.components 不能为空数组：套装至少要列出一件组件`);
+    }
+    return { ...base, category: 'suit', components: meta.components };
   }
+
   const garmentCategory: GarmentSlot = category;
   return { ...base, category: garmentCategory };
 }

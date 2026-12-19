@@ -28,8 +28,27 @@ export type ClothingCategory =
 /** 饰品的佩戴子部位（bwiki param9）：头 / 面 / 耳 / 背 / 手持（手套归在「手持配饰」下） */
 export type AccessorySlot = 'head' | 'face' | 'ear' | 'back' | 'held';
 
-/** 除饰品外的服饰部位（对应一个单选槽位） */
-export type GarmentSlot = Exclude<ClothingCategory, 'accessory'>;
+/**
+ * 可单独穿戴的「散件」部位（对应一个单选槽位）。
+ * 注意：套装（suit）不在其中——套装是若干散件的虚拟组合，本身不占槽位，穿戴时拆成它包含的各个散件。
+ */
+export type GarmentSlot = Exclude<ClothingCategory, 'accessory' | 'suit'>;
+
+/**
+ * 散件浏览的顶层分类页签（「散件」页的横向胶囊条）：
+ * 上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 饰品。
+ * 套装单独成页（/wardrobe/sets），妆发不在这里，也不参与服饰筛选。
+ */
+export const CLOTHING_TAB_ORDER = [
+  'top',
+  'bottom',
+  'onepiece',
+  'socks',
+  'shoes',
+  'accessory',
+] as const;
+
+export type ClothingTab = (typeof CLOTHING_TAB_ORDER)[number];
 
 /** 服饰的固定颜色词条（写死在物品上，不可在搭配中更改） */
 export type ClothingColor =
@@ -205,12 +224,11 @@ export const HAIR_COLOR_FAMILY_LABEL: Readonly<Record<HairColorFamily, string>> 
 // 三、服饰（Clothing）
 // ===========================================================================
 
-/** 生成分享码 / 快照时服饰 ID 的固定输出顺序，保证同一搭配的结果稳定 */
+/** 生成分享码 / 快照时散件服饰 ID 的固定输出顺序，保证同一搭配的结果稳定（套装不在其中） */
 export const CLOTHING_SLOT_ORDER: readonly ClothingSlot[] = [
   'top',
   'bottom',
   'onepiece',
-  'suit',
   'socks',
   'shoes',
   'accessory:head',
@@ -225,7 +243,6 @@ export const CLOTHING_SLOT_LABEL: Readonly<Record<ClothingSlot, string>> = {
   top: CLOTHING_CATEGORY_LABEL.top,
   bottom: CLOTHING_CATEGORY_LABEL.bottom,
   onepiece: CLOTHING_CATEGORY_LABEL.onepiece,
-  suit: CLOTHING_CATEGORY_LABEL.suit,
   socks: CLOTHING_CATEGORY_LABEL.socks,
   shoes: CLOTHING_CATEGORY_LABEL.shoes,
   'accessory:head': ACCESSORY_SLOT_LABEL.head,
@@ -236,9 +253,10 @@ export const CLOTHING_SLOT_LABEL: Readonly<Record<ClothingSlot, string>> = {
 };
 
 /**
- * 搭配中的服饰槽位：
- * - 上装 / 下装 / 连体衣 / 套装 / 袜子 / 鞋子 各 1 个槽位；
+ * 搭配中的散件服饰槽位：
+ * - 上装 / 下装 / 连体衣 / 袜子 / 鞋子 各 1 个槽位；
  * - 饰品按子部位拆成 5 个槽位（accessory:head / face / ear / back / held），不同子部位可以同时佩戴。
+ * - 套装不是槽位，不会出现在 selectedClothing 里；它由 store.applySuit() 拆成多个散件写入。
  */
 export type ClothingSlot = GarmentSlot | `accessory:${AccessorySlot}`;
 
@@ -263,7 +281,7 @@ export interface ItemMeta {
   readonly relatedNeighbors?: readonly string[];
   /** 所属套组名（服饰；由「服饰套装」页的组件列表回填） */
   readonly setName?: string;
-  /** 套装包含的组件名称（仅套装使用） */
+  /** 套装包含的组件名称（套装必填，见 SuitItem；普通散件不出现该字段） */
   readonly components?: readonly string[];
 }
 
@@ -296,14 +314,28 @@ export interface AccessoryItem extends ClothingBase {
   readonly accessorySlot: AccessorySlot;
 }
 
-/** 非饰品服饰（上装 / 下装 / 连体衣 / 套装 / 袜子 / 鞋子）：不存在 accessorySlot 字段 */
+/** 非饰品散件（上装 / 下装 / 连体衣 / 袜子 / 鞋子）：不存在 accessorySlot 字段 */
 export interface GarmentItem extends ClothingBase {
   readonly category: GarmentSlot;
   readonly accessorySlot?: never;
 }
 
-/** 服饰类物品：以 category 区分的可辨识联合 */
-export type ClothingItem = AccessoryItem | GarmentItem;
+/** 可单独穿戴的散件服饰：饰品（带子部位）或普通服装部件 */
+export type WearableClothingItem = AccessoryItem | GarmentItem;
+
+/**
+ * 套装：bwiki「服饰套装」页定义的虚拟组合。
+ * 它有自己的名称 / 图片 / 词条，但 category 为 'suit'，不是可佩戴的槽位；
+ * 真正被穿戴的是 components 里列出的各个散件（以及随套装一起的发型 / 瞳色等妆发部件）。
+ */
+export interface SuitItem extends ClothingBase {
+  readonly category: 'suit';
+  readonly accessorySlot?: never;
+  readonly components: readonly string[];
+}
+
+/** 服饰类物品（含套装）：以 category 区分的可辨识联合。only for 图鉴 / 套组定义；搭配槽位只接收 WearableClothingItem */
+export type ClothingItem = WearableClothingItem | SuitItem;
 
 // ===========================================================================
 // 四、妆发（Makeup & Hair）
@@ -403,9 +435,11 @@ export interface WardrobeData {
   readonly colors: ColorPalette;
 }
 
-/** 左侧筛选器的四个维度：空数组 = 该维度不限 */
+/**
+ * 散件筛选器的三个维度：空数组 = 该维度不限。
+ * 分类由顶层分类页签（ClothingTab）决定，妆发不参与这里的筛选。
+ */
 export interface WardrobeFilters {
-  categories: ClothingCategory[];
   styles: StyleTag[];
   sources: AcquisitionChannel[];
   sizes: Size[];
@@ -413,7 +447,6 @@ export interface WardrobeFilters {
 
 /** 筛选维度 -> 该维度允许的值类型 */
 export interface FilterValueMap {
-  categories: ClothingCategory;
   styles: StyleTag;
   sources: AcquisitionChannel;
   sizes: Size;

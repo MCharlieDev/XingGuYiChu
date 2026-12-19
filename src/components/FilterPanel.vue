@@ -1,18 +1,16 @@
 <script setup lang="ts">
 /**
- * 多维筛选面板（桌面侧栏与窄屏底部抽屉共用）：
- * 品类 / 风格 / 获取途径 / 友邻尺码；同一维度内多选取「或」，维度之间取「且」。
- * 直接读写 wardrobe store，因此侧栏与抽屉的状态天然一致。
+ * 散件筛选面板（窄屏底部抽屉使用；桌面端散件页改成了网格上方内联的筛选条）：
+ * 风格 / 获取途径 / 友邻尺码；同一维度内多选取「或」，维度之间取「且」。
+ * 分类由页签决定、妆发不参与服饰筛选，所以这里没有「品类」和妆发项。
  */
 import { computed } from 'vue';
 import { useWardrobeStore } from '../stores/wardrobe';
 import {
   ACQUISITION_CHANNEL_LABEL,
-  CLOTHING_CATEGORY_LABEL,
   SIZE_LABEL,
   STYLE_LABEL,
   type AcquisitionChannel,
-  type ClothingCategory,
   type Size,
   type StyleTag,
 } from '../types';
@@ -21,11 +19,6 @@ const store = useWardrobeStore();
 
 /** 在底部抽屉里使用时隐藏面板自带的标题行（抽屉 footer 已有重置按钮） */
 withDefaults(defineProps<{ hideHead?: boolean }>(), { hideHead: false });
-
-const CATEGORY_OPTIONS = Object.entries(CLOTHING_CATEGORY_LABEL).map(([value, label]) => ({
-  value: value as ClothingCategory,
-  label,
-}));
 
 const STYLE_OPTIONS = Object.entries(STYLE_LABEL).map(([value, label]) => ({
   value: value as StyleTag,
@@ -41,15 +34,10 @@ const SIZE_OPTIONS: readonly Size[] = ['S', 'M', 'L'];
 
 const activeCount = computed(
   () =>
-    store.filters.categories.length +
     store.filters.styles.length +
     store.filters.sources.length +
     store.filters.sizes.length,
 );
-
-function toggleCategory(value: ClothingCategory): void {
-  store.toggleFilterValue('categories', value);
-}
 
 function toggleStyle(value: StyleTag): void {
   store.toggleFilterValue('styles', value);
@@ -75,21 +63,6 @@ function toggleSize(value: Size): void {
         @click="store.resetFilters()"
       >重置全部</button>
     </div>
-
-    <fieldset class="filter-group">
-      <legend class="filter-group__legend">品类</legend>
-      <div class="filter-chips">
-        <button
-          v-for="option in CATEGORY_OPTIONS"
-          :key="option.value"
-          type="button"
-          class="filter-chip"
-          :class="{ 'is-active': store.filters.categories.includes(option.value) }"
-          :aria-pressed="store.filters.categories.includes(option.value)"
-          @click="toggleCategory(option.value)"
-        >{{ option.label }}</button>
-      </div>
-    </fieldset>
 
     <fieldset class="filter-group">
       <legend class="filter-group__legend">风格</legend>

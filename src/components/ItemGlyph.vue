@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
  * 物品矢量小图标（无图片资源时的统一占位插画）：
- * - 服饰按槽位（ClothingSlot）画：上装 / 下装 / 连体衣 / 套装 / 袜子 / 鞋子 / 五类饰品；
+ * - 服饰按槽位（ClothingSlot）画：上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 五类饰品；套装有独立的 suit 图标（仅作占位，不可佩戴）；
  * - 妆发按 kind 画：头发 / 眉毛 / 眼睛。
  * 纯线条、currentColor，随主题与底色自适应。仅作装饰，aria-hidden。
  */
 import type { ClothingSlot, MakeupKind } from '../types';
 
-defineProps<{ kind: ClothingSlot | MakeupKind }>();
+defineProps<{ kind: ClothingSlot | MakeupKind | 'suit' }>();
 </script>
 
 <template>

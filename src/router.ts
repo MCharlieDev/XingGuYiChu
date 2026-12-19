@@ -5,6 +5,7 @@ import { WARDROBE_APP_NAME } from './lib/appMeta';
  * 路由表（hash 模式：静态托管刷新任意页面都不会 404）：
  * - /            首页（品牌海报）
  * - /wardrobe    搭配工作区
+ * - /wardrobe/sets 套装（多件散件拼成的整套，与散件分区展示）
  * - /wiki        图鉴查询
  * - /wiki/:id    图鉴条目详情
  * - /display     试衣间（展示：舞台 + 衣橱联动换装）
@@ -22,6 +23,12 @@ const routes: RouteRecordRaw[] = [
     name: 'wardrobe',
     component: () => import('./views/WardrobeView.vue'),
     meta: { title: `搭配工作区 · ${WARDROBE_APP_NAME}` },
+  },
+  {
+    path: '/wardrobe/sets',
+    name: 'wardrobe-sets',
+    component: () => import('./views/SetsView.vue'),
+    meta: { title: `套装 · ${WARDROBE_APP_NAME}` },
   },
   {
     path: '/wiki',

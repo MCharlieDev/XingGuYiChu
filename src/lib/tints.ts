@@ -24,12 +24,16 @@ export function tintForStyle(style: StyleTag | undefined): TintName {
 /** 衣橱里的任意一件物品（服饰或妆发） */
 export type WardrobeItem = ClothingItem | MakeupItem;
 
+/** ItemGlyph 能画的全部形状：散件槽位 / 妆发系统 / 套装（仅用作占位插画，不代表可佩戴槽位） */
+export type GlyphKind = ClothingSlot | MakeupKind | 'suit';
+
 /**
  * 物品 → ItemGlyph 的 kind：饰品要按子部位拆成 accessory:head 这类形状，
- * 妆发按系统（hair / brow / eye）。
+ * 妆发按系统（hair / brow / eye），套装用专属的西装图标。
  */
-export function glyphKindForItem(item: WardrobeItem): ClothingSlot | MakeupKind {
+export function glyphKindForItem(item: WardrobeItem): GlyphKind {
   if ('category' in item) {
+    if (item.category === 'suit') return 'suit';
     return item.category === 'accessory' ? `accessory:${item.accessorySlot}` : item.category;
   }
   return item.kind;

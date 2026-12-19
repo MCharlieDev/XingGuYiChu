@@ -8,9 +8,9 @@
 import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import ItemGlyph from './ItemGlyph.vue';
-import { getClothingSlot, useWardrobeStore } from '../stores/wardrobe';
+import { useWardrobeStore } from '../stores/wardrobe';
 import { CLOTHING_COLOR_HEX } from '../lib/clothingColors';
-import { tintForStyle, type TintName } from '../lib/tints';
+import { glyphKindForItem, tintForStyle, type GlyphKind, type TintName } from '../lib/tints';
 import {
   ACCESSORY_SLOT_LABEL,
   CLOTHING_CATEGORY_LABEL,
@@ -20,9 +20,7 @@ import {
   STYLE_LABEL,
   type ClothingItem,
   type ColorSwatch,
-  type ClothingSlot,
   type MakeupItem,
-  type MakeupKind,
   type Size,
 } from '../types';
 
@@ -56,10 +54,12 @@ const kindLabel = computed(() => {
   return makeup.value ? MAKEUP_KIND_LABEL[makeup.value.kind] : '';
 });
 
-const glyphKind = computed<ClothingSlot | MakeupKind>(() => {
+const glyphKind = computed<GlyphKind>(() => glyphKindForItem(props.item));
+
+/** 套装卡片右上角的徽标数字：包含几件组件；散件与妆发为 0 */
+const suitPartCount = computed(() => {
   const c = clothing.value;
-  if (c) return getClothingSlot(c);
-  return makeup.value?.kind ?? 'hair';
+  return c !== null && c.category === 'suit' ? c.components.length : 0;
 });
 
 const styleLabels = computed<string[]>(() =>
@@ -147,7 +147,8 @@ const swatchAria = computed(() => {
         />
         <ItemGlyph v-else :kind="glyphKind" />
       </span>
-      <span v-if="!isClothing" class="wiki-tile__badge">可换色</span>
+      <span v-if="suitPartCount > 0" class="wiki-tile__badge">{{ suitPartCount }} 件套</span>
+      <span v-else-if="!isClothing" class="wiki-tile__badge">可换色</span>
     </span>
 
     <span class="wiki-tile__info">

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * 图鉴查询 /wiki：
- * - 只读浏览：搜索（名称/编号）+ 全部/服饰/妆发 三个入口 + 六个服饰维度筛选（品类/风格/材质/颜色/获取途径/尺码）；
+ * - 只读浏览：搜索（名称/编号）+ 全部/散件/套装/妆发 四个入口 + 六个散件维度筛选（品类/风格/材质/颜色/获取途径/尺码）；
+ * - 套装不是散件，不参与维度筛选（只按关键词，含组件名）；妆发同样只在「妆发」或未加筛选的「全部」里出现；
  * - 点卡片进入 /wiki/:id 详情页；图鉴里的筛选与工作区互不影响，也不会改动当前搭配；
  * - 筛选面板默认收起，保持页面像「搜索 + 卡片」那样简单；已选条件以可移除胶囊展示。
  */
@@ -20,12 +21,13 @@ import {
   ACQUISITION_CHANNEL_LABEL,
   CLOTHING_CATEGORY_LABEL,
   CLOTHING_COLOR_LABEL,
+  CLOTHING_TAB_ORDER,
   MATERIAL_LABEL,
   SIZE_LABEL,
   STYLE_LABEL,
   type AcquisitionChannel,
-  type ClothingCategory,
   type ClothingColor,
+  type ClothingTab,
   type Material,
   type Size,
   type StyleTag,
@@ -85,7 +87,11 @@ const colorOptions: WikiOption[] = toOptions(CLOTHING_COLOR_LABEL).map((option) 
 }));
 
 const filterGroups: WikiGroup[] = [
-  { dimension: 'categories', label: '品类', options: toOptions(CLOTHING_CATEGORY_LABEL) },
+  {
+    dimension: 'categories',
+    label: '品类',
+    options: CLOTHING_TAB_ORDER.map((tab) => ({ value: tab, label: CLOTHING_CATEGORY_LABEL[tab] })),
+  },
   { dimension: 'styles', label: '风格', options: toOptions(STYLE_LABEL) },
   { dimension: 'materials', label: '材质', options: toOptions(MATERIAL_LABEL) },
   { dimension: 'colors', label: '颜色', options: colorOptions },
@@ -107,12 +113,13 @@ const keywordModel = computed<string>({
 
 const kindTabs = computed<{ key: WikiKindFilter; label: string; count: number }[]>(() => [
   { key: 'all', label: '全部', count: wiki.totalCount },
-  { key: 'clothing', label: '服饰', count: wardrobe.allClothing.length },
+  { key: 'clothing', label: '散件', count: wardrobe.allWearableClothing.length },
+  { key: 'suit', label: '套装', count: wardrobe.allSuits.length },
   { key: 'makeup', label: '妆发', count: wardrobe.allMakeupItems.length },
 ]);
 
-/** 妆发没有服饰属性：在「妆发」入口里不展示服饰筛选 */
-const showClothingFilters = computed(() => wiki.kind !== 'makeup');
+/** 套装与妆发都没有散件的那些属性：只在「全部」「散件」入口里展示散件筛选 */
+const showClothingFilters = computed(() => wiki.kind === 'all' || wiki.kind === 'clothing');
 
 const activeFilterCount = computed(() =>
   WIKI_FILTER_DIMENSIONS.reduce((sum, dimension) => sum + wiki.filters[dimension].length, 0),
@@ -122,7 +129,7 @@ const activeFilterCount = computed(() =>
 function toggleOption(dimension: WikiFilterDimension, value: string): void {
   switch (dimension) {
     case 'categories':
-      wiki.toggleWikiFilterValue('categories', value as ClothingCategory);
+      wiki.toggleWikiFilterValue('categories', value as ClothingTab);
       break;
     case 'styles':
       wiki.toggleWikiFilterValue('styles', value as StyleTag);
@@ -166,7 +173,8 @@ const activeChips = computed<ActiveChip[]>(() => {
 const resultCount = computed(() => wiki.entries.length);
 
 const scopeLabel = computed(() => {
-  if (wiki.kind === 'clothing') return '件服饰';
+  if (wiki.kind === 'clothing') return '件散件';
+  if (wiki.kind === 'suit') return '套套装';
   if (wiki.kind === 'makeup') return '款项发';
   return '条';
 });
@@ -183,12 +191,15 @@ const emptyText = computed(() =>
 
 /** 全部 tab 下选了服饰维度时，提示妆发为何消失 */
 const makeupHiddenHint = computed(
-  () => wiki.kind === 'all' && wiki.hasClothingFilters && wardrobe.allMakeupItems.length > 0,
+  () =>
+    wiki.kind === 'all' &&
+    wiki.hasClothingFilters &&
+    (wardrobe.allMakeupItems.length > 0 || wardrobe.allSuits.length > 0),
 );
 
 function setKind(kind: WikiKindFilter): void {
   wiki.kind = kind;
-  if (kind === 'makeup') filtersOpen.value = false;
+  if (kind === 'makeup' || kind === 'suit') filtersOpen.value = false;
 }
 
 function clearKeyword(): void {
@@ -222,7 +233,10 @@ onMounted(() => {
             <strong>{{ wiki.totalCount }}</strong>
             <span>条已收录</span>
           </p>
-          <p class="wiki__stats-sub">服饰 {{ wardrobe.allClothing.length }} · 妆发 {{ wardrobe.allMakeupItems.length }}</p>
+          <p class="wiki__stats-sub">
+            散件 {{ wardrobe.allWearableClothing.length }} · 套装 {{ wardrobe.allSuits.length }} · 妆发
+            {{ wardrobe.allMakeupItems.length }}
+          </p>
         </div>
       </header>
 
@@ -360,7 +374,14 @@ onMounted(() => {
             <circle cx="12" cy="12" r="8.5" />
             <path d="M12 11v5M12 7.8v.2" />
           </svg>
-          已选服饰筛选时，妆发不会出现在结果里（妆发没有这些属性）；切到「妆发」入口可单独查找。
+          已选散件筛选时，套装与妆发不会出现在结果里；切到「套装」或「妆发」入口可单独查找。
+        </p>
+        <p v-else-if="wiki.kind === 'suit'" class="wiki__note">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 11v5M12 7.8v.2" />
+          </svg>
+          套装由多件散件组成，不参与材质 / 颜色等散件筛选；可按套装名、编号或组件名查找。
         </p>
         <p v-else-if="wiki.kind === 'makeup'" class="wiki__note">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -375,11 +396,11 @@ onMounted(() => {
           v-if="showClothingFilters && filtersOpen"
           id="wiki-filter-panel"
           class="wiki-filters card"
-          aria-label="筛选服饰"
+          aria-label="筛选散件"
         >
           <header class="wiki-filters__head">
             <div>
-              <h2 class="wiki-filters__title">筛选服饰</h2>
+              <h2 class="wiki-filters__title">筛选散件</h2>
               <p class="wiki-filters__hint">同一组内多选为「或」，不同组之间为「且」。</p>
             </div>
             <button type="button" class="wiki-filters__close" @click="filtersOpen = false">收起</button>

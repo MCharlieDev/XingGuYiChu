@@ -12,7 +12,7 @@ import {
   CLOTHING_CATEGORY_LABEL,
   CLOTHING_COLOR_LABEL,
   STYLE_LABEL,
-  type ClothingItem,
+  type WearableClothingItem,
 } from '../types';
 import { getClothingSlot } from '../stores/wardrobe';
 import { CLOTHING_COLOR_HEX } from '../lib/clothingColors';
@@ -20,7 +20,7 @@ import { tintForStyle, type TintName } from '../lib/tints';
 
 const props = withDefaults(
   defineProps<{
-    item: ClothingItem;
+    item: WearableClothingItem;
     selected?: boolean;
     /** 是否显示为可勾选的搭配按钮；false 时为普通浏览按钮 */
     selectable?: boolean;

@@ -3,8 +3,8 @@
  *
  * 职责：
  * 1. 异步加载 + 校验静态数据（默认 fetch src/data/wardrobe.json 经 Vite 暴露的 URL；bwiki 全量数据由 scripts/build-data.mjs 生成）；
- * 2. 管理左侧筛选条件，并按「同维度 OR、跨维度 AND」过滤服饰；
- * 3. 管理服饰选择（按槽位单选，套装/连体衣与上装/下装互斥，饰品按子部位独立）；
+ * 2. 管理散件的分类页签（上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 饰品）与筛选条件，并按「同维度 OR、跨维度 AND」过滤；
+ * 3. 管理散件选择（按槽位单选，连体衣与上装/下装互斥，饰品按子部位独立）；套装不占槽位，由 applySuit() 拆成组件写入；
  * 4. 管理妆发选择与固定色盘换色；
  * 5. 生成最终搭配快照与分享码（generateShareCode 预留为独立纯函数实现，便于后续替换为官方协议）；
  * 6. 把当前搭配同步到 localStorage，并在下次打开时恢复（只有 clearOutfit 才会清掉存档）。
@@ -24,11 +24,13 @@ import {
 } from '../lib/outfitStorage';
 import {
   CLOTHING_SLOT_ORDER,
+  CLOTHING_SLOT_LABEL,
   MAKEUP_KINDS,
   MAKEUP_KIND_LABEL,
   type BrowItem,
   type ClothingItem,
   type ClothingSlot,
+  type ClothingTab,
   type ColorPalette,
   type ColorSwatch,
   type EyeItem,
@@ -41,12 +43,59 @@ import {
   type MakeupItemByKind,
   type MakeupKind,
   type OutfitSnapshot,
+  type SuitItem,
   type WardrobeData,
   type WardrobeFilters,
+  type WearableClothingItem,
 } from '../types';
 
 /** 数据加载器：返回待校验的原始 JSON；测试中可注入替身 */
 export type WardrobeLoader = () => Promise<unknown>;
+
+/** 套装里拆出来的一个部件（供套装卡片 / 详情展示用） */
+export interface SuitPartView {
+  /** bwiki 套组清单里的组件原文 */
+  readonly component: string;
+  /** 解析到的真实物品；数据对不上时为 null（正常数据不会出现） */
+  readonly item: WearableClothingItem | MakeupItem | null;
+  /** 该部件占用的槽位（散件槽位或妆发系统） */
+  readonly slot: ClothingSlot | MakeupKind | null;
+  /** 槽位中文标签：上装 / 头饰 / 头发… */
+  readonly label: string;
+  /** 同一部位出现多件时，以清单里靠后的那件为准；被覆盖的前面那件为 true */
+  readonly overridden: boolean;
+  /** 当前搭配里是否正穿着这一件（仅未被覆盖且解析成功的部件会为 true） */
+  readonly worn: boolean;
+}
+
+/** 一套套装的穿戴进度快照 */
+export interface SuitInfo {
+  readonly parts: readonly SuitPartView[];
+  /** 去掉缺失 / 被同槽位后件覆盖之后的实际穿戴件数 */
+  readonly total: number;
+  readonly worn: number;
+  readonly complete: boolean;
+  /** 同一部位出现多件时的说明，例如 { label: '手持', count: 2 } */
+  readonly conflicts: readonly { label: string; count: number }[];
+}
+
+/** 判断一件服饰条目是不是套装定义 */
+export function isSuitItem(item: ClothingItem): item is SuitItem {
+  return item.category === 'suit';
+}
+
+/** 散件所属的顶层浏览分类：饰品归到 accessory，其余就是自身 category */
+export function getClothingTab(item: WearableClothingItem): ClothingTab {
+  return item.category === 'accessory' ? 'accessory' : item.category;
+}
+
+/**
+ * 套组组件名归一化：bwiki 的组件清单里妆发写作「发型：寻梦星团长发」「瞳型：…」，
+ * 而妆发物品自身的名称不带前缀，所以去掉「发型：/ 瞳型：/ 眉型：」前缀后再匹配。
+ */
+export function normalizeComponentName(name: string): string {
+  return name.replace(/^(?:发型|瞳型|眉型)[：:]\s*/, '').trim();
+}
 
 /** 默认加载器：fetch 静态 JSON，HTTP 状态非 2xx 时抛出带状态码的错误 */
 async function defaultLoader(): Promise<unknown> {
@@ -58,10 +107,10 @@ async function defaultLoader(): Promise<unknown> {
 }
 
 /**
- * 计算某件服饰落在哪个槽位。
+ * 计算某件散件服饰落在哪个槽位。
  * 饰品按 accessorySlot 拆分为 5 个独立槽位（头 / 面 / 耳 / 背 / 手持）；其余服饰一个 category 对应一个槽位。
  */
-export function getClothingSlot(item: ClothingItem): ClothingSlot {
+export function getClothingSlot(item: WearableClothingItem): ClothingSlot {
   return item.category === 'accessory' ? `accessory:${item.accessorySlot}` : item.category;
 }
 
@@ -72,9 +121,7 @@ export function getClothingSlot(item: ClothingItem): ClothingSlot {
  * - 某维度为空数组表示不限。
  * 风格：物品的 styles 与所选风格有交集即可；尺码：物品可穿的 availableSizes 与所选尺码有交集即可。
  */
-export function matchesClothingFilters(item: ClothingItem, filters: WardrobeFilters): boolean {
-  const categoryOk =
-    filters.categories.length === 0 || filters.categories.includes(item.category);
+export function matchesClothingFilters(item: WearableClothingItem, filters: WardrobeFilters): boolean {
   const styleOk =
     filters.styles.length === 0 || item.styles.some((style) => filters.styles.includes(style));
   const sourceOk =
@@ -82,11 +129,11 @@ export function matchesClothingFilters(item: ClothingItem, filters: WardrobeFilt
   const sizeOk =
     filters.sizes.length === 0 ||
     item.availableSizes.some((size) => filters.sizes.includes(size));
-  return categoryOk && styleOk && sourceOk && sizeOk;
+  return styleOk && sourceOk && sizeOk;
 }
 
 function createInitialFilters(): WardrobeFilters {
-  return { categories: [], styles: [], sources: [], sizes: [] };
+  return { styles: [], sources: [], sizes: [] };
 }
 
 /** 空搭配：每个槽位都是 null，key 的顺序即 CLOTHING_SLOT_ORDER */
@@ -95,7 +142,6 @@ function createEmptyClothingSelection(): Record<ClothingSlot, string | null> {
     top: null,
     bottom: null,
     onepiece: null,
-    suit: null,
     socks: null,
     shoes: null,
     'accessory:head': null,
@@ -126,6 +172,9 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
   /** 列表搜索关键字（匹配服饰名称或编号，不区分大小写）；不属于持久化的搭配数据 */
   const keyword = ref('');
 
+  /** 散件页当前选中的顶层分类页签（上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 饰品）；仅界面状态，不持久化 */
+  const categoryTab = ref<ClothingTab>('top');
+
   /** 当前服饰选择：槽位 -> 物品 ID */
   const selectedClothing = ref<Record<ClothingSlot, string | null>>(createEmptyClothingSelection());
 
@@ -140,6 +189,14 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
   // =========================================================================
 
   const allClothing = computed<readonly ClothingItem[]>(() => data.value?.clothing ?? []);
+  /** 全部套装定义（37 套）：不是可佩戴槽位，只用于套装页 / 图鉴 */
+  const allSuits = computed<readonly SuitItem[]>(() =>
+    allClothing.value.filter((item): item is SuitItem => isSuitItem(item)),
+  );
+  /** 可单独穿戴的散件（上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 饰品；不含套装与妆发） */
+  const allWearableClothing = computed<readonly WearableClothingItem[]>(() =>
+    allClothing.value.filter((item): item is WearableClothingItem => !isSuitItem(item)),
+  );
   const palette = computed<ColorPalette | null>(() => data.value?.colors ?? null);
   const hairItems = computed<readonly HairItem[]>(() => data.value?.makeup.hair ?? []);
   const browItems = computed<readonly BrowItem[]>(() => data.value?.makeup.brow ?? []);
@@ -155,6 +212,25 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     () => new Map(allClothing.value.map((item): [string, ClothingItem] => [item.id, item])),
   );
 
+  /** 每个顶层分类页签下的散件数量（用于胶囊条上的计数） */
+  const categoryCounts = computed<Readonly<Record<ClothingTab, number>>>(() => {
+    const counts: Record<ClothingTab, number> = {
+      top: 0,
+      bottom: 0,
+      onepiece: 0,
+      socks: 0,
+      shoes: 0,
+      accessory: 0,
+    };
+    for (const item of allWearableClothing.value) counts[getClothingTab(item)] += 1;
+    return counts;
+  });
+
+  /** 当前分类页签下的全部散件（未套用筛选 / 关键字） */
+  const tabItems = computed<readonly WearableClothingItem[]>(() =>
+    allWearableClothing.value.filter((item) => getClothingTab(item) === categoryTab.value),
+  );
+
   const isLoading = computed(() => status.value === 'loading');
   const isReady = computed(() => status.value === 'ready' && data.value !== null);
 
@@ -162,8 +238,8 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
   // getters：筛选
   // =========================================================================
 
-  const filteredClothing = computed<readonly ClothingItem[]>(() =>
-    allClothing.value.filter((item) => {
+  const filteredClothing = computed<readonly WearableClothingItem[]>(() =>
+    tabItems.value.filter((item) => {
       if (!matchesClothingFilters(item, filters.value)) return false;
       const kw = keyword.value.trim().toLowerCase();
       if (kw === '') return true;
@@ -173,7 +249,6 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
 
   const hasActiveFilters = computed(
     () =>
-      filters.value.categories.length > 0 ||
       filters.value.styles.length > 0 ||
       filters.value.sources.length > 0 ||
       filters.value.sizes.length > 0 ||
@@ -274,6 +349,108 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
       selectedClothingIds.value.length > 0 ||
       MAKEUP_KINDS.some((kind) => makeupSelection.value[kind] !== null),
   );
+
+  // =========================================================================
+  // 套装：不是槽位，而是「按组件清单拆成若干散件 / 妆发」的批量穿戴
+  // =========================================================================
+
+  /** 按 ID 取套装定义；不是套装或不存在时抛出中文错误 */
+  function requireSuit(id: string): SuitItem {
+    const item = clothingIndex.value.get(id);
+    if (item === undefined) {
+      throw new Error(`未找到 ID 为 "${id}" 的套装`);
+    }
+    if (!isSuitItem(item)) {
+      throw new Error(`"${item.name}"（${id}）不是套装`);
+    }
+    return item;
+  }
+
+  /**
+   * 把套装的组件清单解析成真实部件：
+   * 1. 先按散件名称精确匹配（上装 / 下装 / 饰品…）；
+   * 2. 匹配不到再按去掉「发型：/ 瞳型：/ 眉型：」前缀后的名字匹配妆发（头发 / 眉毛 / 眼睛）；
+   * 3. 同一部位出现多件时以清单里靠后的那件为准（前面的标记 overridden，不参与穿戴与进度统计）。
+   * 返回值同时带上每个部件当前是否正被穿着，供套装卡片 / 详情展示勾选状态。
+   */
+  function resolveSuitParts(suit: SuitItem): SuitPartView[] {
+    const clothingByName = new Map<string, WearableClothingItem>();
+    for (const item of allWearableClothing.value) {
+      if (!clothingByName.has(item.name)) clothingByName.set(item.name, item);
+    }
+    const makeupByName = new Map<string, MakeupItem>();
+    for (const item of allMakeupItems.value) {
+      const key = normalizeComponentName(item.name);
+      if (!makeupByName.has(key)) makeupByName.set(key, item);
+    }
+
+    const raw: {
+      component: string;
+      item: WearableClothingItem | MakeupItem | null;
+      slot: ClothingSlot | MakeupKind | null;
+      label: string;
+    }[] = [];
+
+    for (const component of suit.components) {
+      const clothingItem = clothingByName.get(component);
+      if (clothingItem !== undefined) {
+        const slot = getClothingSlot(clothingItem);
+        raw.push({ component, item: clothingItem, slot, label: CLOTHING_SLOT_LABEL[slot] });
+        continue;
+      }
+      const makeupItem = makeupByName.get(normalizeComponentName(component));
+      if (makeupItem !== undefined) {
+        raw.push({
+          component,
+          item: makeupItem,
+          slot: makeupItem.kind,
+          label: MAKEUP_KIND_LABEL[makeupItem.kind],
+        });
+        continue;
+      }
+      raw.push({ component, item: null, slot: null, label: '未找到组件' });
+    }
+
+    // 同一槽位保留清单里靠后的那个下标，其余标记被覆盖
+    const lastIndexBySlot = new Map<string, number>();
+    raw.forEach((part, index) => {
+      if (part.slot !== null) lastIndexBySlot.set(part.slot, index);
+    });
+
+    return raw.map((part, index) => {
+      const overridden = part.slot !== null && lastIndexBySlot.get(part.slot) !== index;
+      let worn = false;
+      if (!overridden && part.item !== null) {
+        if ('kind' in part.item) {
+          worn = makeupSelection.value[part.item.kind]?.itemId === part.item.id;
+        } else {
+          worn = selectedClothing.value[part.slot as ClothingSlot] === part.item.id;
+        }
+      }
+      return { ...part, overridden, worn };
+    });
+  }
+
+  /** 套装的穿戴进度与同槽位冲突说明（组件全穿上才算 complete） */
+  function suitPartInfo(suit: SuitItem): SuitInfo {
+    const parts = resolveSuitParts(suit);
+    const effective = parts.filter((part) => part.item !== null && part.slot !== null && !part.overridden);
+    const worn = effective.filter((part) => part.worn).length;
+    const counts = new Map<string, { label: string; count: number }>();
+    for (const part of parts) {
+      if (part.slot === null) continue;
+      const entry = counts.get(part.slot) ?? { label: part.label, count: 0 };
+      entry.count += 1;
+      counts.set(part.slot, entry);
+    }
+    return {
+      parts,
+      total: effective.length,
+      worn,
+      complete: effective.length > 0 && worn === effective.length,
+      conflicts: [...counts.values()].filter((entry) => entry.count > 1),
+    };
+  }
 
   // =========================================================================
   // actions：数据加载
@@ -388,6 +565,11 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     keyword.value = value;
   }
 
+  /** 切换散件页的顶层分类页签（上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 饰品） */
+  function setCategoryTab(tab: ClothingTab): void {
+    categoryTab.value = tab;
+  }
+
   // =========================================================================
   // actions：服饰选择
   // =========================================================================
@@ -400,30 +582,38 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     return item;
   }
 
+  /** 取下可穿的散件；如果 ID 指向套装则抛出中文错误（套装必须通过 applySuit 拆成组件穿戴） */
+  function requireWearableClothing(id: string): WearableClothingItem {
+    const item = requireClothingItem(id);
+    if (isSuitItem(item)) {
+      throw new Error(
+        `「${item.name}」是套装（${item.components.length} 个组件），不是可单独穿戴的散件；请用 applySuit() 整套穿上`,
+      );
+    }
+    return item;
+  }
+
   /**
    * 槽位互斥清理规则：
-   * - 上装 / 下装 与 连体衣 / 套装 互斥：选了其中一边，清掉另一边；
+   * - 上装 / 下装 与 连体衣 互斥：选了其中一边，清掉另一边；
    * - 上装与下装可共存、袜子、鞋子、各饰品槽位彼此独立。
    */
   function clearConflictingSlots(slot: ClothingSlot): void {
     const selection = selectedClothing.value;
     if (slot === 'top' || slot === 'bottom') {
       selection.onepiece = null;
-      selection.suit = null;
-    } else if (slot === 'onepiece' || slot === 'suit') {
+    } else if (slot === 'onepiece') {
       selection.top = null;
       selection.bottom = null;
-      const other = slot === 'onepiece' ? 'suit' : 'onepiece';
-      selection[other] = null;
     }
   }
 
   /**
-   * 选中一件服饰：按物品自身的槽位写入，自动清掉互斥槽位（例如选中套装会替换掉已选的上装 / 下装）。
-   * 传入不存在的 ID 会抛错，不会静默失败。
+   * 选中一件散件服饰：按物品自身的槽位写入，自动清掉互斥槽位（例如选中连体衣会替换掉已选的上装 / 下装）。
+   * 传入不存在的 ID 或套装 ID 会抛错，不会静默失败。
    */
   function selectClothing(id: string): void {
-    const item = requireClothingItem(id);
+    const item = requireWearableClothing(id);
     const slot = getClothingSlot(item);
     clearConflictingSlots(slot);
     selectedClothing.value[slot] = item.id;
@@ -432,7 +622,7 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
 
   /** 点击物品的切换语义：已选中则取消，否则选中（同样会处理互斥槽位） */
   function toggleClothing(id: string): void {
-    const item = requireClothingItem(id);
+    const item = requireWearableClothing(id);
     const slot = getClothingSlot(item);
     if (selectedClothing.value[slot] === item.id) {
       selectedClothing.value[slot] = null;
@@ -456,6 +646,70 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
   }
 
   // =========================================================================
+  // actions：套装整套穿 / 脱
+  // =========================================================================
+
+  /**
+   * 穿上整套：按套装组件清单依次穿戴每一个部件。
+   * - 服饰走 selectClothing（自动处理连体衣 ↔ 上装 / 下装互斥）；
+   * - 妆发走 selectMakeup（若当前已穿着同一件，则保留玩家挑好的颜色，不重置为默认色）；
+   * - 同槽位出现多件时，前面被覆盖的部件跳过（以后件为准）；
+   * - 不属于这套的其它已选单品保持不变，最后统一写一次 localStorage。
+   */
+  function applySuit(id: string): void {
+    const suit = requireSuit(id);
+    const parts = resolveSuitParts(suit);
+    for (const part of parts) {
+      if (part.item === null || part.overridden) continue;
+      if ('kind' in part.item) {
+        const kind = part.item.kind;
+        const current = makeupSelection.value[kind];
+        if (current === null || current.itemId !== part.item.id) {
+          selectMakeup(kind, part.item.id);
+        }
+      } else {
+        selectClothing(part.item.id);
+      }
+    }
+    persistCurrentOutfit();
+  }
+
+  /**
+   * 脱下整套：只取下当前搭配中确实由这套提供的部件（被覆盖的 / 不是这套的都不动）。
+   * 如果某个槽位已经被玩家换成了别的单品，也不会误伤。
+   */
+  function removeSuit(id: string): void {
+    const suit = requireSuit(id);
+    const parts = resolveSuitParts(suit);
+    for (const part of parts) {
+      if (part.item === null || part.overridden) continue;
+      if ('kind' in part.item) {
+        const current = makeupSelection.value[part.item.kind];
+        if (current !== null && current.itemId === part.item.id) {
+          makeupSelection.value[part.item.kind] = null;
+        }
+      } else {
+        const slot = part.slot as ClothingSlot;
+        if (selectedClothing.value[slot] === part.item.id) selectedClothing.value[slot] = null;
+      }
+    }
+    persistCurrentOutfit();
+  }
+
+  /**
+   * 套装卡片的切换语义：已整套穿齐 → 脱下并返回 false；否则（没穿 / 只穿了一部分）→ 补齐整套并返回 true。
+   */
+  function toggleSuit(id: string): boolean {
+    const suit = requireSuit(id);
+    if (suitPartInfo(suit).complete) {
+      removeSuit(id);
+      return false;
+    }
+    applySuit(id);
+    return true;
+  }
+
+  // =========================================================================
   // actions：从搭配快照恢复 / 导入
   // =========================================================================
 
@@ -476,6 +730,10 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
         issues.push(`服饰 "${id}" 不在当前衣橱数据中`);
         continue;
       }
+      if (isSuitItem(item)) {
+        issues.push(`"${id}" 是套装，搭配快照只接受可穿戴的散件 ID，请改用组件散件`);
+        continue;
+      }
       const slot = getClothingSlot(item);
       const existing = clothing[slot];
       if (existing === id) continue; // 重复 ID 直接忽略
@@ -484,13 +742,13 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
         continue;
       }
       let conflict = false;
-      if (slot === 'onepiece' || slot === 'suit') {
+      if (slot === 'onepiece') {
         conflict = clothing.top !== null || clothing.bottom !== null;
       } else if (slot === 'top' || slot === 'bottom') {
-        conflict = clothing.onepiece !== null || clothing.suit !== null;
+        conflict = clothing.onepiece !== null;
       }
       if (conflict) {
-        issues.push(`上装 / 下装不能与连体衣 / 套装同时选择（"${id}"）`);
+        issues.push(`上装 / 下装不能与连体衣同时选择（"${id}"）`);
         continue;
       }
       clothing[slot] = id;
@@ -624,16 +882,21 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     error,
     filters,
     keyword,
+    categoryTab,
     selectedClothing,
     makeupSelection,
     // getters
     allClothing,
+    allSuits,
+    allWearableClothing,
     palette,
     hairItems,
     browItems,
     eyeItems,
     allMakeupItems,
     clothingIndex,
+    categoryCounts,
+    tabItems,
     isLoading,
     isReady,
     filteredClothing,
@@ -653,11 +916,17 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     toggleFilterValue,
     resetFilters,
     setKeyword,
+    setCategoryTab,
     selectClothing,
     toggleClothing,
     clearClothingSlot,
     clearOutfit,
     applySnapshot,
+    resolveSuitParts,
+    suitPartInfo,
+    applySuit,
+    removeSuit,
+    toggleSuit,
     selectMakeup,
     toggleMakeup,
     setMakeupColor,
