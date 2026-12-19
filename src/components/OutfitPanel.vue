@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
  * 当前搭配面板（桌面右侧栏 / 手机底部抽屉共用）：
- * 服饰按 CLOTHING_SLOT_ORDER 逐槽位列出：每一项都是「小图 + 文字」（未选槽位显示占位空图 + 未选），
- * 妆发物品同样带小图，选中的妆发可换色；
+ * 只罗列「已经选上」的服饰槽位（按 CLOTHING_SLOT_ORDER 排序，小图 + 名称，可单件取下），
+ * 没选的空白槽位不占位置；妆发区只显示当前在用的妆发并可换色 / 更换；
+ * 标题与底部操作区固定，中间内容在桌面端独立滚动（.outfit__body）；
  * 底部是「生成搭配码」主操作与独立的「清空搭配」危险操作（两者在空搭配时置灰）。
  */
 import { computed } from 'vue';
 import { CLOTHING_SLOT_LABEL, CLOTHING_SLOT_ORDER, MAKEUP_KINDS } from '../types';
 import { useWardrobeStore } from '../stores/wardrobe';
-import ItemGlyph from './ItemGlyph.vue';
 import ItemThumb from './ItemThumb.vue';
 import MakeupPicker from './MakeupPicker.vue';
 
@@ -18,11 +18,12 @@ const emit = defineEmits<{ generate: []; clear: [] }>();
 
 const store = useWardrobeStore();
 
-const slotRows = computed(() =>
-  CLOTHING_SLOT_ORDER.map((slot) => {
+const filledSlotRows = computed(() =>
+  CLOTHING_SLOT_ORDER.flatMap((slot) => {
     const id = store.selectedClothing[slot];
-    const item = id === null ? null : (store.clothingIndex.get(id) ?? null);
-    return { slot, label: CLOTHING_SLOT_LABEL[slot], item };
+    const item = id === null ? undefined : store.clothingIndex.get(id);
+    if (item === undefined) return [];
+    return [{ slot, label: CLOTHING_SLOT_LABEL[slot], item }];
   }),
 );
 
@@ -45,14 +46,13 @@ const totalSelected = computed(() => store.selectedClothingIds.length + makeupCo
       </span>
     </div>
 
-    <section class="outfit__section" aria-label="服饰槽位">
-      <h3 class="outfit__sub">服饰</h3>
-      <ul class="slots">
-        <li v-for="row in slotRows" :key="row.slot" class="slot" :class="{ 'is-filled': row.item !== null }">
-          <span class="slot__label">{{ row.label }}</span>
-          <ItemThumb v-if="row.item !== null" :item="row.item" size="sm" />
-          <span v-else class="slot__ghost" aria-hidden="true"><ItemGlyph :kind="row.slot" /></span>
-          <template v-if="row.item !== null">
+    <div class="outfit__body">
+      <section class="outfit__section" aria-label="已选服饰">
+        <h3 class="outfit__sub">服饰</h3>
+        <ul v-if="filledSlotRows.length > 0" class="slots">
+          <li v-for="row in filledSlotRows" :key="row.slot" class="slot">
+            <span class="slot__label">{{ row.label }}</span>
+            <ItemThumb :item="row.item" size="sm" />
             <span class="slot__name" :title="row.item.name">{{ row.item.name }}</span>
             <button
               type="button"
@@ -65,16 +65,16 @@ const totalSelected = computed(() => store.selectedClothingIds.length + makeupCo
                 <path d="M5.5 5.5l9 9M14.5 5.5l-9 9" />
               </svg>
             </button>
-          </template>
-          <span v-else class="slot__empty">未选</span>
-        </li>
-      </ul>
-    </section>
+          </li>
+        </ul>
+        <p v-else class="outfit__empty-hint">还没有选上服饰，去左侧挑一件吧。</p>
+      </section>
 
-    <section class="outfit__section outfit__section--makeup" aria-label="妆发">
-      <h3 class="outfit__sub">妆发 <span>颜色可换</span></h3>
-      <MakeupPicker />
-    </section>
+      <section class="outfit__section outfit__section--makeup" aria-label="妆发">
+        <h3 class="outfit__sub">妆发 <span>颜色可换</span></h3>
+        <MakeupPicker />
+      </section>
+    </div>
 
     <div class="outfit__actions">
       <button type="button" class="btn btn-primary outfit__generate" :disabled="totalSelected === 0" @click="emit('generate')">
@@ -98,6 +98,13 @@ const totalSelected = computed(() => store.selectedClothingIds.length + makeupCo
   display: flex;
   flex-direction: column;
   gap: 15px;
+}
+
+.outfit__body {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  min-height: 0;
 }
 
 .outfit__head {
@@ -176,7 +183,7 @@ const totalSelected = computed(() => store.selectedClothingIds.length + makeupCo
   border-radius: 12px;
 }
 
-.slot.is-filled {
+.slot {
   background: var(--surface-2);
 }
 
@@ -189,23 +196,9 @@ const totalSelected = computed(() => store.selectedClothingIds.length + makeupCo
   white-space: nowrap;
 }
 
-.slot.is-filled .slot__label {
+.slot .slot__label {
   color: var(--ink-soft);
   font-weight: 600;
-}
-
-.slot__ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 34px;
-  height: 34px;
-  padding: 6px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 10px;
-  color: var(--muted);
-  opacity: 0.55;
 }
 
 .slot__name {
@@ -242,10 +235,11 @@ const totalSelected = computed(() => store.selectedClothingIds.length + makeupCo
   height: 12px;
 }
 
-.slot__empty {
-  font-size: 11.5px;
+.outfit__empty-hint {
+  padding: 10px 2px 2px;
+  font-size: 12.5px;
+  line-height: 1.65;
   color: var(--muted);
-  opacity: 0.6;
 }
 
 .outfit__section--makeup {
@@ -276,6 +270,10 @@ const totalSelected = computed(() => store.selectedClothingIds.length + makeupCo
 }
 
 .outfit.is-sheet {
+  gap: 14px;
+}
+
+.outfit.is-sheet .outfit__body {
   gap: 14px;
 }
 </style>

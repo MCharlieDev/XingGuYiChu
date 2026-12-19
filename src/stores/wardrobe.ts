@@ -28,6 +28,7 @@ import {
   MAKEUP_KINDS,
   MAKEUP_KIND_LABEL,
   type BrowItem,
+  type AccessorySlot,
   type ClothingItem,
   type ClothingSlot,
   type ClothingTab,
@@ -148,6 +149,7 @@ function createEmptyClothingSelection(): Record<ClothingSlot, string | null> {
     'accessory:face': null,
     'accessory:ear': null,
     'accessory:back': null,
+    'accessory:hand': null,
     'accessory:held': null,
   };
 }
@@ -174,6 +176,9 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
 
   /** 散件页当前选中的顶层分类页签（上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 饰品）；仅界面状态，不持久化 */
   const categoryTab = ref<ClothingTab>('top');
+
+  /** 饰品页签下的细分部位（头饰 / 面饰 / 耳饰 / 背饰 / 手饰 / 手持物）；'all' 表示不限，仅界面状态 */
+  const accessoryFilter = ref<AccessorySlot | 'all'>('all');
 
   /** 当前服饰选择：槽位 -> 物品 ID */
   const selectedClothing = ref<Record<ClothingSlot, string | null>>(createEmptyClothingSelection());
@@ -240,6 +245,13 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
 
   const filteredClothing = computed<readonly WearableClothingItem[]>(() =>
     tabItems.value.filter((item) => {
+      if (
+        categoryTab.value === 'accessory' &&
+        accessoryFilter.value !== 'all' &&
+        getClothingSlot(item) !== `accessory:${accessoryFilter.value}`
+      ) {
+        return false;
+      }
       if (!matchesClothingFilters(item, filters.value)) return false;
       const kw = keyword.value.trim().toLowerCase();
       if (kw === '') return true;
@@ -252,6 +264,7 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
       filters.value.styles.length > 0 ||
       filters.value.sources.length > 0 ||
       filters.value.sizes.length > 0 ||
+      accessoryFilter.value !== 'all' ||
       keyword.value.trim() !== '',
   );
 
@@ -558,6 +571,7 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
   function resetFilters(): void {
     filters.value = createInitialFilters();
     keyword.value = '';
+    accessoryFilter.value = 'all';
   }
 
   /** 设置列表搜索关键字（服饰名称 / 编号） */
@@ -568,6 +582,12 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
   /** 切换散件页的顶层分类页签（上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 饰品） */
   function setCategoryTab(tab: ClothingTab): void {
     categoryTab.value = tab;
+    accessoryFilter.value = 'all';
+  }
+
+  /** 切换饰品页签下的细分部位过滤；传 'all' 表示不限 */
+  function setAccessoryFilter(slot: AccessorySlot | 'all'): void {
+    accessoryFilter.value = slot;
   }
 
   // =========================================================================
@@ -883,6 +903,7 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     filters,
     keyword,
     categoryTab,
+    accessoryFilter,
     selectedClothing,
     makeupSelection,
     // getters
@@ -917,6 +938,7 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     resetFilters,
     setKeyword,
     setCategoryTab,
+    setAccessoryFilter,
     selectClothing,
     toggleClothing,
     clearClothingSlot,

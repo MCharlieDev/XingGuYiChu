@@ -1,17 +1,15 @@
 <script setup lang="ts">
 /**
  * 散件筛选面板（窄屏底部抽屉使用；桌面端散件页改成了网格上方内联的筛选条）：
- * 风格 / 获取途径 / 友邻尺码；同一维度内多选取「或」，维度之间取「且」。
- * 分类由页签决定、妆发不参与服饰筛选，所以这里没有「品类」和妆发项。
+ * 风格 / 获取途径；同一维度内多选取「或」，维度之间取「且」。
+ * 分类由页签决定、妆发不参与服饰筛选；友邻尺码只在图鉴详情展示，不在搭配工作区里筛选。
  */
 import { computed } from 'vue';
 import { useWardrobeStore } from '../stores/wardrobe';
 import {
   ACQUISITION_CHANNEL_LABEL,
-  SIZE_LABEL,
   STYLE_LABEL,
   type AcquisitionChannel,
-  type Size,
   type StyleTag,
 } from '../types';
 
@@ -30,13 +28,8 @@ const SOURCE_OPTIONS = Object.entries(ACQUISITION_CHANNEL_LABEL).map(([value, la
   label,
 }));
 
-const SIZE_OPTIONS: readonly Size[] = ['S', 'M', 'L'];
-
 const activeCount = computed(
-  () =>
-    store.filters.styles.length +
-    store.filters.sources.length +
-    store.filters.sizes.length,
+  () => store.filters.styles.length + store.filters.sources.length,
 );
 
 function toggleStyle(value: StyleTag): void {
@@ -47,9 +40,6 @@ function toggleSource(value: AcquisitionChannel): void {
   store.toggleFilterValue('sources', value);
 }
 
-function toggleSize(value: Size): void {
-  store.toggleFilterValue('sizes', value);
-}
 </script>
 
 <template>
@@ -94,21 +84,6 @@ function toggleSize(value: Size): void {
       </div>
     </fieldset>
 
-    <fieldset class="filter-group">
-      <legend class="filter-group__legend">友邻尺码</legend>
-      <div class="filter-chips">
-        <button
-          v-for="size in SIZE_OPTIONS"
-          :key="size"
-          type="button"
-          class="filter-chip"
-          :class="{ 'is-active': store.filters.sizes.includes(size) }"
-          :aria-pressed="store.filters.sizes.includes(size)"
-          @click="toggleSize(size)"
-        >{{ SIZE_LABEL[size] }}</button>
-      </div>
-      <p class="filter-group__hint">任意一个所选尺码能穿就会显示；服饰的固定颜色和材质不参与筛选。</p>
-    </fieldset>
   </div>
 </template>
 

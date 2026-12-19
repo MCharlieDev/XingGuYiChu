@@ -4,6 +4,7 @@
  * - 套装是「多件散件拼在一起」的组合，本身不占穿戴槽位；点「整套穿上」时由 SuitCard 调用
  *   store.toggleSuit，把组件里每一件散件按自己的槽位分别穿上（可以在之后单独替换）；
  * - 组件清单每一行用「小图 + 名称 + 部位」展示，并标出已穿 / 未穿 / 同部位重叠（以靠后的那件为准）；
+ *   窄屏（≤640px）默认只露前 3 件，其余折在「展开其余 N 件」里，避免一张卡片占掉大半屏；
  * - 按钮三态：还没穿 = 整套穿上；穿了一部分 = 补全整套；全部穿上 = 整套脱下。
  */
 import { computed, ref, watch } from 'vue';
@@ -12,6 +13,7 @@ import { ACQUISITION_CHANNEL_LABEL, STYLE_LABEL, type SuitItem } from '../types'
 import { useWardrobeStore } from '../stores/wardrobe';
 import { tintForStyle, type TintName } from '../lib/tints';
 import { useToast } from '../composables/useToast';
+import { useMediaQuery } from '../composables/useMediaQuery';
 import ItemGlyph from './ItemGlyph.vue';
 import ItemThumb from './ItemThumb.vue';
 
@@ -21,6 +23,24 @@ const store = useWardrobeStore();
 const toast = useToast();
 
 const info = computed(() => store.suitPartInfo(props.suit));
+
+/** 窄屏默认最多展示 3 个部件，点「展开其余 N 件」再看全部 */
+const isNarrow = useMediaQuery('(max-width: 640px)');
+const expanded = ref(false);
+const visibleParts = computed(() => {
+  const parts = info.value.parts;
+  return isNarrow.value && !expanded.value ? parts.slice(0, 3) : parts;
+});
+const hiddenPartCount = computed(() => Math.max(0, info.value.parts.length - 3));
+watch(isNarrow, (narrow) => {
+  if (!narrow) expanded.value = false;
+});
+watch(
+  () => props.suit.id,
+  () => {
+    expanded.value = false;
+  },
+);
 const tintName = computed<TintName>(() => tintForStyle(props.suit.styles[0]));
 const styleLabels = computed(() => props.suit.styles.map((style) => STYLE_LABEL[style]));
 const sourceLabel = computed(
@@ -128,7 +148,7 @@ function toggleSuit(): void {
 
       <ul class="suit__parts" aria-label="套装包含的散件">
         <li
-          v-for="part in info.parts"
+          v-for="part in visibleParts"
           :key="part.component"
           class="suit-part"
           :class="{
@@ -149,6 +169,30 @@ function toggleSuit(): void {
           <span class="suit-part__state">{{ partStateText(part) }}</span>
         </li>
       </ul>
+
+      <button
+        v-if="isNarrow && info.parts.length > 3"
+        type="button"
+        class="suit__more"
+        :aria-expanded="expanded"
+        @click="expanded = !expanded"
+      >
+        <span>{{ expanded ? '收起部件' : `展开其余 ${hiddenPartCount} 件` }}</span>
+        <svg
+          viewBox="0 0 24 24"
+          width="14"
+          height="14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          :class="{ 'is-open': expanded }"
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
 
       <p v-if="info.conflicts.length > 0" class="suit__note">
         这套里 {{ conflictText }} 占同一部位：穿上时以清单里靠后的那件为准，另一件不会生效。
@@ -433,6 +477,31 @@ function toggleSuit(): void {
   font-size: 11.5px;
   line-height: 1.65;
   color: var(--muted);
+}
+
+.suit__more {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 3px;
+  height: 28px;
+  padding: 0 4px;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.suit__more:hover {
+  color: color-mix(in srgb, var(--primary) 78%, var(--ink));
+}
+
+.suit__more svg {
+  transition: transform 0.18s ease;
+}
+
+.suit__more svg.is-open {
+  transform: rotate(180deg);
 }
 
 .suit__foot {

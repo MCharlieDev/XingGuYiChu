@@ -7,10 +7,10 @@ import { CLOTHING_SLOT_ORDER, MAKEUP_KINDS } from '../types';
  * 以后 2D 部件图按 LOOK_LAYER_Z 从小到大叠放，数字越大越靠前（越靠近观众）。
  */
 describe('lookStage：试衣间的部位与 2D 图层约定', () => {
-  it('LOOK_LAYER_Z 恰好覆盖全部 10 个散件槽位与 3 个妆发类别（套装不占图层）', () => {
+  it('LOOK_LAYER_Z 恰好覆盖全部 11 个散件槽位与 3 个妆发类别（套装不占图层）', () => {
     const expected = [...CLOTHING_SLOT_ORDER, ...MAKEUP_KINDS].sort();
     expect(Object.keys(LOOK_LAYER_Z).sort()).toEqual(expected);
-    expect(Object.keys(LOOK_LAYER_Z)).toHaveLength(13);
+    expect(Object.keys(LOOK_LAYER_Z)).toHaveLength(14);
   });
 
   it('每个部位都有唯一的正数 z 值，层与层之间不会打架', () => {
@@ -19,7 +19,7 @@ describe('lookStage：试衣间的部位与 2D 图层约定', () => {
     expect(new Set(values).size).toBe(values.length);
   });
 
-  it('叠放顺序：背饰 → 袜 → 鞋 → 下装 → 上装 → 连体衣 → 眼 → 眉 → 头发 → 面饰 → 耳饰 → 头饰 → 手持', () => {
+  it('叠放顺序：背饰 → 袜 → 鞋 → 下装 → 上装 → 连体衣 → 眼 → 眉 → 头发 → 面饰 → 耳饰 → 头饰 → 手饰 → 手持', () => {
     const ascending: LookSlotKey[] = [
       'accessory:back',
       'socks',
@@ -33,6 +33,7 @@ describe('lookStage：试衣间的部位与 2D 图层约定', () => {
       'accessory:face',
       'accessory:ear',
       'accessory:head',
+      'accessory:hand',
       'accessory:held',
     ];
     const ranked = [...ascending].sort((a, b) => LOOK_LAYER_Z[a] - LOOK_LAYER_Z[b]);
@@ -56,6 +57,8 @@ describe('lookStage：试衣间的部位与 2D 图层约定', () => {
     expect(LOOK_LAYER_Z['accessory:face']).toBeLessThan(LOOK_LAYER_Z['accessory:ear']);
     expect(LOOK_LAYER_Z['accessory:ear']).toBeLessThan(LOOK_LAYER_Z['accessory:head']);
     expect(LOOK_LAYER_Z['accessory:face']).toBeLessThan(LOOK_LAYER_Z['accessory:head']);
+    expect(LOOK_LAYER_Z['accessory:head']).toBeLessThan(LOOK_LAYER_Z['accessory:hand']);
+    expect(LOOK_LAYER_Z['accessory:hand']).toBeLessThan(LOOK_LAYER_Z['accessory:held']);
     expect(LOOK_LAYER_Z['accessory:head']).toBeLessThan(LOOK_LAYER_Z['accessory:held']);
   });
 
@@ -67,7 +70,7 @@ describe('lookStage：试衣间的部位与 2D 图层约定', () => {
       expect(isMakeupKey(slot)).toBe(false);
     }
     // 在混合列表里筛选时能把妆发键收窄出来
-    const keys: LookSlotKey[] = ['top', 'accessory:head', 'hair', 'eye', 'accessory:held'];
+    const keys: LookSlotKey[] = ['top', 'accessory:head', 'hair', 'eye', 'accessory:hand', 'accessory:held'];
     expect(keys.filter(isMakeupKey)).toEqual(['hair', 'eye']);
   });
 });

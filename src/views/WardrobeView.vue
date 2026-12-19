@@ -3,12 +3,14 @@
  * 搭配工作区 /wardrobe（散件）：
  * - 顶层只有服饰的两种形态：这里挑散件（可单独穿戴的服饰），套装在 /wardrobe/sets 单独一页；
  * - 散件再按部位分成外层页签（上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 饰品）——像 bwiki 那样摆在明面上，
- *   不用去筛选里找；当前页签内再按 风格 / 获取途径 / 友邻尺码 筛选，桌面端筛选条常驻在网格上方；
+ *   不用去筛选里找；当前页签内再按 风格 / 获取途径 筛选（桌面端「获取途径」收在「更多筛选」里）；
+ *   饰品页签下多一行细分部位（背饰 / 头饰 / 面饰 / 手饰 / 耳饰 / 手持物）；
+ *   友邻尺码不在工作区筛选、也不在卡片上显示，只在图鉴详情里展示；
  * - 妆发不算服装：不出现在页签、筛选和卡片列表里；「我的搭配」只展示当前正在使用的妆发，
  *   点它就能切换，试衣间（/display）的衣橱里也有单独的妆发页签可以换；
  * - 宽屏右侧是「我的搭配」（OutfitPanel），窄屏改用底部悬浮 dock + 抽屉。
  */
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import SiteHeader from '../components/SiteHeader.vue';
 import WardrobeTabs from '../components/WardrobeTabs.vue';
 import FilterPanel from '../components/FilterPanel.vue';
@@ -22,15 +24,15 @@ import { useMediaQuery } from '../composables/useMediaQuery';
 import { useToast } from '../composables/useToast';
 import {
   ACQUISITION_CHANNEL_LABEL,
+  ACCESSORY_SLOT_LABEL,
   CLOTHING_CATEGORY_LABEL,
   CLOTHING_TAB_ORDER,
   MAKEUP_KINDS,
-  SIZE_LABEL,
   STYLE_LABEL,
   type AcquisitionChannel,
+  type AccessorySlot,
   type ClothingSlot,
   type ClothingTab,
-  type Size,
   type StyleTag,
   type WearableClothingItem,
 } from '../types';
@@ -42,7 +44,7 @@ interface ActiveChip {
 }
 
 interface FilterRow {
-  key: 'styles' | 'sources' | 'sizes';
+  key: 'styles' | 'sources';
   label: string;
   options: readonly { value: string; label: string }[];
   isActive: (value: string) => boolean;
@@ -57,6 +59,8 @@ const filterOpen = ref(false);
 const sheetOpen = ref(false);
 const shareOpen = ref(false);
 const clearOpen = ref(false);
+/** 桌面端筛选条里「获取途径」默认折叠，点「更多筛选」再展开 */
+const moreOpen = ref(false);
 
 /** 首屏 48 张卡，底部「加载更多」增量追加 */
 const PAGE_SIZE = 48;
@@ -104,13 +108,9 @@ const catTabs = computed(() =>
 );
 const currentTabLabel = computed(() => CLOTHING_CATEGORY_LABEL[store.categoryTab]);
 
-/** 网格上方常驻的筛选条：风格 / 获取途径 / 友邻尺码（品类已经是外层页签，妆发不参与） */
+/** 网格上方常驻的筛选条：风格常驻，获取途径折叠；品类由外层页签决定，妆发不参与 */
 const styleOptions = Object.entries(STYLE_LABEL).map(([value, label]) => ({ value, label }));
 const sourceOptions = Object.entries(ACQUISITION_CHANNEL_LABEL).map(([value, label]) => ({ value, label }));
-const sizeOptions: readonly { value: Size; label: string }[] = (['S', 'M', 'L'] as const).map((size) => ({
-  value: size,
-  label: SIZE_LABEL[size],
-}));
 
 const filterRows = computed<FilterRow[]>(() => [
   {
@@ -127,19 +127,20 @@ const filterRows = computed<FilterRow[]>(() => [
     isActive: (value) => store.filters.sources.includes(value as AcquisitionChannel),
     toggle: (value) => store.toggleFilterValue('sources', value as AcquisitionChannel),
   },
-  {
-    key: 'sizes',
-    label: '友邻尺码',
-    options: sizeOptions,
-    isActive: (value) => store.filters.sizes.includes(value as Size),
-    toggle: (value) => store.toggleFilterValue('sizes', value as Size),
-  },
 ]);
 
 /** 只数筛选维度（不含关键字）；用于「筛选」按钮上的小角标 */
-const filterCount = computed(
-  () => store.filters.styles.length + store.filters.sources.length + store.filters.sizes.length,
-);
+const filterCount = computed(() => store.filters.styles.length + store.filters.sources.length);
+
+/** 折叠起来的「获取途径」里已经选了几个，收起时在按钮上提示 */
+const moreFilterCount = computed(() => store.filters.sources.length);
+
+/** 饰品页签下的细分部位：全部 + 六类（背饰 / 头饰 / 面饰 / 手饰 / 耳饰 / 手持物） */
+const ACC_SLOT_ORDER: readonly AccessorySlot[] = ['back', 'head', 'face', 'hand', 'ear', 'held'];
+const ACC_SLOT_OPTIONS: readonly { value: AccessorySlot | 'all'; label: string }[] = [
+  { value: 'all', label: '全部' },
+  ...ACC_SLOT_ORDER.map((slot) => ({ value: slot, label: ACCESSORY_SLOT_LABEL[slot] })),
+];
 
 const activeChips = computed<ActiveChip[]>(() => {
   const chips: ActiveChip[] = [];
@@ -161,11 +162,12 @@ const activeChips = computed<ActiveChip[]>(() => {
       remove: () => store.toggleFilterValue('sources', value),
     });
   }
-  for (const value of store.filters.sizes) {
+  if (store.categoryTab === 'accessory' && store.accessoryFilter !== 'all') {
+    const slot = store.accessoryFilter;
     chips.push({
-      key: `sizes:${value}`,
-      label: `${SIZE_LABEL[value]}能穿`,
-      remove: () => store.toggleFilterValue('sizes', value),
+      key: `accessory:${slot}`,
+      label: `饰品：${ACCESSORY_SLOT_LABEL[slot]}`,
+      remove: () => store.setAccessoryFilter('all'),
     });
   }
   return chips;
@@ -227,8 +229,36 @@ watch(isWide, (wide) => {
   }
 });
 
+/**
+ * 窄屏下大类页签是一行横向滑动的：左右两侧还有内容时在对应边缘叠一层渐隐，
+ * 提示「还能往那边滑」；滑到头或宽度足够时自动隐去。
+ */
+const catbarEl = ref<HTMLElement | null>(null);
+const catbarHasMore = ref(false);
+const catbarHasLeft = ref(false);
+
+function updateCatbarFade(): void {
+  const el = catbarEl.value;
+  if (el === null) {
+    catbarHasMore.value = false;
+    catbarHasLeft.value = false;
+    return;
+  }
+  catbarHasMore.value = el.scrollWidth - el.clientWidth - el.scrollLeft > 2;
+  catbarHasLeft.value = el.scrollLeft > 2;
+}
+
 onMounted(() => {
   if (store.status === 'idle') void store.loadWardrobe();
+  window.addEventListener('resize', updateCatbarFade);
+  void nextTick(updateCatbarFade);
+  if (typeof document !== 'undefined' && document.fonts) {
+    void document.fonts.ready.then(() => updateCatbarFade());
+  }
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updateCatbarFade);
 });
 </script>
 
@@ -304,25 +334,61 @@ onMounted(() => {
       <div v-else class="workspace__layout">
         <section class="workspace__main" aria-label="散件列表">
           <!-- 外层部位页签：像 bwiki 一样摆在最上面（上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 饰品） -->
-          <div class="catbar" role="group" aria-label="散件分类">
-            <button
-              v-for="item in catTabs"
-              :key="item.tab"
-              type="button"
-              class="cat-tab"
-              :class="{ 'is-active': store.categoryTab === item.tab }"
-              :aria-pressed="store.categoryTab === item.tab"
-              @click="store.setCategoryTab(item.tab)"
+          <div class="catbar-wrap" :class="{ 'has-more': catbarHasMore, 'has-left': catbarHasLeft }">
+            <div
+              ref="catbarEl"
+              class="catbar"
+              role="group"
+              aria-label="散件分类"
+              @scroll.passive="updateCatbarFade"
             >
-              <span class="cat-tab__icon" aria-hidden="true"><ItemGlyph :kind="item.glyph" /></span>
-              <span class="cat-tab__label">{{ item.label }}</span>
-              <span class="cat-tab__count">{{ item.count }}</span>
-            </button>
+              <button
+                v-for="item in catTabs"
+                :key="item.tab"
+                type="button"
+                class="cat-tab"
+                :class="{ 'is-active': store.categoryTab === item.tab }"
+                :aria-pressed="store.categoryTab === item.tab"
+                @click="store.setCategoryTab(item.tab)"
+              >
+                <span class="cat-tab__icon" aria-hidden="true"><ItemGlyph :kind="item.glyph" /></span>
+                <span class="cat-tab__label">{{ item.label }}</span>
+                <span class="cat-tab__count">{{ item.count }}</span>
+              </button>
+            </div>
+            <span class="catbar__fade catbar__fade--left" aria-hidden="true"></span>
+            <span class="catbar__fade" aria-hidden="true"></span>
           </div>
 
-          <!-- 页签内筛选：桌面端常驻（风格 / 获取途径 / 友邻尺码），窄屏收进「筛选」抽屉 -->
+          <!-- 饰品页签的细分部位：背饰 / 头饰 / 面饰 / 手饰 / 耳饰 / 手持物 -->
+          <div
+            v-if="store.categoryTab === 'accessory'"
+            class="accbar"
+            role="group"
+            aria-label="饰品细分部位"
+          >
+            <span class="accbar__label">细分</span>
+            <div class="accbar__opts">
+              <button
+                v-for="option in ACC_SLOT_OPTIONS"
+                :key="option.value"
+                type="button"
+                class="acc-chip"
+                :class="{ 'is-active': store.accessoryFilter === option.value }"
+                :aria-pressed="store.accessoryFilter === option.value"
+                @click="store.setAccessoryFilter(option.value)"
+              >{{ option.label }}</button>
+            </div>
+          </div>
+
+          <!-- 页签内筛选：桌面端风格常驻、获取途径折叠；窄屏收进「筛选」抽屉 -->
           <div class="fbar" role="group" aria-label="筛选当前页签">
-            <div v-for="row in filterRows" :key="row.key" class="fbar__row">
+            <div
+              v-for="row in filterRows"
+              v-show="row.key === 'styles' || moreOpen"
+              :key="row.key"
+              class="fbar__row"
+            >
               <span class="fbar__label">{{ row.label }}</span>
               <div class="fbar__opts">
                 <button
@@ -336,6 +402,29 @@ onMounted(() => {
                 >{{ option.label }}</button>
               </div>
             </div>
+            <button
+              type="button"
+              class="fbar__toggle"
+              :aria-expanded="moreOpen"
+              @click="moreOpen = !moreOpen"
+            >
+              <span class="fbar__toggle-text">{{ moreOpen ? '收起获取途径' : '更多筛选 · 获取途径' }}</span>
+              <span v-if="!moreOpen && moreFilterCount > 0" class="fbar__toggle-count">已选 {{ moreFilterCount }}</span>
+              <svg
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                :class="{ 'is-open': moreOpen }"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
           </div>
 
           <!-- 结果概览 -->
@@ -632,7 +721,28 @@ onMounted(() => {
 .workspace__outfit {
   position: sticky;
   top: calc(var(--header-total) + 16px);
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--header-total) - 32px);
+  min-height: 380px;
   padding: 17px 15px 16px;
+  overflow: hidden;
+}
+
+/* 面板独立滚动：先让 .outfit 根节点收缩进固定高度的侧栏，再只滚它的中间内容，页面不跟着动 */
+.workspace__outfit :deep(.outfit) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.workspace__outfit :deep(.outfit__body) {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-right: -5px;
+  padding-right: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .workspace__main {
@@ -640,21 +750,63 @@ onMounted(() => {
 }
 
 /* ---------- 部位分类横条（仿 bwiki：深底 + 图标 + 数量 + 黄底激活） ---------- */
+.catbar-wrap {
+  position: relative;
+  margin-bottom: 12px;
+}
+
 .catbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 2px;
-  margin-bottom: 12px;
   padding: 8px 10px;
   border-radius: 22px;
   background: #3b332e;
   box-shadow: var(--shadow-xs);
 }
 
-:global(html[data-theme='night']) .catbar {
+/* 窄屏横向滑动时，右缘渐隐提示「右边还有页签」 */
+.catbar__fade {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: block;
+  width: 46px;
+  border-radius: 0 22px 22px 0;
+  background: linear-gradient(to right, rgba(59, 51, 46, 0), #3b332e 70%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.catbar-wrap.has-more .catbar__fade {
+  opacity: 1;
+}
+
+.catbar__fade--left {
+  right: auto;
+  left: 0;
+  border-radius: 22px 0 0 22px;
+  background: linear-gradient(to left, rgba(59, 51, 46, 0), #3b332e 70%);
+}
+
+.catbar-wrap.has-left .catbar__fade--left {
+  opacity: 1;
+}
+
+:global(html[data-theme='night'] .catbar) {
   background: #262247;
   box-shadow: 0 0 0 1px var(--line);
+}
+
+:global(html[data-theme='night'] .catbar__fade) {
+  background: linear-gradient(to right, rgba(38, 34, 71, 0), #262247 70%);
+}
+
+:global(html[data-theme='night'] .catbar__fade--left) {
+  background: linear-gradient(to left, rgba(38, 34, 71, 0), #262247 70%);
 }
 
 .cat-tab {
@@ -704,15 +856,74 @@ onMounted(() => {
   opacity: 0.8;
 }
 
-:global(html[data-theme='night']) .cat-tab {
+/* ---------- 饰品细分部位条（头饰 / 面饰 / 耳饰 / 背饰 / 手饰 / 手持物） ---------- */
+.accbar {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 10px 14px 11px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface-2) 55%, var(--card));
+}
+
+.accbar__label {
+  flex: none;
+  width: 54px;
+  padding-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.accbar__opts {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.acc-chip {
+  height: 30px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.acc-chip:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.acc-chip.is-active {
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+:global(html[data-theme='night'] .cat-tab) {
   color: #e6e0f7;
 }
 
-:global(html[data-theme='night']) .cat-tab:hover {
+:global(html[data-theme='night'] .cat-tab:hover) {
   background: rgba(255, 255, 255, 0.08);
 }
 
-:global(html[data-theme='night']) .cat-tab.is-active {
+:global(html[data-theme='night'] .cat-tab.is-active) {
   background: var(--primary);
   color: var(--on-primary);
 }
@@ -781,6 +992,45 @@ onMounted(() => {
   background: var(--primary-soft);
   color: var(--primary);
   font-weight: 700;
+}
+
+/* 折叠的「获取途径」：与选项文字左缘对齐的小按钮 */
+.fbar__toggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  height: 22px;
+  margin-left: 64px;
+  padding: 0;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  transition: color 0.18s ease;
+}
+
+.fbar__toggle:hover {
+  color: color-mix(in srgb, var(--primary) 78%, var(--ink));
+}
+
+.fbar__toggle svg {
+  transition: transform 0.18s ease;
+}
+
+.fbar__toggle svg.is-open {
+  transform: rotate(180deg);
+}
+
+.fbar__toggle-count {
+  margin-left: 2px;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 /* ---------- 结果概览 ---------- */
@@ -1075,6 +1325,24 @@ onMounted(() => {
     padding-bottom: calc(112px + var(--safe-bottom));
   }
 
+  /* 窄屏：大类页签只留一行，横向滑动 + 右缘渐隐 */
+  .catbar {
+    flex-wrap: nowrap;
+    padding-right: 38px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .catbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cat-tab {
+    flex: 0 0 auto;
+  }
+
   .workspace__layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1195,7 +1463,7 @@ onMounted(() => {
   }
 
   .catbar {
-    padding: 7px 8px;
+    padding: 7px 36px 7px 8px;
     border-radius: 18px;
   }
 

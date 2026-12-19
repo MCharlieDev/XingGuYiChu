@@ -38,7 +38,7 @@ const MAKEUP_CATEGORY_MAP = {
   眼睛: 'eye',
 };
 
-/** 饰品细部位（param9）-> accessorySlot：bwiki 原表只有 5 个佩戴部位 */
+/** 饰品细部位（param9）-> accessorySlot：bwiki 原表把「手套」和「手持物」都列在「手持配饰」下 */
 const ACCESSORY_SLOT_MAP_BY_SLOT = {
   头部饰品: 'head',
   面部饰品: 'face',
@@ -46,16 +46,16 @@ const ACCESSORY_SLOT_MAP_BY_SLOT = {
   手持配饰: 'held',
   背部饰品: 'back',
 };
-/** param9 缺失时用 param2 子类兜底（手套在 bwiki 里属于「手持配饰」，归到 held） */
+/** 先按 param2 子类细分：手套类单独归到 hand（手饰），其余再按 param9 判断 */
 const ACCESSORY_SLOT_MAP_BY_SUB = {
   帽子: 'head',
   头饰: 'head',
   头盔: 'head',
   眼饰: 'face',
   嘴鼻部饰品: 'face',
-  手套: 'held',
+  手套: 'hand',
 };
-/** param9 为空的饰品如果 param2 也判断不了：多半是手持物或未标注的饰品，归到「手持」并在构建日志里提示 */
+/** param9 为空的饰品如果 param2 也判断不了：多半是手持物或未标注的饰品，归到「手持物」并在构建日志里提示 */
 const FALLBACK_ACCESSORY_SLOT = 'held';
 
 const COLOR_MAP = {
@@ -129,6 +129,7 @@ const ID_PREFIX = {
   'accessory:face': 'acc-face',
   'accessory:ear': 'acc-ear',
   'accessory:back': 'acc-back',
+  'accessory:hand': 'acc-hand',
   'accessory:held': 'acc-held',
   hair: 'hair',
   brow: 'brow',
@@ -214,7 +215,7 @@ function thumb192(url) {
  */
 function interleaveByCategory(list) {
   const keyOf = (item) => (item.category === 'accessory' ? `accessory:${item.accessorySlot}` : item.category);
-  const groupOrder = ['suit', 'onepiece', 'top', 'bottom', 'socks', 'shoes', 'accessory:head', 'accessory:face', 'accessory:ear', 'accessory:back', 'accessory:held'];
+  const groupOrder = ['suit', 'onepiece', 'top', 'bottom', 'socks', 'shoes', 'accessory:head', 'accessory:face', 'accessory:ear', 'accessory:back', 'accessory:hand', 'accessory:held'];
   const buckets = new Map(groupOrder.map((key) => [key, []]));
   for (const item of list) {
     const key = keyOf(item);
@@ -347,7 +348,8 @@ async function main() {
     let slotKey = category;
     let accessorySlot;
     if (category === 'accessory') {
-      accessorySlot = ACCESSORY_SLOT_MAP_BY_SLOT[param9] ?? ACCESSORY_SLOT_MAP_BY_SUB[param2];
+      // 先看子类（手套 → 手饰），再看 bwiki 的佩戴部位（手持配饰 → 手持物）
+      accessorySlot = ACCESSORY_SLOT_MAP_BY_SUB[param2] ?? ACCESSORY_SLOT_MAP_BY_SLOT[param9];
       if (accessorySlot === undefined) {
         accessorySlot = FALLBACK_ACCESSORY_SLOT;
         fallbackSlotNames.push(`${name}（param9=${param9 || '空'}，param2=${param2 || '空'}）`);

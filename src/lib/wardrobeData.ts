@@ -43,7 +43,7 @@ const CLOTHING_CATEGORIES: readonly ClothingCategory[] = [
   'shoes',
   'accessory',
 ];
-const ACCESSORY_SLOTS: readonly AccessorySlot[] = ['head', 'face', 'ear', 'back', 'held'];
+const ACCESSORY_SLOTS: readonly AccessorySlot[] = ['head', 'face', 'ear', 'back', 'hand', 'held'];
 const CLOTHING_COLORS: readonly ClothingColor[] = [
   'white',
   'black',

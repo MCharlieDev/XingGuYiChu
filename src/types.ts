@@ -26,7 +26,7 @@ export type ClothingCategory =
   | 'accessory';
 
 /** 饰品的佩戴子部位（bwiki param9）：头 / 面 / 耳 / 背 / 手持（手套归在「手持配饰」下） */
-export type AccessorySlot = 'head' | 'face' | 'ear' | 'back' | 'held';
+export type AccessorySlot = 'head' | 'face' | 'ear' | 'back' | 'hand' | 'held';
 
 /**
  * 可单独穿戴的「散件」部位（对应一个单选槽位）。
@@ -138,7 +138,8 @@ export const ACCESSORY_SLOT_LABEL: Readonly<Record<AccessorySlot, string>> = {
   face: '面饰',
   ear: '耳饰',
   back: '背饰',
-  held: '手持',
+  hand: '手饰',
+  held: '手持物',
 };
 
 export const CLOTHING_COLOR_LABEL: Readonly<Record<ClothingColor, string>> = {
@@ -235,6 +236,7 @@ export const CLOTHING_SLOT_ORDER: readonly ClothingSlot[] = [
   'accessory:face',
   'accessory:ear',
   'accessory:back',
+  'accessory:hand',
   'accessory:held',
 ];
 
@@ -249,13 +251,15 @@ export const CLOTHING_SLOT_LABEL: Readonly<Record<ClothingSlot, string>> = {
   'accessory:face': ACCESSORY_SLOT_LABEL.face,
   'accessory:ear': ACCESSORY_SLOT_LABEL.ear,
   'accessory:back': ACCESSORY_SLOT_LABEL.back,
+  'accessory:hand': ACCESSORY_SLOT_LABEL.hand,
   'accessory:held': ACCESSORY_SLOT_LABEL.held,
 };
 
 /**
  * 搭配中的散件服饰槽位：
  * - 上装 / 下装 / 连体衣 / 袜子 / 鞋子 各 1 个槽位；
- * - 饰品按子部位拆成 5 个槽位（accessory:head / face / ear / back / held），不同子部位可以同时佩戴。
+ * - 饰品按子部位拆成 6 个槽位（accessory:head / face / ear / back / hand / held），不同子部位可以同时佩戴。
+ *   其中「手饰」是手套类（bwiki 原表把手套与手持物都列在「手持配饰」下，导入时按子类拆开），「手持物」是手杖、伞等。
  * - 套装不是槽位，不会出现在 selectedClothing 里；它由 store.applySuit() 拆成多个散件写入。
  */
 export type ClothingSlot = GarmentSlot | `accessory:${AccessorySlot}`;

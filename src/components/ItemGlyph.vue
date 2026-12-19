@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 物品矢量小图标（无图片资源时的统一占位插画）：
- * - 服饰按槽位（ClothingSlot）画：上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 五类饰品；套装有独立的 suit 图标（仅作占位，不可佩戴）；
+ * - 服饰按槽位（ClothingSlot）画：上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 六类饰品；套装有独立的 suit 图标（仅作占位，不可佩戴）；
  * - 妆发按 kind 画：头发 / 眉毛 / 眼睛。
  * 纯线条、currentColor，随主题与底色自适应。仅作装饰，aria-hidden。
  */
@@ -96,6 +96,13 @@ defineProps<{ kind: ClothingSlot | MakeupKind | 'suit' }>();
     <template v-else-if="kind === 'accessory:held'">
       <path d="M10 39 L29 20" />
       <path d="M35 5 L38 11 L44 12 L39 16 L40 23 L35 19 L30 23 L31 16 L26 12 L32 11 Z" />
+    </template>
+
+    <!-- 饰品 · 手：手套（一双手套叠在一起） -->
+    <template v-else-if="kind === 'accessory:hand'">
+      <path d="M14 15 L11 24 L8 29 C7 32 9 34.5 12 34.5 L20 34.5 C23 34.5 24.5 32.5 24.5 30 L24.5 16 C24.5 13.5 21.5 13.5 21.5 16 V22 L20.5 10 C20.3 7.3 17 7.3 16.8 10 L16.4 20 L15.6 9 C15.4 6.3 12 6.3 11.9 9 L12 20 Z" />
+      <path d="M28 25 L30 11 C30.5 8 34 8 33.8 11 L33 24" />
+      <path d="M8 29 L25 29" />
     </template>
 
     <!-- 妆发 · 头发 -->

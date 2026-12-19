@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * 妆发区（「我的搭配」/ 试衣间抽屉里共用）：
- * - 只展示「当前正在使用」的头发 / 眉毛 / 眼睛（小图 + 名称 + 当前颜色），不再把整个候选列表铺在这里；
- * - 点当前妆发（或未选时的占位行）会弹出切换面板，从中挑一件新的；颜色盘只服务当前物品；
+ * - 只展示「当前正在使用」的头发 / 眉毛 / 眼睛（小图 + 名称 + 当前颜色），未选的类别整行都不显示；
+ * - 还没选的类别只在底部留一个小小的「添加」按钮（有候选可挑时才出现），点开切换面板挑选；
+ * - 点当前妆发会弹出切换面板，从中挑一件新的；颜色盘只服务当前物品；
  * - 颜色全部来自 ColorPalette 的固定枚举，物品不支持的色号置灰不可点，没有连续调色盘。
  * 试衣间右侧的「衣橱」里还有单独的妆发页签，也可以在那里随时换。
  */
@@ -93,6 +94,13 @@ const pickingRow = computed<KindRow | null>(
   () => rows.value.find((row) => row.kind === pickingKind.value) ?? null,
 );
 
+/** 只显示已经在用的妆发；未选的类别不占空白行，收在底部的小添加按钮里 */
+const wornRows = computed<KindRow[]>(() => rows.value.filter((row) => row.item !== null));
+/** 还没选、但数据里有候选的类别 → 底部「添加」按钮 */
+const addableRows = computed<KindRow[]>(() =>
+  rows.value.filter((row) => row.item === null && row.candidates.length > 0),
+);
+
 function swatchTitle(row: KindRow, swatch: SwatchView): string {
   const name = swatch.familyLabel === null ? swatch.name : `${swatch.familyLabel} · ${swatch.name}`;
   return swatch.supported ? name : `${name}（当前${row.label}物品不支持）`;
@@ -121,7 +129,7 @@ function unequip(row: KindRow): void {
 
 <template>
   <div class="makeup">
-    <div v-for="row in rows" :key="row.kind" class="makeup-kind">
+    <div v-for="row in wornRows" :key="row.kind" class="makeup-kind">
       <div class="makeup-kind__head">
         <span class="makeup-kind__label">
           <span class="makeup-kind__icon" aria-hidden="true"><ItemGlyph :kind="row.kind" /></span>{{ row.label }}
@@ -140,22 +148,6 @@ function unequip(row: KindRow): void {
         <ItemThumb :item="row.item" size="md" />
         <span class="makeup-item__name" :title="row.item.name">{{ row.item.name }}</span>
         <span class="makeup-item__action" aria-hidden="true">更换</span>
-      </button>
-
-      <!-- 还没选：只留一个占位行，点开再挑 -->
-      <button
-        v-else
-        type="button"
-        class="makeup-empty"
-        :class="{ 'is-unavailable': row.candidates.length === 0 }"
-        :disabled="row.candidates.length === 0"
-        :aria-label="`选择${row.label}`"
-        @click="openPicker(row.kind)"
-      >
-        <span class="makeup-empty__icon" aria-hidden="true"><ItemGlyph :kind="row.kind" /></span>
-        <span class="makeup-empty__text">{{
-          row.candidates.length === 0 ? `暂无${row.label}数据` : `未选${row.label} · 点此挑选`
-        }}</span>
       </button>
 
       <!-- 固定色盘：只在当前有选中物品时出现 -->
@@ -188,6 +180,24 @@ function unequip(row: KindRow): void {
         </button>
       </div>
     </div>
+
+    <!-- 还没选的类别：只给一个小小的添加入口，未选行本身不显示 -->
+    <div v-if="addableRows.length > 0" class="makeup-add">
+      <span class="makeup-add__label">添加</span>
+      <button
+        v-for="row in addableRows"
+        :key="row.kind"
+        type="button"
+        class="makeup-add__chip"
+        :aria-label="`选择${row.label}`"
+        @click="openPicker(row.kind)"
+      >
+        <span class="makeup-add__icon" aria-hidden="true"><ItemGlyph :kind="row.kind" /></span>
+        <span>{{ row.label }}</span>
+        <span class="makeup-add__plus" aria-hidden="true">＋</span>
+      </button>
+    </div>
+    <p v-else-if="wornRows.length === 0" class="makeup__hint">还没有选上妆发，当前也没有可选的妆发数据。</p>
 
     <p class="makeup__note">妆发颜色可从固定色盘里换；灰掉的色号是当前物品不支持的。</p>
 
@@ -346,51 +356,64 @@ function unequip(row: KindRow): void {
   box-shadow: 0 0 0 1px var(--primary);
 }
 
-.makeup-empty {
+/* 未选妆发的「小添加按钮」 */
+.makeup-add {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 46px;
-  padding: 6px 10px 6px 9px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 15px;
-  background: transparent;
+  gap: 6px;
+}
+
+.makeup-add__label {
+  margin-right: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 500;
-  text-align: left;
+}
+
+.makeup-add__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
   transition:
     border-color 0.18s ease,
     background-color 0.18s ease,
     color 0.18s ease;
 }
 
-.makeup-empty:hover:not(:disabled) {
+.makeup-add__chip:hover {
   border-color: var(--primary);
   background: var(--primary-soft);
   color: var(--primary);
 }
 
-.makeup-empty.is-unavailable {
-  cursor: default;
-  opacity: 0.8;
-}
-
-.makeup-empty__icon {
+.makeup-add__icon {
   display: inline-block;
-  flex: none;
-  width: 26px;
-  height: 26px;
-  padding: 4px;
-  border-radius: 9px;
-  background: var(--surface-2);
+  width: 15px;
+  height: 15px;
   color: var(--muted);
 }
 
-.makeup-empty__text {
-  flex: 1;
-  min-width: 0;
+.makeup-add__plus {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.makeup__hint {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--muted);
 }
 
 .swatches {

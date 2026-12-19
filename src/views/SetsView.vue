@@ -403,7 +403,28 @@ onMounted(() => {
 .workspace__outfit {
   position: sticky;
   top: calc(var(--header-total) + 16px);
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--header-total) - 32px);
+  min-height: 380px;
   padding: 17px 15px 16px;
+  overflow: hidden;
+}
+
+/* 面板独立滚动：先让 .outfit 根节点收缩进固定高度的侧栏，再只滚它的中间内容，页面不跟着动 */
+.workspace__outfit :deep(.outfit) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.workspace__outfit :deep(.outfit__body) {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-right: -5px;
+  padding-right: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .workspace__main {

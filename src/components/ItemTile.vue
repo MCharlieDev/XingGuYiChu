@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * 图鉴卡片（浏览用，不是勾选按钮）：
- * - 服饰：展示部位、名称、固定风格标签、固定颜色与可穿尺码；
+ * - 服饰：展示部位、名称、固定风格标签与全部固定颜色（多色时换行全部列出，不做「主色 +N」折叠）；
+ *   友邻尺码不在图鉴卡片上展示，只在点击进入的图鉴详情页里给出；
  * - 妆发：展示类别、名称、可换颜色的色点与可选数量，并标出「可换色」。
  * 整张卡是一个 RouterLink，点击进入 /wiki/:id 详情页。
  */
@@ -16,19 +17,15 @@ import {
   CLOTHING_CATEGORY_LABEL,
   CLOTHING_COLOR_LABEL,
   MAKEUP_KIND_LABEL,
-  SIZE_LABEL,
   STYLE_LABEL,
   type ClothingItem,
   type ColorSwatch,
   type MakeupItem,
-  type Size,
 } from '../types';
 
 const props = defineProps<{ item: ClothingItem | MakeupItem }>();
 
 const store = useWardrobeStore();
-
-const ALL_SIZES: readonly Size[] = ['S', 'M', 'L'];
 
 const isClothing = computed(() => 'category' in props.item);
 
@@ -82,27 +79,6 @@ const colorText = computed(() => {
   const colors = clothing.value?.colors ?? [];
   return colors.length > 0 ? colors.map((color) => CLOTHING_COLOR_LABEL[color]).join(' / ') : '未标注';
 });
-
-/** 图鉴卡片上的短色名（多色时「主色 +N」），完整色名放在 title 里 */
-const colorShort = computed(() => {
-  const colors = clothing.value?.colors ?? [];
-  const [lead] = colors;
-  if (lead === undefined) return '未标注';
-  const leadLabel = CLOTHING_COLOR_LABEL[lead];
-  return colors.length > 1 ? `${leadLabel} +${colors.length - 1}` : leadLabel;
-});
-
-const sizeFlags = computed<{ size: Size; on: boolean; label: string }[]>(() =>
-  ALL_SIZES.map((size) => ({
-    size,
-    on: clothing.value ? clothing.value.availableSizes.includes(size) : false,
-    label: SIZE_LABEL[size],
-  })),
-);
-
-const sizeAria = computed(() =>
-  clothing.value ? `可穿尺码：${clothing.value.availableSizes.join('、')}` : '',
-);
 
 /** 妆发：只取当前物品 supported 的固定色盘色号 */
 const swatches = computed<{ id: string; name: string; hex: string }[]>(() => {
@@ -160,16 +136,8 @@ const swatchAria = computed(() => {
         </span>
         <span class="wiki-tile__meta">
           <span class="wiki-tile__color" :title="`固定颜色：${colorText}`">
-            <i aria-hidden="true"></i>{{ colorShort }}
-          </span>
-          <span v-if="(clothing?.availableSizes.length ?? 0) > 0" class="wiki-tile__sizes" :aria-label="sizeAria">
-            <span
-              v-for="flag in sizeFlags"
-              :key="flag.size"
-              class="size-dot"
-              :class="{ 'is-on': flag.on }"
-              aria-hidden="true"
-            >{{ flag.size }}</span>
+            <i aria-hidden="true"></i>
+            <span class="wiki-tile__color-text">{{ colorText }}</span>
           </span>
         </span>
       </template>
@@ -344,7 +312,7 @@ const swatchAria = computed(() => {
 
 .wiki-tile__meta {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
   margin-top: 1px;
@@ -353,49 +321,28 @@ const swatchAria = computed(() => {
 }
 
 .wiki-tile__color {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  flex: 0 1 auto;
+  align-items: flex-start;
   gap: 5px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.6;
 }
 
 .wiki-tile__color i {
   flex: none;
   width: 10px;
   height: 10px;
+  margin-top: 3px;
   border-radius: 50%;
   background: var(--dot);
   box-shadow: 0 0 0 1px var(--line-strong);
 }
 
-.wiki-tile__sizes {
-  display: inline-flex;
-  flex: none;
-  gap: 3px;
-}
-
-.size-dot {
-  display: grid;
-  place-items: center;
-  width: 17px;
-  height: 17px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  color: var(--muted);
-  opacity: 0.42;
-  font-size: 9.5px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.size-dot.is-on {
-  opacity: 1;
-  color: var(--ink-soft);
-  background: var(--surface-2);
-  border-color: var(--line);
+/* 多色全部列出：色点对齐首行，色名换行继续排 */
+.wiki-tile__color-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .wiki-tile__swatches {

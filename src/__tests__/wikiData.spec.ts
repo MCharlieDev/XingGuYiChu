@@ -37,7 +37,7 @@ describe('bwiki 全量数据（src/data/wardrobe.json）', () => {
     expect(allItems).toHaveLength(730);
   });
 
-  it('所有槽位（含耳饰）都有数据，套装带组件清单，饰品的子部位来自原表', () => {
+  it('所有槽位（含手饰 / 手持物）都有数据，套装带组件清单，饰品的子部位来自原表', () => {
     for (const slot of CLOTHING_SLOT_ORDER) {
       const hasItem = data.clothing.some((item) =>
         item.category === 'accessory'
@@ -58,7 +58,8 @@ describe('bwiki 全量数据（src/data/wardrobe.json）', () => {
       face: 33,
       ear: 9,
       back: 15,
-      held: 36,
+      hand: 18,
+      held: 18,
     });
 
     const suits = data.clothing.filter((item) => item.category === 'suit');

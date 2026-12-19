@@ -592,6 +592,53 @@ describe('筛选：部位页签 + toggleFilterValue / resetFilters / matchesClot
     expect(store.categoryTab).toBe('top');
     expect(store.filteredClothing.map((item) => item.id)).toEqual(['top-001', 'top-002']);
   });
+
+  it('饰品细分 accessoryFilter：只在饰品页签内按子槽位过滤，可叠加风格；切页签或重置会回到「全部」', async () => {
+    const handAccessory: ClothingItem = {
+      id: 'accessory-hand-001',
+      name: '测试手饰',
+      category: 'accessory',
+      accessorySlot: 'hand',
+      colors: ['red'],
+      materials: ['fabric'],
+      styles: ['fun'],
+      availableSizes: ['S', 'M', 'L'],
+      source: 'event',
+    };
+    const dataWithHand = parseWardrobeData({
+      ...baseData,
+      clothing: [...baseData.clothing, handAccessory],
+    });
+    const store = await loadedStore(dataWithHand);
+
+    store.setCategoryTab('accessory');
+    expect(store.accessoryFilter).toBe('all');
+    expect(store.filteredClothing.map((item) => item.id)).toEqual(['accessory-001', 'accessory-hand-001']);
+
+    // 手饰：只剩手套；这也算一个生效中的筛选条件
+    store.setAccessoryFilter('hand');
+    expect(store.filteredClothing.map((item) => item.id)).toEqual(['accessory-hand-001']);
+    expect(store.hasActiveFilters).toBe(true);
+
+    // 与风格叠加：手饰 + 浪漫 → 空；换成头饰 → 命中 accessory-001
+    store.toggleFilterValue('styles', 'romantic');
+    expect(store.filteredClothing).toEqual([]);
+    store.setAccessoryFilter('head');
+    expect(store.filteredClothing.map((item) => item.id)).toEqual(['accessory-001']);
+
+    // 切到别的页签再回来：细分复位为「全部」，风格筛选仍保留
+    store.setCategoryTab('top');
+    expect(store.accessoryFilter).toBe('all');
+    store.setCategoryTab('accessory');
+    expect(store.filteredClothing.map((item) => item.id)).toEqual(['accessory-001']);
+
+    // 重置全部：细分与词条一起清空，回到全部饰品
+    store.setAccessoryFilter('hand');
+    store.resetFilters();
+    expect(store.accessoryFilter).toBe('all');
+    expect(store.hasActiveFilters).toBe(false);
+    expect(store.filteredClothing.map((item) => item.id)).toEqual(['accessory-001', 'accessory-hand-001']);
+  });
 });
 
 // ---------------------------------------------------------------------------

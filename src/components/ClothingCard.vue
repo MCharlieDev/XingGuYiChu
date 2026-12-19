@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * 服饰卡片：
- * - 展示部位、名称、固定风格标签、固定颜色与友邻尺码（S/M/L，可穿为实心小方块）；
+ * - 展示部位、名称、固定风格标签与全部固定颜色（多色时换行全部列出，不做「主色 +N」折叠）；
+ *   友邻尺码不在这张卡片上展示，只在图鉴详情页里给出；
  * - 可选中模式下是一个切换按钮（aria-pressed），选中时高亮并出现对勾；
  * - 图鉴等浏览场景把 selectable 设为 false，仅作为「查看详情」按钮。
  */
@@ -32,8 +33,6 @@ const props = withDefaults(
 
 const emit = defineEmits<{ activate: [] }>();
 
-const ALL_SIZES = ['S', 'M', 'L'] as const;
-
 const tintName = computed<TintName>(() => props.tint ?? tintForStyle(props.item.styles[0]));
 
 const slot = computed(() => getClothingSlot(props.item));
@@ -47,15 +46,6 @@ const categoryLabel = computed(() =>
 const colorText = computed(() => {
   const labels = props.item.colors.map((color) => CLOTHING_COLOR_LABEL[color]);
   return labels.length > 0 ? labels.join(' / ') : '未标注';
-});
-
-/** 卡片上只显示短文案（多色时「主色 +N」），完整色名放在 title 里，避免窄卡片把文字截掉 */
-const colorShort = computed(() => {
-  const colors = props.item.colors;
-  const [lead] = colors;
-  if (lead === undefined) return '未标注';
-  const leadLabel = CLOTHING_COLOR_LABEL[lead];
-  return colors.length > 1 ? `${leadLabel} +${colors.length - 1}` : leadLabel;
 });
 
 const colorDot = computed(() => CLOTHING_COLOR_HEX[props.item.colors[0] ?? 'grey']);
@@ -114,20 +104,8 @@ const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value
       </span>
       <span class="item-card__meta">
         <span class="item-card__color" :title="`固定颜色：${colorText}`">
-          <i aria-hidden="true"></i>{{ colorShort }}
-        </span>
-        <span
-          v-if="item.availableSizes.length > 0"
-          class="item-card__sizes"
-          :aria-label="`可穿尺码：${item.availableSizes.join('、')}`"
-        >
-          <span
-            v-for="size in ALL_SIZES"
-            :key="size"
-            class="size-dot"
-            :class="{ 'is-on': item.availableSizes.includes(size) }"
-            aria-hidden="true"
-          >{{ size }}</span>
+          <i aria-hidden="true"></i>
+          <span class="item-card__color-text">{{ colorText }}</span>
         </span>
       </span>
     </span>
@@ -293,7 +271,7 @@ const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value
 
 .item-card__meta {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
   margin-top: 1px;
@@ -302,49 +280,28 @@ const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value
 }
 
 .item-card__color {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  flex: 0 1 auto;
+  align-items: flex-start;
   gap: 5px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.6;
 }
 
 .item-card__color i {
   flex: none;
   width: 10px;
   height: 10px;
+  margin-top: 3px;
   border-radius: 50%;
   background: var(--dot);
   box-shadow: 0 0 0 1px var(--line-strong);
 }
 
-.item-card__sizes {
-  display: inline-flex;
-  flex: none;
-  gap: 3px;
-}
-
-.size-dot {
-  display: grid;
-  place-items: center;
-  width: 17px;
-  height: 17px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  color: var(--muted);
-  opacity: 0.42;
-  font-size: 9.5px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.size-dot.is-on {
-  opacity: 1;
-  color: var(--ink-soft);
-  background: var(--surface-2);
-  border-color: var(--line);
+/* 多色全部列出：色点对齐首行，色名换行继续排 */
+.item-card__color-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 600px) {
