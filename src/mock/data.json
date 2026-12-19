@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "colors": {
+    "hair": [
+      { "id": "hair-black", "name": "墨黑", "hex": "#1F1B18", "family": "black" },
+      { "id": "hair-brown", "name": "栗棕", "hex": "#6B4226", "family": "brown" },
+      { "id": "hair-blonde", "name": "蜜金", "hex": "#D9A441", "family": "blonde" },
+      { "id": "hair-red", "name": "绯红", "hex": "#B23A3A", "family": "red" },
+      { "id": "hair-pink", "name": "樱粉", "hex": "#F2A7C3", "family": "pink" },
+      { "id": "hair-blue", "name": "雾蓝", "hex": "#5B8FD9", "family": "blue" },
+      { "id": "hair-purple", "name": "星紫", "hex": "#8C6BB1", "family": "purple" }
+    ],
+    "brow": [
+      { "id": "brow-black", "name": "墨黑", "hex": "#2B2320" },
+      { "id": "brow-deep-brown", "name": "深棕", "hex": "#5C3A21" },
+      { "id": "brow-light-brown", "name": "浅棕", "hex": "#A97B50" },
+      { "id": "brow-grey", "name": "灰棕", "hex": "#8A817C" }
+    ],
+    "eye": [
+      { "id": "eye-amber", "name": "琥珀金", "hex": "#C98A2B" },
+      { "id": "eye-blue", "name": "湖蓝", "hex": "#3F7FBF" },
+      { "id": "eye-green", "name": "翡翠绿", "hex": "#3F8F6B" },
+      { "id": "eye-violet", "name": "紫罗兰", "hex": "#7D5BA6" },
+      { "id": "eye-red", "name": "玫瑰红", "hex": "#C24A63" }
+    ]
+  },
+  "clothing": [
+    {
+      "id": "top-001",
+      "name": "奶油泡泡袖衬衫",
+      "category": "top",
+      "colors": ["white"],
+      "materials": ["cotton"],
+      "styles": ["sweet", "elegant"],
+      "availableSizes": ["S", "M"],
+      "source": "gelianShop"
+    },
+    {
+      "id": "top-002",
+      "name": "暮色工装马甲",
+      "category": "top",
+      "colors": ["brown"],
+      "materials": ["denim"],
+      "styles": ["cool", "retro"],
+      "availableSizes": ["M", "L"],
+      "source": "gacha"
+    },
+    {
+      "id": "accessory-001",
+      "name": "星屑贝雷帽",
+      "category": "accessory",
+      "accessorySlot": "head",
+      "colors": ["black"],
+      "materials": ["wool"],
+      "styles": ["sweet", "retro"],
+      "availableSizes": ["S", "M", "L"],
+      "source": "event"
+    }
+  ],
+  "makeup": {
+    "hair": [
+      {
+        "id": "hair-001",
+        "name": "微卷双马尾",
+        "kind": "hair",
+        "availableColorIds": ["hair-brown", "hair-blonde", "hair-pink", "hair-blue"]
+      }
+    ],
+    "brow": [],
+    "eye": []
+  }
+}

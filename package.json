@@ -1,0 +1,28 @@
+{
+  "name": "xinggu-yichu",
+  "version": "0.1.0",
+  "private": true,
+  "description": "星谷衣橱 — 《星布谷地》服饰搭配辅助工具 V1 核心骨架",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "pinia": "^4.1.1",
+    "vue": "^3.5.48",
+    "vue-router": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.3"
+  }
+}

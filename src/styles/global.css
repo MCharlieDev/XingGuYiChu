@@ -1,0 +1,365 @@
+/* ==========================================================================
+   星谷衣橱 · 全局样式与双主题令牌
+   晨光衣帽间（day）：暖纸底、墨色字、森林绿主按钮
+   星夜衣橱（night）：深靛底、星白字、星金主按钮
+   两套主题只换 CSS 变量；组件里不写死颜色
+   ========================================================================== */
+
+:root {
+  --font-body: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Hiragino Sans GB',
+    'Noto Sans SC', 'Source Han Sans SC', system-ui, sans-serif;
+  --font-display: 'XGYC Display', 'ZCOOL KuaiLe', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+
+  --header-h: 64px;
+  /* 手机安全区避让：顶部状态栏 / 刘海 / 灵动岛，左右横屏缺口，底部 Home 指示条；不支持 env() 时回退 0px */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  /* 顶栏总高 = 64px 内容 + 顶部安全区；页面内的 sticky 偏移都用这个值 */
+  --header-total: calc(var(--header-h) + var(--safe-top));
+  --page-max: 1320px;
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+  --ease-out: cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+/* ---------- 晨光衣帽间 ---------- */
+:root,
+:root[data-theme='day'] {
+  color-scheme: light;
+  --bg: #fbf5ea;
+  --bg-elevated: #fffbf3;
+  --card: #ffffff;
+  --surface-2: #f4eee2;
+  --surface-3: #ede3d1;
+  --ink: #3b332e;
+  --ink-soft: #5c5148;
+  --muted: #857a70;
+  --primary: #3f6a55;
+  --primary-strong: #335745;
+  --on-primary: #fff9ee;
+  --primary-soft: #e4efe8;
+  --accent: #e39055;
+  --accent-soft: #fbe6d6;
+  --line: rgba(59, 51, 46, 0.1);
+  --line-strong: rgba(59, 51, 46, 0.18);
+  --glow: #f7e3a1;
+  --danger: #b4553b;
+  --danger-soft: #f9e1d8;
+  --tint-honey-bg: #f6e7c4;
+  --tint-honey-ink: #775017;
+  --tint-clay-bg: #f4ded4;
+  --tint-clay-ink: #954938;
+  --tint-green-bg: #dfe9ce;
+  --tint-green-ink: #426145;
+  --tint-lake-bg: #dfe9f5;
+  --tint-lake-ink: #3b6280;
+  --tint-violet-bg: #eae2f6;
+  --tint-violet-ink: #5f4b85;
+  --shadow-xs: 0 1px 2px rgba(59, 51, 46, 0.06);
+  --shadow-card: 0 1px 2px rgba(59, 51, 46, 0.04), 0 14px 34px -20px rgba(59, 51, 46, 0.22);
+  --shadow-float: 0 22px 50px -20px rgba(59, 51, 46, 0.32);
+  --page-backdrop: radial-gradient(1100px 560px at 50% -8%, rgba(247, 227, 161, 0.55), transparent 66%),
+    radial-gradient(760px 480px at 92% 8%, rgba(228, 239, 232, 0.8), transparent 62%),
+    radial-gradient(640px 420px at 4% 88%, rgba(244, 222, 212, 0.5), transparent 64%);
+  --hero-glow: rgba(247, 227, 161, 0.6);
+  --scrim: rgba(59, 51, 46, 0.36);
+}
+
+/* ---------- 星夜衣橱 ---------- */
+:root[data-theme='night'] {
+  color-scheme: dark;
+  --bg: #14122b;
+  --bg-elevated: #191735;
+  --card: #211e3f;
+  --surface-2: #2a2650;
+  --surface-3: #332e5e;
+  --ink: #f3eeff;
+  --ink-soft: #d6cff0;
+  --muted: #a9a3c4;
+  --primary: #f5d77c;
+  --primary-strong: #ffe59a;
+  --on-primary: #241d0e;
+  --primary-soft: rgba(245, 215, 124, 0.14);
+  --accent: #f2a6c8;
+  --accent-soft: rgba(242, 166, 200, 0.16);
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --glow: #f5d77c;
+  --danger: #ff9b85;
+  --danger-soft: rgba(255, 155, 133, 0.14);
+  --tint-honey-bg: rgba(245, 215, 124, 0.15);
+  --tint-honey-ink: #f5d77c;
+  --tint-clay-bg: rgba(242, 166, 200, 0.16);
+  --tint-clay-ink: #f2a6c8;
+  --tint-green-bg: rgba(155, 220, 190, 0.15);
+  --tint-green-ink: #a3e0cb;
+  --tint-lake-bg: rgba(163, 196, 245, 0.15);
+  --tint-lake-ink: #c3dbff;
+  --tint-violet-bg: rgba(185, 163, 245, 0.2);
+  --tint-violet-ink: #d5c6ff;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 18px 40px -24px rgba(0, 0, 0, 0.7);
+  --shadow-float: 0 26px 60px -18px rgba(0, 0, 0, 0.75);
+  --page-backdrop: radial-gradient(1100px 560px at 50% -8%, rgba(245, 215, 124, 0.16), transparent 62%),
+    radial-gradient(820px 520px at 92% 8%, rgba(185, 163, 245, 0.16), transparent 64%),
+    radial-gradient(680px 460px at 4% 88%, rgba(242, 166, 200, 0.1), transparent 66%);
+  --hero-glow: rgba(245, 215, 124, 0.28);
+  --scrim: rgba(8, 6, 22, 0.6);
+}
+
+/* ---------- Reset ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--bg);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+:where(a, button, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* ---------- 通用工具 ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--r-pill);
+  font-weight: 600;
+  font-size: 14.5px;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition:
+    transform 0.15s var(--ease-out),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+}
+
+.btn:disabled {
+  opacity: 0.42;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 12px 24px -14px color-mix(in srgb, var(--primary) 80%, transparent);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-strong);
+}
+
+.btn-paper {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-xs);
+}
+
+.btn-paper:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ink) 26%, transparent);
+  background: var(--bg-elevated);
+}
+
+.btn-soft {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.btn-soft:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+.btn-quiet {
+  color: var(--ink-soft);
+  padding: 0 12px;
+  min-height: 36px;
+  font-size: 13.5px;
+}
+
+.btn-quiet:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.btn-danger-outline {
+  background: transparent;
+  color: var(--danger);
+  border: 1.5px solid color-mix(in srgb, var(--danger) 55%, transparent);
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fffaf5;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 88%, black);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--ink-soft);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.icon-btn:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- 页面切换过渡（RouterView） ---------- */
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s var(--ease-out);
+}
+
+.page-fade-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.page-fade-leave-to {
+  opacity: 0;
+}
+
+/* ---------- 尊重「减少动态效果」 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

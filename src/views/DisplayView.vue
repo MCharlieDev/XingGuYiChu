@@ -1,0 +1,1248 @@
+<script setup lang="ts">
+/**
+ * 试衣间（搭配展示页）：
+ * 舞台占主位——把当前搭配摊成一张手帐风拼贴（小图 + 部位标签 + 名称，妆发再带所选颜色）；
+ * 右边（窄屏为下方）是可随时换装的「衣橱」抽屉：选大类 → 选部位 → 点一件就换上 / 取下，
+ * 妆发还能当场换固定色盘里的颜色。两边共用 wardrobe store，所以和工作区、搭配码始终同步。
+ *
+ * 以后：舞台会先换成 2D 部件图层拼搭（图层顺序见 lib/lookStage.ts），再往后换成 3D 建模展示；
+ * 2D / 3D 切换按钮就在舞台卡头右侧，3D 目前是「即将开放」的禁用入口。
+ * 图片统一交给 ItemThumb：数据里填了 image 就显示真实图片，没有则显示占位插画。
+ */
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { RouterLink, useRoute } from 'vue-router';
+import SiteHeader from '../components/SiteHeader.vue';
+import ItemThumb from '../components/ItemThumb.vue';
+import ItemGlyph from '../components/ItemGlyph.vue';
+import WardrobeRail from '../components/WardrobeRail.vue';
+import { useWardrobeStore } from '../stores/wardrobe';
+import { useTheme } from '../composables/useTheme';
+import { useToast } from '../composables/useToast';
+import { useMediaQuery } from '../composables/useMediaQuery';
+import { copyText } from '../lib/clipboard';
+import { encodeShareCode } from '../lib/shareCode';
+import { DEMO_CODE, DEMO_SNAPSHOT } from '../lib/demoLook';
+import type { LookSlotKey } from '../lib/lookStage';
+import {
+  CLOTHING_SLOT_LABEL,
+  MAKEUP_KINDS,
+  MAKEUP_KIND_LABEL,
+  STYLE_LABEL,
+  type ClothingItem,
+  type ClothingSlot,
+  type ColorSwatch,
+  type MakeupItem,
+  type MakeupKind,
+  type OutfitSnapshot,
+  type StyleTag,
+} from '../types';
+
+type PieceGroup = 'primary' | 'accent' | 'minor';
+
+interface LookPiece {
+  /** 可编辑部位：服饰槽位或妆发类别，点台上的单品时用它定位衣橱 */
+  key: LookSlotKey;
+  group: PieceGroup;
+  /** 小标签：服饰用槽位名（上装 / 头饰…），妆发用系统名（头发 / 眉毛 / 眼睛） */
+  label: string;
+  item: ClothingItem | MakeupItem;
+  /** 仅妆发：当前选中的颜色（名字 + 色值）；服饰固定颜色已在图鉴里说明，这里不重复贴色点 */
+  color: ColorSwatch | null;
+}
+
+interface MakeupColorRow {
+  kind: MakeupKind;
+  label: string;
+  color: ColorSwatch;
+}
+
+const store = useWardrobeStore();
+const toast = useToast();
+const { theme } = useTheme();
+const route = useRoute();
+
+/**
+ * 示例模式：URL 带 ?demo=1 时读取内置示例快照（lib/demoLook.ts）。
+ * 在衣橱里第一次动手就退出示例并转为真实搭配；如果玩家还没有自己的搭配，
+ * 衣橱会先把示例整套落成真实搭配，再执行这次换上 / 取下 / 换色（见 WardrobeRail）。
+ */
+const isDemo = ref(route.query.demo === '1');
+watch(
+  () => route.query.demo,
+  (value) => {
+    isDemo.value = value === '1';
+  },
+);
+
+/** 展示卡读取的快照：默认是当前搭配；示例模式读取内置示例 */
+const snapshot = computed<OutfitSnapshot>(() =>
+  isDemo.value ? DEMO_SNAPSHOT : store.outfitSnapshot,
+);
+
+/** 上装 / 下装 / 连体衣 / 套装在拼贴里当主件（最大），饰品与头发当次件，眉眼袜鞋最小 */
+const PRIMARY_SLOTS: readonly ClothingSlot[] = ['top', 'bottom', 'onepiece', 'suit'];
+const ACCENT_SLOTS: readonly ClothingSlot[] = [
+  'accessory:head',
+  'accessory:face',
+  'accessory:hand',
+  'accessory:back',
+  'accessory:held',
+];
+
+/**
+ * 服饰在拼贴里的阅读顺序：先头饰 / 面饰，再上身、下身，然后袜子、鞋子，最后手饰、背饰、手持。
+ * 妆发（头发 / 眉毛 / 眼睛）统一排在服饰前面，所以这里不包含连体衣之前的空档说明。
+ */
+const LOOK_SLOT_ORDER: readonly ClothingSlot[] = [
+  'accessory:head',
+  'accessory:face',
+  'top',
+  'bottom',
+  'onepiece',
+  'suit',
+  'socks',
+  'shoes',
+  'accessory:hand',
+  'accessory:back',
+  'accessory:held',
+];
+
+function makeupItemOf(kind: MakeupKind): MakeupItem | null {
+  const choice = snapshot.value[kind];
+  if (choice === null) return null;
+  return (
+    store.allMakeupItems.find((item) => item.kind === kind && item.id === choice.itemId) ?? null
+  );
+}
+
+function makeupColorOf(kind: MakeupKind): ColorSwatch | null {
+  const choice = snapshot.value[kind];
+  const palette = store.palette;
+  if (choice === null || palette === null) return null;
+  const list: readonly ColorSwatch[] = palette[kind];
+  return list.find((color) => color.id === choice.colorId) ?? null;
+}
+
+/** 把当前搭配摊平成拼贴清单：先妆发（头发 → 眉毛 → 眼睛），再按 LOOK_SLOT_ORDER 排服饰 */
+const pieces = computed<LookPiece[]>(() => {
+  const list: LookPiece[] = [];
+
+  for (const kind of MAKEUP_KINDS) {
+    const item = makeupItemOf(kind);
+    if (item === null) continue;
+    list.push({
+      key: kind,
+      group: kind === 'hair' ? 'accent' : 'minor',
+      label: MAKEUP_KIND_LABEL[kind],
+      item,
+      color: makeupColorOf(kind),
+    });
+  }
+
+  // 按快照里的服饰 ID 找回物品并归位到槽位（示例快照也走同一条查表路径）
+  const bySlot = new Map<ClothingSlot, ClothingItem>();
+  for (const id of snapshot.value.clothing) {
+    const item = store.clothingIndex.get(id);
+    if (item === undefined) continue;
+    const slot: ClothingSlot =
+      item.category === 'accessory' ? `accessory:${item.accessorySlot}` : item.category;
+    if (!bySlot.has(slot)) bySlot.set(slot, item);
+  }
+
+  for (const slot of LOOK_SLOT_ORDER) {
+    const item = bySlot.get(slot);
+    if (item === undefined) continue;
+    const group: PieceGroup = PRIMARY_SLOTS.includes(slot)
+      ? 'primary'
+      : ACCENT_SLOTS.includes(slot)
+        ? 'accent'
+        : 'minor';
+    list.push({ key: slot, group, label: CLOTHING_SLOT_LABEL[slot], item, color: null });
+  }
+
+  return list;
+});
+
+const clothingCount = computed(() => snapshot.value.clothing.length);
+
+/** 已选妆发 + 当前颜色（用于「妆发配色」区块，只列真正选中的） */
+const makeupRows = computed<MakeupColorRow[]>(() => {
+  const rows: MakeupColorRow[] = [];
+  for (const kind of MAKEUP_KINDS) {
+    const item = makeupItemOf(kind);
+    const color = makeupColorOf(kind);
+    if (item !== null && color !== null) rows.push({ kind, label: MAKEUP_KIND_LABEL[kind], color });
+  }
+  return rows;
+});
+
+const makeupCount = computed(() => makeupRows.value.length);
+const hasOutfit = computed(() => pieces.value.length > 0);
+
+/** 已选服饰的风格标签并集（按服饰槽位顺序去重） */
+const styleLabels = computed<string[]>(() => {
+  const seen = new Set<StyleTag>();
+  for (const id of snapshot.value.clothing) {
+    const item = store.clothingIndex.get(id);
+    if (item === undefined) continue;
+    for (const tag of item.styles) seen.add(tag);
+  }
+  return [...seen].map((tag) => STYLE_LABEL[tag]);
+});
+
+const shareCode = computed(() => {
+  if (isDemo.value) return DEMO_CODE;
+  return hasOutfit.value ? encodeShareCode(snapshot.value) : '';
+});
+const themeLabel = computed(() => (theme.value === 'night' ? '星夜衣橱' : '晨光衣帽间'));
+
+/** 衣橱当前停留的部位；点台上的单品时同步过去 */
+const activeSlot = ref<LookSlotKey>('top');
+const isWide = useMediaQuery('(min-width: 1100px)');
+
+/** 窄屏在衣橱里换完一件后浮出的「回台上看看」胶囊 */
+const peekVisible = ref(false);
+let peekTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scrollToRail(): void {
+  document.getElementById('wardrobe-rail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function scrollToStage(): void {
+  document.getElementById('display-stage')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/** 点台上的单品（或它的部位标签）：衣橱切到对应部位；窄屏顺手把衣橱滚进视野 */
+function pickSlot(key: LookSlotKey): void {
+  activeSlot.value = key;
+  if (!isWide.value) nextTick(scrollToRail);
+}
+
+/** 衣橱里穿 / 脱 / 换色之后：示例模式立即退出（搭配已写进真实 store），窄屏浮出「回台上看看」 */
+function handleRailChange(): void {
+  if (isDemo.value) {
+    isDemo.value = false;
+    toast.show('已退出示例，现在可以按自己的喜好继续换装');
+  }
+  if (isWide.value) return;
+  peekVisible.value = true;
+  if (peekTimer !== null) clearTimeout(peekTimer);
+  peekTimer = setTimeout(() => {
+    peekVisible.value = false;
+    peekTimer = null;
+  }, 5000);
+}
+
+function backToStage(): void {
+  peekVisible.value = false;
+  if (peekTimer !== null) {
+    clearTimeout(peekTimer);
+    peekTimer = null;
+  }
+  scrollToStage();
+}
+
+const copied = ref(false);
+let copyTimer: ReturnType<typeof setTimeout> | null = null;
+
+async function copyCode(): Promise<void> {
+  if (!hasOutfit.value) return;
+  const ok = await copyText(shareCode.value);
+  if (!ok) {
+    toast.error('复制失败，请手动复制搭配码');
+    return;
+  }
+  copied.value = true;
+  toast.success('搭配码已复制');
+  if (copyTimer !== null) clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => {
+    copied.value = false;
+    copyTimer = null;
+  }, 2000);
+}
+
+onMounted(() => {
+  // 直接打开 / 刷新 /display 时数据还没加载，这里兜底拉一次
+  if (store.status === 'idle') void store.loadWardrobe();
+});
+
+onBeforeUnmount(() => {
+  if (copyTimer !== null) clearTimeout(copyTimer);
+  if (peekTimer !== null) clearTimeout(peekTimer);
+});
+</script>
+
+<template>
+  <div class="display-page">
+    <SiteHeader />
+
+    <main class="display">
+      <header class="display__head">
+        <div class="display__intro">
+          <p class="display__eyebrow">DRESSING ROOM</p>
+          <h1 class="display__title">试衣间</h1>
+          <p class="display__lead">在搭配工作区选好的一整套会穿戴在这里；想换哪件，就在衣橱里点一件，台上立刻更新。</p>
+        </div>
+
+        <div class="display__actions">
+          <RouterLink v-if="isDemo" class="btn btn-soft display__mine" to="/display">
+            看我的搭配
+          </RouterLink>
+          <RouterLink class="btn btn-paper display__back" to="/wardrobe">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 6l-6 6 6 6" />
+            </svg>
+            返回搭配工作区
+          </RouterLink>
+          <button
+            type="button"
+            class="btn btn-primary display__copy"
+            :disabled="!hasOutfit"
+            @click="copyCode"
+          >
+            <svg v-if="!copied" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8.5" y="8.5" width="11" height="12" rx="2.5" />
+              <path d="M15.5 8.5V6a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2" />
+            </svg>
+            <svg v-else viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.5 10.5l3.6 3.6 7.4-8" />
+            </svg>
+            {{ copied ? '已复制' : '复制搭配码' }}
+          </button>
+        </div>
+      </header>
+
+      <div class="room">
+        <div id="display-stage" class="room__stage">
+          <article class="poster card" aria-label="试衣台">
+            <!-- 舞台卡头：标题在左，主题印章 + 2D / 3D 模式在右 -->
+            <header class="poster__top">
+              <div class="poster__heading-wrap">
+                <p class="poster__kicker">TODAY'S OUTFIT</p>
+                <h2 class="poster__heading">今天，这样穿。</h2>
+                <ul v-if="styleLabels.length > 0" class="poster__tags" aria-label="风格标签">
+                  <li v-for="label in styleLabels" :key="label" class="poster__tag">{{ label }}</li>
+                </ul>
+              </div>
+              <div class="poster__tools">
+                <span class="poster__stamp">{{ isDemo ? '示例搭配' : themeLabel }}</span>
+                <div class="modes" role="group" aria-label="展示方式">
+                  <button type="button" class="modes__btn is-active" aria-pressed="true">2D 拼搭</button>
+                  <button type="button" class="modes__btn" disabled title="3D 建模展示即将开放">3D 建模<span class="modes__soon">即将开放</span></button>
+                </div>
+              </div>
+            </header>
+
+        <!-- 加载失败 -->
+        <div v-if="store.status === 'error'" class="poster__state" role="alert">
+          <p class="poster__state-title">搭配数据没有加载成功</p>
+          <p class="poster__state-text">{{ store.error }}</p>
+          <button type="button" class="btn btn-primary" @click="store.loadWardrobe()">重新加载</button>
+        </div>
+
+        <!-- 加载中 -->
+        <div v-else-if="!store.isReady" class="poster__state poster__loading" role="status" aria-live="polite">
+          <span class="poster__spinner" aria-hidden="true"></span>
+          <p class="poster__state-text">正在整理你的搭配…</p>
+        </div>
+
+        <!-- 空搭配 -->
+        <div v-else-if="!hasOutfit" class="poster__empty">
+          <div class="poster__empty-art" aria-hidden="true"><ItemGlyph kind="top" /></div>
+          <h2 class="poster__empty-title">这件还没开始搭</h2>
+          <p class="poster__empty-text">从衣橱里点一件服饰或妆发，台上立刻就有样子；也可以先去搭配工作区慢慢挑。</p>
+          <div class="poster__empty-actions">
+            <RouterLink class="btn btn-primary" to="/wardrobe">
+              去搭配工作区
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h13M13 7l5 5-5 5" />
+              </svg>
+            </RouterLink>
+            <RouterLink class="btn btn-paper" :to="{ path: '/display', query: { demo: '1' } }">
+              看看示例效果
+            </RouterLink>
+          </div>
+        </div>
+
+        <!-- 有搭配：舞台拼贴 + 妆发配色 + 搭配码 -->
+        <template v-else>
+          <section class="poster__stage" :class="{ 'is-sparse': pieces.length <= 3 }" aria-label="穿搭舞台">
+            <span class="poster__tape" aria-hidden="true"></span>
+            <svg class="poster__spark poster__spark--a" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2c.7 5.4 3.9 8.6 9.3 9.3-5.4.7-8.6 3.9-9.3 9.4-.7-5.5-3.9-8.7-9.3-9.4C8.1 10.6 11.3 7.4 12 2Z" fill="currentColor" />
+            </svg>
+            <svg class="poster__spark poster__spark--b" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2c.7 5.4 3.9 8.6 9.3 9.3-5.4.7-8.6 3.9-9.3 9.4-.7-5.5-3.9-8.7-9.3-9.4C8.1 10.6 11.3 7.4 12 2Z" fill="currentColor" />
+            </svg>
+
+            <ul class="look" aria-label="已穿上的单品">
+              <li v-for="piece in pieces" :key="piece.key" class="look-piece" :class="'look-piece--' + piece.group">
+                <button
+                  type="button"
+                  class="look-piece__inner"
+                  :class="{ 'is-active': activeSlot === piece.key }"
+                  :aria-label="`换一件：${piece.label} ${piece.item.name}`"
+                  @click="pickSlot(piece.key)"
+                >
+                  <span class="look-piece__art">
+                    <ItemThumb :item="piece.item" size="fill" />
+                    <span class="look-piece__tag">{{ piece.label }}</span>
+                  </span>
+                  <span class="look-piece__cap">
+                    <span class="look-piece__name">{{ piece.item.name }}</span>
+                    <span v-if="piece.color !== null" class="look-piece__color">
+                      <i :style="{ backgroundColor: piece.color.hex }" aria-hidden="true"></i>{{ piece.color.name }}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            </ul>
+            <p class="poster__stage-hint">点一下台上的单品，衣橱会跳到对应部位</p>
+          </section>
+
+          <section v-if="makeupRows.length > 0" class="poster__palette" aria-label="妆发配色">
+            <h3 class="poster__label">妆发配色</h3>
+            <ul class="palette-chips">
+              <li v-for="row in makeupRows" :key="row.kind" class="palette-chip">
+                <i :style="{ backgroundColor: row.color.hex }" aria-hidden="true"></i>
+                <span class="palette-chip__name">{{ row.color.name }}</span>
+                <em>{{ row.label }}</em>
+              </li>
+            </ul>
+          </section>
+
+          <footer class="poster__foot">
+            <div class="poster__foot-row">
+              <h3 class="poster__label">搭配码</h3>
+              <span class="poster__count">{{ clothingCount }} 件服饰 · {{ makeupCount }} 项妆发</span>
+            </div>
+            <p class="poster__code mono" aria-label="搭配码">{{ shareCode }}</p>
+            <p class="poster__disclaimer">星谷衣橱 · 玩家自制非官方工具 ｜ 搭配码为演示占位，仅在本工具内还原</p>
+          </footer>
+        </template>
+          </article>
+        </div>
+
+        <WardrobeRail
+          id="wardrobe-rail"
+          v-model="activeSlot"
+          :demo="isDemo"
+          class="room__rail"
+          @change="handleRailChange"
+        />
+      </div>
+    </main>
+
+    <Transition name="peek">
+      <button v-if="peekVisible && !isWide" type="button" class="peek" @click="backToStage">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 19V6M6 12l6-6 6 6" />
+        </svg>
+        回台上看看
+      </button>
+    </Transition>
+  </div>
+</template>
+
+<style scoped>
+.display-page {
+  min-height: 100dvh;
+  background-color: var(--bg);
+}
+
+.display {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: clamp(18px, 2.4vw, 28px) calc(clamp(16px, 2.8vw, 32px) + var(--safe-right))
+    calc(56px + var(--safe-bottom)) calc(clamp(16px, 2.8vw, 32px) + var(--safe-left));
+}
+
+.display__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+
+.display__intro {
+  min-width: 0;
+}
+
+.display__eyebrow {
+  margin-bottom: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: var(--muted);
+}
+
+.display__title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(26px, 2.8vw, 34px);
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+
+.display__lead {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.65;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.display__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.display__actions .btn {
+  min-height: 42px;
+  padding: 0 18px;
+  font-size: 13.5px;
+}
+
+.display__actions .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- 试衣间两栏：舞台 + 衣橱 ---------- */
+.room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 344px;
+  align-items: start;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.room__stage {
+  min-width: 0;
+  scroll-margin-top: calc(var(--header-total) + 10px);
+}
+
+.room__rail {
+  position: sticky;
+  top: calc(var(--header-total) + 16px);
+  max-height: calc(100dvh - var(--header-total) - 32px);
+  scroll-margin-top: calc(var(--header-total) + 12px);
+}
+
+.peek {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + var(--safe-bottom));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-float);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transform: translateX(-50%);
+}
+
+.peek-enter-active,
+.peek-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.peek-enter-from,
+.peek-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 8px);
+}
+
+/* ---------- 试衣台本体 ---------- */
+.poster {
+  position: relative;
+  margin: 0;
+  padding: 26px clamp(18px, 3vw, 38px) 24px;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--card);
+  box-shadow: var(--shadow-float);
+}
+
+.poster__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+
+.poster__heading-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.poster__tools {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.modes {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+
+.modes__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.modes__btn.is-active {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow-xs);
+}
+
+.modes__btn:disabled {
+  cursor: not-allowed;
+}
+
+.modes__soon {
+  padding: 2px 6px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.poster__stamp {
+  flex: none;
+  padding: 5px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ---------- 舞台标题 ---------- */
+.poster__kicker {
+  margin-bottom: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: var(--accent);
+}
+
+.poster__heading {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.poster__tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.poster__tag {
+  padding: 3px 11px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ink-soft);
+}
+
+/* ---------- 单品拼贴舞台 ---------- */
+.poster__stage {
+  position: relative;
+  margin: 16px 0 0;
+  padding: 34px 20px 26px;
+  overflow: hidden;
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 90% at 15% 0%, var(--tint-honey-bg), transparent 60%),
+    radial-gradient(100% 90% at 95% 100%, var(--tint-clay-bg), transparent 62%),
+    var(--surface-2);
+}
+
+/* 舞台中央的一扇虚线拱窗：把拼贴收拢成「橱窗」的构图 */
+.poster__stage::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(72%, 440px);
+  height: 86%;
+  transform: translate(-50%, -50%);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 999px 999px 28px 28px / 62% 62% 28px 28px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.poster__tape {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 96px;
+  height: 22px;
+  transform: translateX(-50%) rotate(-2.5deg);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--glow) 72%, transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.poster__spark {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
+.poster__spark--a {
+  top: 28px;
+  left: 9%;
+  color: var(--accent);
+  opacity: 0.8;
+  transform: rotate(12deg);
+}
+
+.poster__spark--b {
+  right: 8%;
+  bottom: 30px;
+  width: 14px;
+  height: 14px;
+  color: var(--primary);
+  opacity: 0.5;
+  transform: rotate(-10deg);
+}
+
+.look {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px 14px;
+}
+
+.look-piece {
+  --w: 124px;
+  flex: none;
+  width: var(--w);
+}
+
+.look-piece--primary {
+  --w: 184px;
+}
+
+.look-piece--accent {
+  --w: 124px;
+}
+
+.look-piece--minor {
+  --w: 104px;
+}
+
+.poster__stage.is-sparse .look-piece--primary {
+  --w: 220px;
+}
+
+.poster__stage.is-sparse .look-piece--accent {
+  --w: 156px;
+}
+
+.poster__stage.is-sparse .look-piece--minor {
+  --w: 126px;
+}
+
+.look-piece:nth-child(odd) {
+  transform: rotate(-1.4deg);
+}
+
+.look-piece:nth-child(even) {
+  transform: rotate(1.6deg);
+}
+
+.look-piece__inner {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 6px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg-elevated);
+  box-shadow: 0 10px 24px -18px rgba(0, 0, 0, 0.35);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.look-piece__inner:hover {
+  border-color: var(--line-strong);
+  box-shadow: 0 16px 30px -18px rgba(0, 0, 0, 0.4);
+  transform: translateY(-2px);
+}
+
+.look-piece__inner.is-active {
+  border-color: var(--primary);
+  box-shadow:
+    0 0 0 2px var(--primary),
+    0 14px 26px -18px rgba(0, 0, 0, 0.4);
+}
+
+.look-piece__art {
+  position: relative;
+  display: block;
+}
+
+.look-piece__tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--bg-elevated) 84%, transparent);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.look-piece__cap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 0 2px;
+  text-align: center;
+}
+
+.look-piece__name {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.look-piece--primary .look-piece__name {
+  font-size: 13.5px;
+}
+
+.look-piece__color {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.look-piece__color i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.poster__stage-hint {
+  position: relative;
+  z-index: 1;
+  margin-top: 14px;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+/* ---------- 妆发配色 ---------- */
+.poster__label {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.poster__palette {
+  margin-top: 20px;
+}
+
+.palette-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.palette-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.palette-chip i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--card);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.palette-chip em {
+  font-style: normal;
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---------- 页脚：搭配码 ---------- */
+.poster__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--line);
+}
+
+.poster__foot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.poster__count {
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.poster__code {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+.poster__disclaimer {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+  text-align: center;
+  opacity: 0.9;
+}
+
+/* ---------- 加载 / 失败 / 空搭配 ---------- */
+.poster__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 52px 16px 46px;
+  text-align: center;
+}
+
+.poster__state-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.poster__state-text {
+  max-width: 380px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.poster__spinner {
+  width: 26px;
+  height: 26px;
+  border: 2.5px solid var(--line-strong);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: poster-spin 0.9s linear infinite;
+}
+
+@keyframes poster-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.poster__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 42px 16px 34px;
+  text-align: center;
+}
+
+.poster__empty-art {
+  width: 128px;
+  height: 128px;
+  padding: 26px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 30px;
+  background: var(--surface-2);
+  color: var(--muted);
+  opacity: 0.8;
+  transform: rotate(-3deg);
+}
+
+.poster__empty-title {
+  margin-top: 20px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(22px, 2.6vw, 28px);
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+
+.poster__empty-text {
+  max-width: 340px;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+
+.poster__empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.poster__empty-actions .btn {
+  min-height: 44px;
+  padding: 0 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster__spinner {
+    animation-duration: 2.6s;
+  }
+
+  .look-piece__inner {
+    transition: none;
+  }
+
+  .look-piece__inner:hover {
+    transform: none;
+  }
+}
+
+/* ---------- 窄屏：舞台在上、衣橱在下 ---------- */
+@media (max-width: 1099px) {
+  .display {
+    max-width: 940px;
+  }
+
+  .room {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .room__stage,
+  .room__rail {
+    width: 100%;
+  }
+
+  .room__rail {
+    position: static;
+    max-height: none;
+  }
+}
+
+/* ---------- 小屏 ---------- */
+@media (max-width: 640px) {
+  .display {
+    padding: 18px calc(16px + var(--safe-right)) calc(44px + var(--safe-bottom)) calc(16px + var(--safe-left));
+  }
+
+  .display__actions {
+    width: 100%;
+  }
+
+  .display__actions .btn {
+    flex: 1 1 150px;
+    justify-content: center;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .poster {
+    margin-top: 18px;
+    padding: 22px 14px 20px;
+    border-radius: var(--r-lg);
+  }
+
+  .poster__top {
+    gap: 10px;
+  }
+
+  .poster__heading {
+    font-size: clamp(25px, 7vw, 31px);
+  }
+
+  .poster__tools {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .modes__btn {
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+
+  .poster__stamp {
+    padding: 4px 10px;
+    font-size: 10.5px;
+  }
+
+  .poster__stage {
+    margin: 14px 0 0;
+    padding: 28px 12px 20px;
+    border-radius: 20px;
+  }
+
+  .poster__stage-hint {
+    margin-top: 12px;
+    font-size: 11px;
+  }
+
+  .look {
+    gap: 12px 10px;
+  }
+
+  .look-piece--primary,
+  .poster__stage.is-sparse .look-piece--primary {
+    --w: 148px;
+  }
+
+  .look-piece--accent,
+  .poster__stage.is-sparse .look-piece--accent {
+    --w: 106px;
+  }
+
+  .look-piece--minor,
+  .poster__stage.is-sparse .look-piece--minor {
+    --w: 92px;
+  }
+
+  .look-piece__inner {
+    padding: 5px 5px 8px;
+    border-radius: 17px;
+  }
+
+  .look-piece__name {
+    font-size: 12px;
+  }
+
+  .look-piece--primary .look-piece__name {
+    font-size: 13px;
+  }
+
+  .look-piece__tag {
+    top: 6px;
+    left: 6px;
+    padding: 1px 7px;
+    font-size: 10px;
+  }
+
+  .poster__tape {
+    width: 76px;
+    height: 18px;
+  }
+
+  .poster__palette {
+    margin-top: 18px;
+  }
+
+  .poster__code {
+    font-size: 11px;
+  }
+}
+</style>
