@@ -12,7 +12,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-7-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
 
-**v1.0.1 · 性能与套装分享更新**
+**v1.0.2 · 数据更新与流畅度提升**
 
 </div>
 
@@ -113,8 +113,8 @@
 
 ## 发布与 GitHub Pages
 
-- **版本**：`package.json` 为 `1.0.1`；GitHub Release `v1.0.1` 附最新发布压缩包 [`xinggu-yichu-v1.0.1.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.0.1/xinggu-yichu-v1.0.1.zip)（约 3.1 MB，源码 + 已构建好的 `dist/`；GitHub 附件名使用 ASCII 字符），并自动带源码 zip / tar.gz。首个正式版 `v1.0.0` 的 [发布页](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.0) 也保留。
-- **压缩包内容**：解压得到 `星谷衣橱-v1.0.1/`——源码（与 `main` 分支 `v1.0.1` 标签一致，含 `docs/` 截图、README 等；不含 `.git` / `node_modules` / `.research` / `.cache` 等）**外加 `dist/` 预构建站点**（base 为相对路径 `./`，含 `sw.js`、`manifest.webmanifest` 与图标），可直接部署到任意静态托管。
+- **版本**：`package.json` 为 `1.0.2`；GitHub Release `v1.0.2` 附最新发布压缩包 [`xinggu-yichu-v1.0.2.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.0.2/xinggu-yichu-v1.0.2.zip)（约 3.2 MB，源码 + 已构建好的 `dist/`；GitHub 附件名使用 ASCII 字符），并自动带源码 zip / tar.gz。此前的 [v1.0.1](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.1) 与首个正式版 [v1.0.0](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.0) 也保留。
+- **压缩包内容**：解压得到 `星谷衣橱-v1.0.2/`——源码（与 `main` 分支 `v1.0.2` 标签一致，含 `docs/` 截图、README 等；不含 `.git` / `node_modules` / `.research` / `.cache` 等）**外加 `dist/` 预构建站点**（base 为相对路径 `./`，含 `sw.js`、`manifest.webmanifest` 与图标），可直接部署到任意静态托管。
 - **GitHub Pages 部署**：`main` push → Actions 工作流 `.github/workflows/deploy-pages.yml`（Node 24、`npm ci`、typecheck、test、build、upload-pages-artifact、deploy-pages）；仓库 Pages 源已设为「GitHub Actions」。访问地址：<https://mcharliedev.github.io/XingGuYiChu/>。
 - **bwiki 数据自动更新**：`.github/workflows/update-data.yml` —— 手动 `workflow_dispatch` 或每周一 02:00 UTC 定时，`npm run data:update` 通过 MediaWiki API 拉最新两页数据，校验通过且数据有变化时自动提交并推送 `src/data/wardrobe.json`，再由 Pages 工作流重新部署。平时也可以在本地跑 `npm run data:update` 后自己提交。
 - **手动触发**：Actions 页可 `workflow_dispatch` 重新部署。
@@ -470,13 +470,13 @@ XGYG2.<base64url(二进制载荷 + 4 字节 FNV-1a 校验，无填充)>
 
 ## 测试与验证
 
-| 检查 | 结果（V1.0.1） |
+| 检查 | 结果（V1.0.2） |
 | --- | --- |
 | `npm run typecheck` | 通过（`vue-tsc --noEmit` 无输出） |
 | `npm run test` | **7 个测试文件，123 个用例全部通过**（`wardrobe.spec.ts` 51 + `interfaceState.spec.ts` 20 + `itemVisuals.spec.ts` 11 + `lookStage.spec.ts` 6 + `wikiData.spec.ts` 6 + `suitFlow.spec.ts` 7 + `v17.spec.ts` 22） |
 | `npm run build` | 通过；VitePWA `generateSW` 生成 `sw.js` + `workbox-*.js`，预缓存 42 个独立文件（约 0.8 MB，含 730 条数据 JSON） |
 | 单元测试覆盖 | 类型与数据校验、Pinia 筛选 / 选择 / 存档 / 分享码编解码（XGYG2 + 旧 XGYG1）、套装拆件穿戴、图鉴查询、随机一套与自定义套装、`XGYSUIT1` 套装码导出 / 导入校验、图层顺序 |
-| 浏览器验收（`.research/`） | `v181-check.mjs` 56/56（手机尺寸 / 热区 / 行距 / 底部遮挡）；`share-check.mjs` 27/27（XGYG2 短码 / 文案 / 导出）；`suitcode-check.mjs` 14/14（套装码导出 / 导入 / 错误提示）；`pwa-check.mjs` 30/30（base 路径 / manifest / SW / 离线 / 安装）；`v17.mjs` 99/99 回归 |
+| 浏览器验收（`.research/`） | `display-check.mjs` 21/21（试衣间舞台：11 件整身搭配、角标无 blur、滚动 0 帧 >20ms、慢网线稿占位、桌面晨光 / 星夜）；`perf-check.mjs` 20/20（列表高度稳定、overscan、手机端合成开销）；`v181-check.mjs` 56/56（手机尺寸 / 热区 / 行距 / 底部遮挡）；`share-check.mjs` 27/27（XGYG2 短码 / 文案 / 导出）；`suitcode-check.mjs` 14/14（套装码导出 / 导入 / 错误提示）；`pwa-check.mjs` 30/30（base 路径 / manifest / SW / 离线 / 安装）；`v17.mjs` 99/99 回归 |
 | 线上验证 | <https://mcharliedev.github.io/XingGuYiChu/>：首页渲染、730 条数据加载、manifest 可访问、Service Worker 激活并接管、断网刷新首页与工作区均可打开、无页面报错 |
 
 > `.research/` 是本地验收与研究脚本目录（未纳入版本库，`.gitignore` 已忽略）；`.github/workflows/deploy-pages.yml` 在 CI 中执行 typecheck、单元测试与生产构建。历次版本（V1.5 → V1.8.2）的详细验收记录、旧版行为与历史脚本见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
@@ -501,6 +501,6 @@ XGYG2.<base64url(二进制载荷 + 4 字节 FNV-1a 校验，无填充)>
 
 ## 版本记录
 
-- 当前版本：**v1.0.1**（2026-12-20）—— 自定义套装导出 / 导入（`XGYSUIT1`）、试衣间衣橱虚拟滚动与图片加载缓存、相对 base 静态部署、MIT 许可与署名；承接 v1.0.0 的 PWA 离线、GitHub Pages 自动部署、README 与 9 张介绍截图。
-- 开发工具更新（main，未另发 Release）：`scripts/update-wiki.mjs`（`npm run data:update` / `data:check`）通过 bwiki MediaWiki API 快速更新数据；`.github/workflows/update-data.yml` 每周自动巡检并在数据变化时提交部署。
+- 当前版本：**v1.0.2**（2026-12-20）—— 数据更新走 bwiki MediaWiki API（`npm run data:update` / `data:check`，每周一自动巡检）、列表滚动性能优化（估算校准、overscan、手机端去掉毛玻璃 / 流光）、试衣间舞台性能优化（舞台角标去 `backdrop-filter`、加载中显示线稿占位）；承接 v1.0.1 的自定义套装导出 / 导入、虚拟滚动与相对 base 部署，以及 v1.0.0 的 PWA 离线与 GitHub Pages 自动部署。
+- 上一版：**v1.0.1**（2026-12-20）—— 自定义套装 `XGYSUIT1` 导出 / 导入、衣橱候选虚拟滚动与图片加载缓存、相对 base、MIT 许可与署名。v1.0.0 为首个正式版（PWA + GitHub Pages + README / 9 张截图 / 首个发布包）。
 - 逐版本说明与历史验收档案见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。

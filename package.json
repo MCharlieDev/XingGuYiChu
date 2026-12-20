@@ -1,6 +1,6 @@
 {
   "name": "xinggu-yichu",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "星谷衣橱 — 《星布谷地》玩家搭配手帐（数据来自星布谷地 bwiki）",
   "type": "module",

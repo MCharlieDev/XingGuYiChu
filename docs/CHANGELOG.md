@@ -1,21 +1,30 @@
 # 版本记录 · 星谷衣橱
 
-> 当前版本与使用说明见 [README](../README.md)。本文件收纳 V1.8.2 及更早的版本说明、历史验收档案，供追溯。
+> 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.0.2 及更早的版本说明与历史验收档案，供追溯。
 
-## 试衣间舞台性能优化（2026-12-20，main，未另发 Release）
+## V1.0.2 · 数据更新与流畅度提升（2026-12-20）
+
+v1.0.1 之后积累的三批改进，本版起随发布包一并提供（Release `v1.0.2`）。
+
+- **数据更新更快**：新增 `scripts/update-wiki.mjs`，`npm run data:update` / `data:check` 走 bwiki MediaWiki API（`action=parse` 取渲染后的 HTML）→ 校验 → 重建 → 对比；保留 `data:fetch` / `data:build` 为备用。新增 `.github/workflows/update-data.yml`，每周一 02:00 UTC 自动巡检，数据有变化才提交并触发 Pages 重新部署。
+- **列表更稳**：去掉全局 `scroll-behavior: smooth`（虚拟网格位置修正不再与惯性滚动拉扯）；散件 / 图鉴估算行高 225、套装 381（手机）/ 280（桌面）；`VirtualGrid` overscan 按列数 3~6；手机端顶栏 / 底栏 / 卡片角标去掉 `backdrop-filter`，加载流光不再播放；`ItemThumb` 已加载图片地址跨实例共享。
+- **试衣间舞台更快**：舞台卡片角标由「半透明 + `blur(4px)`」改为实色（11 件整身搭配滚动时每帧重算 11 个模糊层是主要掉帧源）；`ItemThumb` 在加载中显示对应部位的淡线稿占位（不再是一整块纯色），手机端图片加载完成直接显示不做淡入。实测滚过舞台平均 16.66ms / p95 17.2ms / 最慢 17.4ms，改前最慢 33.7ms、3 帧 >20ms。
+- **验证**：`npm run typecheck` 通过；Vitest 7 文件 **123 用例**通过；`npm run build` 通过（预缓存 42 个文件 / 817.84 KiB）；`.research/display-check.mjs` **21/21**、`.research/perf-check.mjs` **20/20**、`.research/v181-check.mjs` **56/56**、`.research/v17.mjs` **99/99**、`.research/suitcode-check.mjs` **14/14**、`.research/share-check.mjs` **27/27**、`.research/pwa-check.mjs` **30/30**。
+
+### 试衣间舞台性能优化（2026-12-20）
 
 - **舞台角标去掉 `backdrop-filter`**：`.look-piece__tag` 原先是 84% 半透明底 + `blur(4px)`，整身搭配在舞台上会同时出现十来张卡片、每张一个毛玻璃角标，手机滚动时每一帧都要重算模糊。改为实色 `var(--bg-elevated)`，视觉上几乎看不出差别。实测（390×844、DPR 2、11 件整身搭配、rAF 连续滚过舞台）：改前 **最慢帧 33.7ms、3 帧 >20ms**，改后 **平均 16.66ms、p95 17.2ms、最慢 17.4ms、0 帧 >20ms**。
 - **加载中也有线稿，不再是一整块纯色**：`ItemThumb` 在图片未到 / 加载失败时先渲染部位线稿（加载中为 `opacity: .42` 的淡线稿占位，加载完成后移除）；慢网 2.5s 延迟下 11 张舞台图全部能看到对应部位轮廓。手机端（≤859px）同时取消图片加载完成时的淡入过渡，加载完直接显示。
 - **验证**：`.research/display-check.mjs` **21/21**（手机正常加载 11 件、角标无 blur 且不透明、滚动无 >20ms 卡顿帧、慢网线稿占位、桌面 1440 晨光/星夜）；`.research/display-perf.mjs` 复测；回归 `perf-check` 20/20、`v181-check` 56/56、`v17` 99/99、`suitcode-check` 14/14、`share-check` 27/27（页脚包含 v1.0.1 署名，断言改为前缀匹配）、`pwa-check` 30/30；`npm run typecheck` 与 Vitest 7 文件 123 用例通过。
 
-## 列表滚动性能优化（2026-12-20，main，未另发 Release）
+### 列表滚动性能优化（2026-12-20）
 
 - **去掉全局平滑滚动**：移除 `html { scroll-behavior: smooth }`。虚拟网格在行高测量后修正滚动位置、切页签回顶时都要求「立即生效」，全局平滑会让补偿与手机惯性滚动互相拉扯；需要平滑效果的地方改为各自显式传 `behavior: 'smooth'`。
 - **行高估算校准 + 加大 overscan**：散件 / 图鉴的估算行高由 228 / 250 统一校准为 225（实测 224.5），套装游戏卡手机端估算 420 → 381（实测众数 380.9）、桌面端 230 → 280（实测加权均值 279.2）；`VirtualGrid` 的 overscan 按列数取 3~6（单列 4、双列 6、多列 3），滚出视口的行不会立刻被卸载又重挂。
 - **手机端减轻合成负担**：≤859px 时顶栏 `.site-header` 与底栏 `.dock` 取消 `backdrop-filter: blur(14px)`、改用实色背景；卡片角标（`item-card__cat` / `wiki-tile__badge` / `suit__badge` / `suit__art-count`）同样去掉毛玻璃；加载中的流光骨架在手机端不再播放动画（散件卡 / 图鉴卡 / 套装卡 / 衣橱缩略图），桌面端保留。
 - **缩略图缓存跨实例共享**：`ItemThumb` 把「已加载过的图片地址」记录移到模块作用域，虚拟列表回收后重新挂载不再重走一次占位与淡入。
 - **验证**：`npm run typecheck` 通过；Vitest 7 文件 123 用例通过；`npm run build` 通过（PWA 预缓存 42 个文件 / 817.71 KiB）；`.research/perf-check.mjs` 20/20（手机 390×844 与桌面 1440：滚动前后文档高度稳定、overscan 首屏 8 行、手机端无 blur / 无残留动画、切页回顶）；`.research/v181-check.mjs` 56/56、`.research/v17.mjs` 99/99、`.research/pwa-check.mjs` 30/30 通过。
-## 开发工具更新 · bwiki API 快速更新（2026-12-20，main，未另发 Release）
+### bwiki API 快速更新与自动巡检（2026-12-20）
 
 - **新增 `scripts/update-wiki.mjs`**：`npm run data:update` 通过星布谷地 bwiki 的 MediaWiki API（`api.php?action=parse&page=服饰筛选|服饰套装&prop=text&format=json&formatversion=2&disablelimitreport=1`）取回两页渲染后的 HTML，校验 `xbgd-ftable` 标记与 `divsort` 行数（服饰筛选 ≥600，实测 708 行；服饰套装 ≥30，实测 37 行）后写入 `.cache/wiki/`，再调用 `scripts/build-data.mjs` 生成 `src/data/wardrobe.json`。请求带限流间隔（`BWIKI_DELAY_MS` 默认 2000ms）与 2 倍退避重试（`BWIKI_MAX_ATTEMPTS` 默认 4）；失败不会覆盖旧缓存；数据与旧版一致时保留旧 `generatedAt`，不产生 diff；有变化时打印增删改清单。
 - **`npm run data:check`**：只调 API 并校验两页数据是否完整、可解析，不写缓存、不重建。`data:fetch`（抓 HTML 列表页）+ `data:build` 保留为备用路径。
