@@ -36,6 +36,102 @@
         }
       })();
     </script>
+
+    <!-- ===== 调试版（仅 debug/vconsole 分支，不并入主链）=====
+         把 vConsole 作为独立的旧式 <script> 加载：即使应用自己的模块脚本在 Chrome 89 里解析失败，
+         悬浮按钮和日志面板仍然能打开，方便看到真正的报错。
+         默认的 vConsole 开关在右下角，这里把它上移一点，避免盖住底栏箭头；它本身可拖动。 -->
+    <style>
+      .vc-switch {
+        bottom: calc(120px + env(safe-area-inset-bottom)) !important;
+        right: 8px !important;
+        opacity: 0.92;
+      }
+    </style>
+    <script src="%BASE_URL%debug/vconsole.min.js"></script>
+    <script>
+      (function () {
+        // 初始化悬浮的 vConsole（深色主题，日志上限 2000 条）
+        try {
+          window.__vconsole = new VConsole({ theme: 'dark', log: { maxLogNumber: 2000 } });
+          console.log('[debug] vConsole 已启动，UA：' + navigator.userAgent);
+        } catch (error) {
+          document.documentElement.setAttribute('data-vc-failed', String(error));
+        }
+
+        // 收集启动阶段的报错：window error（含资源加载失败）与未处理的 Promise 拒绝
+        var bootErrors = [];
+        function recordError(text) {
+          if (bootErrors.length >= 15) return;
+          bootErrors.push(text);
+          try {
+            console.error('[启动报错] ' + text);
+          } catch (ignored) {}
+        }
+        function describeErrorEvent(ev) {
+          var target = ev && ev.target;
+          if (
+            target &&
+            target !== window &&
+            (target.tagName === 'SCRIPT' || target.tagName === 'LINK' || target.tagName === 'IMG')
+          ) {
+            return '资源加载失败：' + (target.src || target.href || target.tagName);
+          }
+          return (
+            (ev && ev.message ? ev.message : '未知错误') +
+            (ev && ev.filename ? ' @ ' + ev.filename + ':' + ev.lineno + ':' + ev.colno : '')
+          );
+        }
+        window.addEventListener('error', function (ev) { recordError(describeErrorEvent(ev)); }, true);
+        window.addEventListener('unhandledrejection', function (ev) {
+          var reason = ev && ev.reason;
+          var text = reason && (reason.stack || reason.message) ? reason.stack || reason.message : String(reason);
+          recordError('未处理的 Promise 拒绝：' + text);
+        });
+
+        // 兜底：如果 4 秒后 #app 还是空的（模块脚本根本没跑起来），在屏幕底部显示一块可关闭的说明，
+        // 列出 UA、Chrome 版本与已捕获的报错；若应用正常启动则永远不会出现，不影响任何按钮。
+        function showBootFailure() {
+          var app = document.getElementById('app');
+          if (app && app.children.length > 0) return;
+          if (document.getElementById('debug-boot-fail')) return;
+          if (!document.body) return;
+          var box = document.createElement('div');
+          box.id = 'debug-boot-fail';
+          box.setAttribute('role', 'alert');
+          box.style.cssText =
+            'position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;padding:12px 14px;' +
+            'border-radius:14px;background:#1e1b2e;color:#f4f1ea;text-align:left;' +
+            'font:12px/1.6 system-ui,-apple-system,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.45);' +
+            'word-break:break-word;white-space:pre-wrap;';
+          var ua = navigator.userAgent || '（拿不到 UA）';
+          var chrome = ua.match(/Chrome\/(\d+)/);
+          var title = document.createElement('strong');
+          title.textContent = '调试版：页面没有启动起来';
+          title.style.cssText = 'display:block;padding-right:48px;font-size:13px;color:#f5d77c;';
+          var hide = document.createElement('button');
+          hide.type = 'button';
+          hide.textContent = '隐藏';
+          hide.style.cssText =
+            'position:absolute;top:8px;right:8px;padding:3px 10px;border-radius:8px;' +
+            'border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;font-size:12px;';
+          hide.addEventListener('click', function () { box.remove(); });
+          var pre = document.createElement('div');
+          pre.style.cssText = 'margin-top:6px;font:11px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;';
+          pre.textContent =
+            'Chrome 主版本：' + (chrome ? chrome[1] : '未识别') + '\n' +
+            'UA：' + ua + '\n\n' +
+            '请点右侧悬浮的 vConsole 按钮 → Console 看红色报错；已捕获：\n' +
+            (bootErrors.length ? bootErrors.join('\n') : '（暂无 window error 事件，可能是模块脚本解析失败或文件没加载到）');
+          box.appendChild(title);
+          box.appendChild(hide);
+          box.appendChild(pre);
+          document.body.appendChild(box);
+        }
+        window.addEventListener('load', function () { setTimeout(showBootFailure, 1800); });
+        setTimeout(showBootFailure, 5000);
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>
