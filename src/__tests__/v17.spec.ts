@@ -13,13 +13,13 @@ import { SUIT_GROUP_LABEL } from '../types';
 const richData = parseWardrobeData({
   ...wardrobeMock,
   clothing: [
-    ...wardrobeMock.clothing,
+    ...wardrobeMock.clothing.map((item) => (item.id === 'accessory-001' ? { ...item, id: 'acc-head-001' } : item)),
     { id: 'bottom-001', name: '测试下装', category: 'bottom', colors: ['blue'], materials: ['denim'], styles: ['fun', 'handsome'], availableSizes: ['M', 'L'], source: 'gelianShop' },
     { id: 'onepiece-001', name: '测试连体衣', category: 'onepiece', colors: ['green'], materials: ['fabric'], styles: ['romantic'], availableSizes: ['S', 'M'], source: 'quest' },
     { id: 'socks-001', name: '测试袜子', category: 'socks', colors: ['white'], materials: ['fabric'], styles: ['fun'], availableSizes: ['S', 'M', 'L'], source: 'quest' },
     { id: 'shoes-001', name: '测试鞋子', category: 'shoes', colors: ['brown'], materials: ['leather'], styles: ['artistic'], availableSizes: ['M', 'L'], source: 'event' },
-    { id: 'accessory-hand-001', name: '测试手饰', category: 'accessory', accessorySlot: 'hand', colors: ['pink'], materials: ['silk'], styles: ['romantic'], availableSizes: ['S'], source: 'event' },
-    { id: 'accessory-held-001', name: '测试手持物', category: 'accessory', accessorySlot: 'held', colors: ['yellow'], materials: ['plastic'], styles: ['sporty'], availableSizes: ['S', 'M'], source: 'other' },
+    { id: 'acc-hand-001', name: '测试手饰', category: 'accessory', accessorySlot: 'hand', colors: ['pink'], materials: ['silk'], styles: ['romantic'], availableSizes: ['S'], source: 'event' },
+    { id: 'acc-held-001', name: '测试手持物', category: 'accessory', accessorySlot: 'held', colors: ['yellow'], materials: ['plastic'], styles: ['sporty'], availableSizes: ['S', 'M'], source: 'other' },
     { id: 'suit-001', name: '测试套装', category: 'suit', components: ['测试下装', '测试袜子'], colors: ['cyan'], materials: ['plush'], styles: ['classic', 'professional'], availableSizes: [], source: 'gacha' },
   ],
   makeup: {
@@ -92,7 +92,7 @@ describe('randomizeOutfit：随机一套', () => {
     expect(snapshot.clothing).not.toContain('top-001');
     expect(snapshot.clothing).not.toContain('bottom-001');
     expect(snapshot.clothing).toEqual(
-      expect.arrayContaining(['socks-001', 'shoes-001', 'accessory-001', 'accessory-hand-001', 'accessory-held-001']),
+      expect.arrayContaining(['socks-001', 'shoes-001', 'acc-head-001', 'acc-hand-001', 'acc-held-001']),
     );
     expect(snapshot.hair).toBeNull();
     expect(snapshot.brow).toBeNull();
@@ -115,7 +115,7 @@ describe('randomizeOutfit：随机一套', () => {
   it('整体替换旧搭配，而不是在原有选择上追加', async () => {
     const store = await freshStore();
     store.selectClothing('top-001');
-    store.selectClothing('accessory-001');
+    store.selectClothing('acc-head-001');
     store.selectMakeup('hair', 'hair-001');
     store.setMakeupColor('hair', 'hair-pink');
 
@@ -136,6 +136,7 @@ describe('randomizeOutfit：随机一套', () => {
     const snapshot = store.randomizeOutfit(() => 0);
 
     // Mock 里没有连体衣 / 下装 / 袜鞋，只应选出上装与头饰（随机数为 0，妆发不中）
+    // 这里加载的是原始 Mock（分享码 v2 有更严格的标准编号，这里不经过编码）
     expect(snapshot.clothing).toEqual(['top-001', 'accessory-001']);
     expect(snapshot.hair).toBeNull();
     expect(store.outfitSnapshot).toEqual(snapshot);
@@ -170,7 +171,7 @@ describe('自定义套装：saveCustomSuit / applyCustomSuit / renameCustomSuit 
     vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
     const store = await freshStore();
     store.selectClothing('top-001');
-    store.selectClothing('accessory-001');
+    store.selectClothing('acc-head-001');
     store.selectMakeup('hair', 'hair-001');
     store.setMakeupColor('hair', 'hair-pink');
 

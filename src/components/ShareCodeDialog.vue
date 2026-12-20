@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * 分享码对话框：展示当前搭配生成的搭配码，一键复制（copyText：Clipboard API + execCommand 兜底），
+ * 分享码对话框：展示当前搭配生成的正式分享码（XGYG2），一键复制（copyText：Clipboard API + execCommand 兜底），
  * 以及直达「搭配展示卡」的入口。
- * 文案明确说明这是 V1 演示占位码（XGYG1），不是游戏内官方星空码。
+ * 文案说明这是「星谷衣橱」自己的分享码，不是游戏内官方星空码。
  */
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { RouterLink } from 'vue-router';
@@ -51,7 +51,7 @@ async function copyCode(): Promise<void> {
   <ModalDialog title="搭配码" wide @close="emit('close')">
     <div class="share">
       <p class="share__lead">
-        把这段搭配码发给朋友，或贴回首页的输入框，就能还原这套搭配。
+        把分享码发给朋友，或贴回首页，就能还原这套搭配。
         <span class="share__summary">（{{ clothingCount }} 件服饰 · {{ makeupCount }} 项妆发）</span>
       </p>
 
@@ -81,7 +81,7 @@ async function copyCode(): Promise<void> {
           <circle cx="12" cy="12" r="9" />
           <path d="M12 11v5.5M12 7.5v.2" />
         </svg>
-        <span>当前为 V1 演示占位码（XGYG1 协议），并非游戏内官方星空码，只用于在本工具里导入还原。</span>
+        <span>星谷衣橱专用分享码，仅在本工具内导入还原，并非游戏内星空码。</span>
       </p>
     </div>
   </ModalDialog>

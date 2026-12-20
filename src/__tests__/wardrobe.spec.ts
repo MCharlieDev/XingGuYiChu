@@ -6,6 +6,7 @@ import {
   decodeShareCode,
   encodeShareCode,
   fnv1a32,
+  fnv1a32Bytes,
   SHARE_CODE_PREFIX,
   SHARE_CODE_VERSION,
   ShareCodeError,
@@ -77,17 +78,23 @@ function looseMock(): LooseData {
   return structuredClone(wardrobeMock) as unknown as LooseData;
 }
 
-/** 用任意 JSON 文本手工拼一个校验值正确的分享码 */
-function signBody(body: string): string {
-  return `XGYG${SHARE_CODE_VERSION}.${body}.${fnv1a32(body)}`;
+/** 给任意 v2 二进制载荷（不含校验）追加 4 字节校验并拼成 XGYG2 分享码（负向测试用） */
+function signV2Bytes(data: number[]): string {
+  const payload = new Uint8Array(data);
+  const checksum = fnv1a32Bytes(payload);
+  const bytes = new Uint8Array(payload.length + 4);
+  bytes.set(payload);
+  bytes[payload.length] = (checksum >>> 24) & 0xff;
+  bytes[payload.length + 1] = (checksum >>> 16) & 0xff;
+  bytes[payload.length + 2] = (checksum >>> 8) & 0xff;
+  bytes[payload.length + 3] = checksum & 0xff;
+  return `XGYG${SHARE_CODE_VERSION}.${Buffer.from(bytes).toString('base64url')}`;
 }
 
-function signText(text: string): string {
-  return signBody(Buffer.from(text, 'utf8').toString('base64url'));
-}
-
-function signPayload(payload: unknown): string {
-  return signText(JSON.stringify(payload));
+/** 手工拼一个旧版 XGYG1 分享码（对 JSON 的 base64url 文本求校验值） */
+function legacyCode(payload: unknown): string {
+  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  return `XGYG1.${body}.${fnv1a32(body)}`;
 }
 
 /** 断言 decodeShareCode 抛出的 ShareCodeError 的 code */
@@ -954,14 +961,34 @@ describe('妆发与换色：selectMakeup / toggleMakeup / setMakeupColor', () =>
 describe('搭配方案与分享码：generateShareCode / encodeShareCode / decodeShareCode', () => {
   const emptySnapshot: OutfitSnapshot = { clothing: [], hair: null, brow: null, eye: null };
 
-  /** 在 richData 下搭出一套完整搭配，并返回 store 与其快照 */
-  async function dressedStore() {
-    const store = await loadedStore(richData);
+  /**
+   * 分享码 v2 只接受标准三位编号；测试夹具里的 accessory-001..004 在这里统一换成 acc-… 形态
+   * （其他测试仍用原 ID 做数据校验 / 选择逻辑）。
+   */
+  const shareData = (() => {
+    const rename: Record<string, string> = {
+      'accessory-001': 'acc-head-001',
+      'accessory-002': 'acc-face-001',
+      'accessory-003': 'acc-head-002',
+      'accessory-004': 'acc-held-001',
+    };
+    return parseWardrobeData({
+      ...richData,
+      clothing: richData.clothing.map((item) => {
+        const next = rename[item.id];
+        return next === undefined ? item : { ...item, id: next };
+      }),
+    });
+  })();
+
+  /** 在 shareData 下搭出一套完整搭配，并返回 store 与其快照 */
+  async function dressedShareStore() {
+    const store = await loadedStore(shareData);
     store.selectClothing('top-001');
     store.selectClothing('bottom-001');
     store.selectClothing('shoes-001');
-    store.selectClothing('accessory-001');
-    store.selectClothing('accessory-002');
+    store.selectClothing('acc-head-001');
+    store.selectClothing('acc-face-001');
     store.selectMakeup('hair', 'hair-001');
     store.setMakeupColor('hair', 'hair-pink');
     store.selectMakeup('brow', 'brow-001');
@@ -971,195 +998,201 @@ describe('搭配方案与分享码：generateShareCode / encodeShareCode / decod
     return store;
   }
 
-  it('空搭配也能生成分享码并原样解码', () => {
+  it('空搭配：生成 XGYG2 两段短码并原样解码', () => {
     const code = encodeShareCode(emptySnapshot);
     expect(code.startsWith(`${SHARE_CODE_PREFIX}${SHARE_CODE_VERSION}.`)).toBe(true);
-    expect(code.split('.')).toHaveLength(3);
+    expect(code.split('.')).toHaveLength(2);
+    // 空搭配 11 字节 → 15 个 base64url 字符 + "XGYG2." 前缀 = 21 字符
+    expect(code.length).toBe(21);
     expect(decodeShareCode(code)).toEqual(emptySnapshot);
   });
 
-  it('generateShareCode：完整搭配编码后可无损还原', async () => {
-    const store = await dressedStore();
+  it('generateShareCode：完整搭配编码后可无损还原，且比旧版 JSON 码短很多', async () => {
+    const store = await dressedShareStore();
     const snapshot = store.outfitSnapshot;
 
     expect(snapshot).toEqual({
-      clothing: ['top-001', 'bottom-001', 'shoes-001', 'accessory-001', 'accessory-002'],
+      clothing: ['top-001', 'bottom-001', 'shoes-001', 'acc-head-001', 'acc-face-001'],
       hair: { itemId: 'hair-001', colorId: 'hair-pink' },
       brow: { itemId: 'brow-001', colorId: 'brow-grey' },
       eye: { itemId: 'eye-001', colorId: 'eye-violet' },
     });
 
     const code = store.generateShareCode();
-    expect(code).toBe(encodeShareCode(snapshot));
+    expect(code.startsWith('XGYG2.')).toBe(true);
+    expect(code.split('.')).toHaveLength(2);
+    // 5 件服饰 + 3 项妆发 = 21 字节 → 28 个 base64url 字符；整码 34 字符
+    expect(code.length).toBe(34);
+    expect(decodeShareCode(code)).toEqual(snapshot);
 
-    // 结构：XGYG1.<base64url 载荷>.<8 位小写十六进制校验值>
-    const [tag, body, checksum] = code.split('.');
-    expect(tag).toBe('XGYG1');
-    expect(body).toMatch(/^[A-Za-z0-9_-]+$/);
-    expect(checksum).toMatch(/^[0-9a-f]{8}$/);
-    expect(checksum).toBe(fnv1a32(body!));
+    // 旧协议用 JSON + base64url，同样的搭配要 300 多字符
+    const legacy = legacyCode({ v: 1, c: snapshot.clothing, h: ['hair-001', 'hair-pink'], b: ['brow-001', 'brow-grey'], e: ['eye-001', 'eye-violet'] });
+    expect(legacy.length).toBeGreaterThan(code.length * 5);
+  });
 
-    // 载荷内容与快照一致
-    const payload = JSON.parse(Buffer.from(body!, 'base64url').toString('utf8'));
-    expect(payload).toEqual({
-      v: 1,
-      c: ['top-001', 'bottom-001', 'shoes-001', 'accessory-001', 'accessory-002'],
-      h: ['hair-001', 'hair-pink'],
-      b: ['brow-001', 'brow-grey'],
-      e: ['eye-001', 'eye-violet'],
-    });
+  it('编码结果确定：同一份快照每次生成的分享码相同', async () => {
+    const store = await dressedShareStore();
+    const snapshot = store.outfitSnapshot;
+    expect(encodeShareCode(snapshot)).toBe(encodeShareCode(snapshot));
+    expect(store.generateShareCode()).toBe(encodeShareCode(snapshot));
+  });
 
-    // 解码结果与 store 当前快照完全一致
+  it('只选了一部分时，未选中的妆发编码为 null 并可还原', () => {
+    const partial: OutfitSnapshot = {
+      clothing: ['socks-001', 'acc-ear-001'],
+      hair: { itemId: 'hair-001', colorId: 'hair-pink' },
+      brow: null,
+      eye: null,
+    };
+    expect(decodeShareCode(encodeShareCode(partial))).toEqual(partial);
+  });
+
+  it('二进制布局冻结：1 件上装 + 樱粉头发的最小样例', () => {
+    const snapshot: OutfitSnapshot = {
+      clothing: ['top-001'],
+      hair: { itemId: 'hair-001', colorId: 'hair-pink' },
+      brow: null,
+      eye: null,
+    };
+    const code = encodeShareCode(snapshot);
+    const body = code.split('.')[1] as string;
+    const raw = Buffer.from(body, 'base64url');
+    // [服饰件数=1][上装(序号1) 序号1][发色樱粉(序号5) 头发序号1][眉 0,0][眼 0,0] + 4 字节校验
+    expect(raw.length).toBe(13);
+    expect([...raw.subarray(0, 9)]).toEqual([1, 1, 1, 5, 1, 0, 0, 0, 0]);
     expect(decodeShareCode(code)).toEqual(snapshot);
   });
 
-  it('编码结果是确定的：同一搭配按不同顺序选择，得到同一个分享码', async () => {
-    const storeA = await dressedStore();
-    const codeA = storeA.generateShareCode();
+  it('篡改内容会被 CHECKSUM_MISMATCH 拒绝', async () => {
+    const store = await dressedShareStore();
+    const code = store.generateShareCode();
+    const [tag, body] = code.split('.') as [string, string];
 
-    // 换一个全新的 Pinia，换一种点击顺序搭出同一套搭配
-    setActivePinia(createPinia());
-    const storeB = await loadedStore(richData);
-    storeB.selectClothing('accessory-002');
-    storeB.selectClothing('shoes-001');
-    storeB.selectClothing('bottom-001');
-    storeB.selectClothing('accessory-001');
-    storeB.selectClothing('top-001');
-    storeB.selectMakeup('eye', 'eye-001');
-    storeB.setMakeupColor('eye', 'eye-violet');
-    storeB.selectMakeup('hair', 'hair-001');
-    storeB.setMakeupColor('hair', 'hair-pink');
-    storeB.selectMakeup('brow', 'brow-001');
-    storeB.setMakeupColor('brow', 'brow-grey');
+    // 翻转正文里的一个字符：校验值仍能取到，但内容已对不上
+    const flipAt = Math.floor(body.length / 2);
+    const flipped = `${body.slice(0, flipAt)}${body[flipAt] === 'A' ? 'B' : 'A'}${body.slice(flipAt + 1)}`;
+    expect(expectShareCodeError(`${tag}.${flipped}`, 'CHECKSUM_MISMATCH').message).toContain('校验失败');
 
-    expect(storeB.outfitSnapshot).toEqual(storeA.outfitSnapshot);
-    expect(storeB.generateShareCode()).toBe(codeA);
-    expect(decodeShareCode(codeA)).toEqual(storeB.outfitSnapshot);
+    // 删掉末尾 4 个字符（3 字节）：长度仍合法，但校验值一定不匹配
+    expect(expectShareCodeError(`${tag}.${body.slice(0, -4)}`, 'CHECKSUM_MISMATCH').message).toContain('校验失败');
   });
 
-  it('只选了一部分时，未选中的妆发编码为 null 并可还原', async () => {
-    const store = await loadedStore(richData);
-    store.selectClothing('top-002');
-    store.selectMakeup('hair', 'hair-001');
+  it('整体格式错误会被 INVALID_FORMAT 拒绝', async () => {
+    const store = await dressedShareStore();
+    const [tag, body] = store.generateShareCode().split('.') as [string, string];
 
-    const snapshot: OutfitSnapshot = {
-      clothing: ['top-002'],
-      hair: { itemId: 'hair-001', colorId: 'hair-brown' },
-      brow: null,
-      eye: null,
-    };
-    expect(store.outfitSnapshot).toEqual(snapshot);
-    expect(decodeShareCode(store.generateShareCode())).toEqual(snapshot);
+    expectShareCodeError('', 'INVALID_FORMAT');
+    expectShareCodeError('   ', 'INVALID_FORMAT');
+    expectShareCodeError('不是分享码', 'INVALID_FORMAT');
+    expectShareCodeError('XGYG2', 'INVALID_FORMAT');
+    expectShareCodeError(`${tag}.`, 'INVALID_FORMAT');
+    expectShareCodeError(`${tag}.${body}.extra`, 'INVALID_FORMAT');
+    expectShareCodeError(`ABCD2.${body}`, 'INVALID_FORMAT');
+    expectShareCodeError(`XGYG.${body}`, 'INVALID_FORMAT');
+    expectShareCodeError(`${tag}.${body}!`, 'INVALID_FORMAT');
+    expectShareCodeError(`${tag}.${body}=`, 'INVALID_FORMAT');
+    expectShareCodeError('XGYG2.A', 'INVALID_FORMAT');
+    // 4 个 base64 字符解出 3 字节，加上 4 字节校验仍不足最小载荷
+    expectShareCodeError('XGYG2.AAAA', 'INVALID_FORMAT');
+    expectShareCodeError(null as unknown as string, 'INVALID_FORMAT');
   });
 
-  it('篡改校验值或内容会被 CHECKSUM_MISMATCH 拒绝', () => {
-    const code = encodeShareCode(emptySnapshot);
-    const [tag, body, checksum] = code.split('.') as [string, string, string];
-
-    const flippedChecksum = (checksum[0] === 'a' ? 'b' : 'a') + checksum.slice(1);
-    const badChecksumCode = `${tag}.${body}.${flippedChecksum}`;
-    expect(expectShareCodeError(badChecksumCode, 'CHECKSUM_MISMATCH').message).toContain('校验失败');
-
-    const flippedBodyFirst = (body[0] === 'A' ? 'B' : 'A') + body.slice(1);
-    expectShareCodeError(`${tag}.${flippedBodyFirst}.${checksum}`, 'CHECKSUM_MISMATCH');
-
-    // 去掉末位（截断）：校验值对不上
-    const truncatedBody = body.slice(0, -1);
-    expectShareCodeError(`${tag}.${truncatedBody}.${checksum}`, 'CHECKSUM_MISMATCH');
+  it('不支持的版本号会得到 UNSUPPORTED_VERSION', async () => {
+    const store = await dressedShareStore();
+    const body = store.generateShareCode().split('.')[1] as string;
+    for (const version of [0, 3, 10]) {
+      expectShareCodeError(`XGYG${version}.${body}`, 'UNSUPPORTED_VERSION');
+    }
   });
 
-  it('整体格式错误会被 INVALID_FORMAT 拒绝', () => {
-    expect(() => decodeShareCode('')).toThrow(ShareCodeError);
-    expect(expectShareCodeError('', 'INVALID_FORMAT').message).toContain('格式');
+  it('校验值正确但二进制载荷结构 / 取值不合法会被 INVALID_PAYLOAD 拒绝', () => {
+    // 空搭配的合法载荷：件数 0，三组妆发都为 0,0
+    expect(decodeShareCode(signV2Bytes([0, 0, 0, 0, 0, 0, 0]))).toEqual(emptySnapshot);
 
-    const code = encodeShareCode(emptySnapshot);
-    const [tag, body, checksum] = code.split('.') as [string, string, string];
-
-    expectShareCodeError(`${tag}.${body}`, 'INVALID_FORMAT'); // 缺少校验值
-    expectShareCodeError(`${tag}.${body}.${checksum}.extra`, 'INVALID_FORMAT'); // 多出一段
-    expectShareCodeError(`ABCD1.${body}.${checksum}`, 'INVALID_FORMAT'); // 前缀不对
-    expectShareCodeError(`XGYG.${body}.${checksum}`, 'INVALID_FORMAT'); // 缺少版本号
-    expectShareCodeError(`${tag}.${body}.${checksum.toUpperCase()}`, 'INVALID_FORMAT'); // 校验值不是小写
-    expectShareCodeError(`${tag}.${body}.1234`, 'INVALID_FORMAT'); // 校验值长度不对
-    expectShareCodeError(`${tag}.${body}.${'g'.repeat(8)}`, 'INVALID_FORMAT'); // 校验值含非法字符
-    expectShareCodeError(`${tag}.${body}!.${checksum}`, 'INVALID_FORMAT'); // 载荷段含非法字符
-    expectShareCodeError(`${tag}.${body}.not-a-checksum`, 'INVALID_FORMAT');
-  });
-
-  it('前缀版本号不是 1 会得到 UNSUPPORTED_VERSION', () => {
-    const code = encodeShareCode(emptySnapshot);
-    const [, body, checksum] = code.split('.') as [string, string, string];
-    expectShareCodeError(`XGYG2.${body}.${checksum}`, 'UNSUPPORTED_VERSION');
-    expectShareCodeError(`XGYG0.${body}.${checksum}`, 'UNSUPPORTED_VERSION');
-    expectShareCodeError(`XGYG10.${body}.${checksum}`, 'UNSUPPORTED_VERSION');
-  });
-
-  it('校验值正确但 Base64URL / UTF-8 / JSON 损坏的载荷会被拒绝', () => {
-    // 带填充的 Base64URL 不是规范写法
-    expectShareCodeError(signBody('eyJ2IjoxfQ=='), 'INVALID_FORMAT');
-    // 长度模 4 余 1 不是合法 Base64URL
-    expectShareCodeError(signBody('A'), 'INVALID_FORMAT');
-    // 非 UTF-8 字节序列
-    expectShareCodeError(signBody(Buffer.from([0xff, 0xfe, 0xfd]).toString('base64url')), 'INVALID_FORMAT');
-    // 合法 UTF-8 但不是 JSON
-    expect(expectShareCodeError(signText('{not json'), 'INVALID_PAYLOAD').message).toContain('JSON');
-    // 合法 JSON 但不是对象
-    expectShareCodeError(signText('[]'), 'INVALID_PAYLOAD');
-    expectShareCodeError(signText('null'), 'INVALID_PAYLOAD');
-    expectShareCodeError(signText('"XGYG1"'), 'INVALID_PAYLOAD');
-  });
-
-  it('校验值正确但载荷结构 / 取值不合法的分享码会被拒绝', () => {
-    const valid = { v: 1, c: [], h: null, b: null, e: null };
-
-    // 载荷内版本字段
-    expectShareCodeError(signPayload({ ...valid, v: 2 }), 'UNSUPPORTED_VERSION');
-    expectShareCodeError(signPayload({ ...valid, v: '1' }), 'INVALID_PAYLOAD');
-
-    // 缺字段 / 多字段
-    expectShareCodeError(signPayload({ v: 1, c: [], h: null, b: null }), 'INVALID_PAYLOAD');
-    expectShareCodeError(signPayload({ ...valid, extra: true }), 'INVALID_PAYLOAD');
-
-    // c 字段
-    expectShareCodeError(signPayload({ ...valid, c: 'top-001' }), 'INVALID_PAYLOAD');
-    expectShareCodeError(signPayload({ ...valid, c: ['top-001', 2] }), 'INVALID_PAYLOAD');
-    expectShareCodeError(signPayload({ ...valid, c: [''] }), 'INVALID_PAYLOAD');
-    expectShareCodeError(signPayload({ ...valid, c: ['top-001', 'top-001'] }), 'INVALID_PAYLOAD');
-
-    // h / b / e 字段
-    expectShareCodeError(signPayload({ ...valid, h: 'hair-001' }), 'INVALID_PAYLOAD');
-    expectShareCodeError(signPayload({ ...valid, h: ['hair-001'] }), 'INVALID_PAYLOAD');
-    expectShareCodeError(signPayload({ ...valid, h: ['hair-001', 'hair-pink', 'extra'] }), 'INVALID_PAYLOAD');
-    expectShareCodeError(signPayload({ ...valid, h: ['hair-001', 3] }), 'INVALID_PAYLOAD');
-    expectShareCodeError(signPayload({ ...valid, b: [null, null] }), 'INVALID_PAYLOAD');
-    expectShareCodeError(signPayload({ ...valid, e: { itemId: 'eye-001', colorId: 'eye-blue' } }), 'INVALID_PAYLOAD');
-
-    // 对照：同一套手工签名逻辑构造的合法载荷可以正常解码
-    const snapshot: OutfitSnapshot = {
-      clothing: ['top-001'],
-      hair: { itemId: 'hair-001', colorId: 'hair-blue' },
-      brow: null,
-      eye: null,
-    };
-    expect(decodeShareCode(signPayload({ v: 1, c: ['top-001'], h: ['hair-001', 'hair-blue'], b: null, e: null }))).toEqual(
-      snapshot,
-    );
+    // 载荷多出 1 个字节，长度对不上
+    expectShareCodeError(signV2Bytes([0, 0, 0, 0, 0, 0, 0, 0]), 'INVALID_PAYLOAD');
+    // 声称有 1 件服饰，却没跟数据
+    expectShareCodeError(signV2Bytes([1, 0, 0, 0, 0, 0, 0]), 'INVALID_PAYLOAD');
+    // 类别序号 11 不存在
+    expectShareCodeError(signV2Bytes([1, 11, 1, 0, 0, 0, 0, 0, 0]), 'INVALID_PAYLOAD');
+    // 物品序号不能为 000
+    expectShareCodeError(signV2Bytes([1, 1, 0, 0, 0, 0, 0, 0, 0]), 'INVALID_PAYLOAD');
+    // 同一件服饰出现两次
+    expectShareCodeError(signV2Bytes([2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0]), 'INVALID_PAYLOAD');
+    // 妆发只填了颜色没填款式
+    expectShareCodeError(signV2Bytes([0, 0, 1, 0, 0, 0, 0]), 'INVALID_PAYLOAD');
+    // 发色只有 7 种，第 8 种越界
+    expectShareCodeError(signV2Bytes([0, 8, 1, 0, 0, 0, 0]), 'INVALID_PAYLOAD');
+    // 瞳色只有 5 种，第 6 种越界
+    expectShareCodeError(signV2Bytes([0, 0, 0, 0, 0, 6, 1]), 'INVALID_PAYLOAD');
   });
 
   it('解码只做协议层校验，不校验物品是否存在；两端空白会被忽略', async () => {
-    const store = await loadedStore(richData);
-    store.selectClothing('top-001');
+    const store = await dressedShareStore();
     const code = store.generateShareCode();
+    expect(decodeShareCode(` \n ${code}\t `)).toEqual(store.outfitSnapshot);
 
-    expect(decodeShareCode(`  ${code}\n`)).toEqual(store.outfitSnapshot);
+    // top-255 不在数据里，但仍是合法的 v2 编号 → 协议层放行
+    const madeUp: OutfitSnapshot = { clothing: ['top-255', 'acc-held-255'], hair: null, brow: null, eye: null };
+    expect(decodeShareCode(encodeShareCode(madeUp))).toEqual(madeUp);
+  });
 
-    // 合法协议但不存在的物品 ID 仍可解码——由界面 / 业务层决定如何提示
-    const unknownSnapshot: OutfitSnapshot = {
-      clothing: ['ghost-item'],
-      hair: { itemId: 'ghost-hair', colorId: 'ghost-color' },
+  it('编码会拒绝非标准编号 / 重复项 / 未知颜色', async () => {
+    const store = await loadedStore(richData);
+    expect(store.isReady).toBe(true);
+
+    const badIds: OutfitSnapshot[] = [
+      { ...emptySnapshot, clothing: ['accessory-001'] },
+      { ...emptySnapshot, clothing: ['top-1'] },
+      { ...emptySnapshot, clothing: ['shirt-001'] },
+      { ...emptySnapshot, clothing: ['topp-001'] },
+      { ...emptySnapshot, clothing: ['acc-hand-000'] },
+      { ...emptySnapshot, clothing: ['top-001', 'top-001'] },
+      { ...emptySnapshot, hair: { itemId: 'hair-001', colorId: 'hair-violet' } },
+      { ...emptySnapshot, hair: { itemId: 'brow-001', colorId: 'brow-grey' } },
+      { ...emptySnapshot, brow: { itemId: 'brow-001', colorId: 'hair-pink' } },
+      { ...emptySnapshot, eye: { itemId: 'eye-001', colorId: 'eye-pink' } },
+    ];
+    for (const snapshot of badIds) {
+      let error: unknown = null;
+      try {
+        encodeShareCode(snapshot);
+      } catch (caught) {
+        error = caught;
+      }
+      expect(error, JSON.stringify(snapshot)).toBeInstanceOf(ShareCodeError);
+      expect((error as ShareCodeError).code).toBe('INVALID_PAYLOAD');
+    }
+
+    // 正常的标准编号（含 000 以外的三位补零）可以编码
+    expect(decodeShareCode(encodeShareCode({ ...emptySnapshot, clothing: ['acc-head-012', 'onepiece-053'] }))).toEqual({
+      ...emptySnapshot,
+      clothing: ['acc-head-012', 'onepiece-053'],
+    });
+  });
+
+  it('仍能读取旧版 XGYG1 分享码（只读兼容）', () => {
+    const legacy = legacyCode({
+      v: 1,
+      c: ['top-001', 'accessory-001'],
+      h: ['hair-001', 'hair-blue'],
+      b: null,
+      e: null,
+    });
+    expect(legacy.startsWith('XGYG1.')).toBe(true);
+    expect(decodeShareCode(legacy)).toEqual({
+      clothing: ['top-001', 'accessory-001'],
+      hair: { itemId: 'hair-001', colorId: 'hair-blue' },
       brow: null,
       eye: null,
-    };
-    expect(decodeShareCode(encodeShareCode(unknownSnapshot))).toEqual(unknownSnapshot);
+    });
+
+    // 校验位被改坏
+    const tampered = `${legacy.slice(0, -1)}${legacy.endsWith('0') ? '1' : '0'}`;
+    expectShareCodeError(tampered, 'CHECKSUM_MISMATCH');
+
+    // 校验值正确，但旧载荷本身缺字段 / 版本不对
+    expectShareCodeError(legacyCode({ v: 1, c: [], h: null, b: null }), 'INVALID_PAYLOAD');
+    expectShareCodeError(legacyCode({ v: 2, c: [], h: null, b: null, e: null }), 'UNSUPPORTED_VERSION');
   });
 });

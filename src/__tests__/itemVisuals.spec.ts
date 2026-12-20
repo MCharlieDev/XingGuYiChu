@@ -124,10 +124,13 @@ describe('展示卡读取的 store 快照字段', () => {
   it('已选服饰与妆发颜色都能从 store 取到（名字与色值）', async () => {
     setActivePinia(createPinia());
     const store = useWardrobeStore();
-    await store.loadWardrobe(async () => structuredClone(wardrobeMock) as never);
+    const data = structuredClone(wardrobeMock);
+    const accessory = data.clothing.find((item) => item.id === 'accessory-001');
+    if (accessory !== undefined) accessory.id = 'acc-head-001';
+    await store.loadWardrobe(async () => data as never);
 
     store.selectClothing('top-001');
-    store.selectClothing('accessory-001');
+    store.selectClothing('acc-head-001');
     store.selectMakeup('hair', 'hair-001');
     store.setMakeupColor('hair', 'hair-pink');
 
@@ -135,6 +138,6 @@ describe('展示卡读取的 store 快照字段', () => {
     expect(store.selectedHair?.name).toBe('微卷双马尾');
     expect(store.selectedHairColor?.name).toBe('樱粉');
     expect(store.selectedHairColor?.hex).toBe('#F2A7C3');
-    expect(store.generateShareCode()).toMatch(/^XGYG1\./);
+    expect(store.generateShareCode()).toMatch(/^XGYG2\./);
   });
 });

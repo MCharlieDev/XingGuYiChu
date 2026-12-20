@@ -1068,8 +1068,8 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
   // =========================================================================
 
   /**
-   * 生成当前搭配的分享码（V1 自定义可逆协议：XGYG1.<base64url>.<校验值>）。
-   * 编码逻辑独立在 src/lib/shareCode.ts；接入官方星穹码 / 跳转链接时只需替换那里。
+ * 生成当前搭配的分享码（星谷衣橱 v2 紧凑协议：XGYG2.<base64url(二进制载荷 + 校验值)>）。
+ * 编码逻辑独立在 src/lib/shareCode.ts；旧版 XGYG1 分享码仍可被 decodeShareCode 读取。
    */
   function generateShareCode(): string {
     return encodeShareCode(outfitSnapshot.value);

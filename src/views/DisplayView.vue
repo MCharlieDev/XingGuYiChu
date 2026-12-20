@@ -324,7 +324,7 @@ onBeforeUnmount(() => {
         <div class="display__intro">
           <p class="display__eyebrow">DRESSING ROOM</p>
           <h1 class="display__title">试衣间</h1>
-          <p class="display__lead">在搭配工作区选好的一整套会穿戴在这里；想换哪件，就在衣橱里点一件，台上立刻更新。</p>
+          <p class="display__lead">点选衣橱里的单品，台上立刻换装。</p>
         </div>
 
         <div class="display__actions">
@@ -494,7 +494,7 @@ onBeforeUnmount(() => {
               </svg>
             </button>
             <p v-show="posterCodeOpen" id="poster-code" class="poster__code mono" aria-label="搭配码">{{ shareCode }}</p>
-            <p class="poster__disclaimer">星谷衣橱 · 玩家自制非官方工具 ｜ 搭配码为演示占位，仅在本工具内还原</p>
+            <p class="poster__disclaimer">星谷衣橱 · 玩家自制非官方工具 ｜ 分享码仅在本工具内还原</p>
           </footer>
         </template>
           </article>
@@ -683,6 +683,8 @@ onBeforeUnmount(() => {
 
 .poster__heading-wrap {
   display: flex;
+  /* 占满剩余宽度：风格标签在导出（html-to-image）时也按整行排版，不会因 shrink-to-fit 被挤成两行 */
+  flex: 1 1 auto;
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
@@ -775,6 +777,9 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-start;
+  /* 撑满标题区宽度：导出（html-to-image）克隆时文字度量有细微差异，
+     若宽度等于 fit-content，第三个标签会被挤到第二行并被舞台盖住 */
+  align-self: stretch;
   gap: 7px;
   margin-top: 9px;
 }

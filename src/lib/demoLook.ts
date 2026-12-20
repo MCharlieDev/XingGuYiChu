@@ -14,5 +14,5 @@ export const DEMO_SNAPSHOT: OutfitSnapshot = {
   eye: null,
 };
 
-/** 示例搭配对应的 V1 占位分享码（复制按钮在示例模式下使用） */
+/** 示例搭配对应的分享码（复制按钮在示例模式下使用） */
 export const DEMO_CODE = encodeShareCode(DEMO_SNAPSHOT);

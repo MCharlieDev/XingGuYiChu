@@ -147,7 +147,7 @@ function retryLoad(): void {
       </p>
     </section>
 
-    <footer class="home__footer">玩家自制非官方工具 · 搭配码为演示占位</footer>
+    <footer class="home__footer">星谷衣橱 · 玩家自制非官方工具</footer>
   </main>
 </template>
 

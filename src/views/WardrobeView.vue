@@ -376,7 +376,7 @@ onBeforeUnmount(() => {
         <div class="workspace__titles">
           <p class="workspace__eyebrow">WARDROBE</p>
           <h1 class="workspace__title">搭配工作区</h1>
-          <p class="workspace__lead">先挑散件：上装、下装、袜子、鞋子、饰品都在外面的页签里，点一下就看；套装单独在另一页整套穿。</p>
+          <p class="workspace__lead">点选散件加入搭配；套装在「套装」页整套穿。</p>
           <WardrobeTabs />
         </div>
 
