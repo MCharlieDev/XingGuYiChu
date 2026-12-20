@@ -4,6 +4,7 @@ dist-ssr/
 .npm-cache/
 .research/
 .cache/
+release/
 *.local
 *.log
 *.tsbuildinfo
