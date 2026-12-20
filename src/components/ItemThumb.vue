@@ -52,6 +52,13 @@ function onImageLoad(): void {
     class="thumb"
     :class="[`thumb--${size}`, `thumb--${tint}`, { 'is-loading': showImage && !imageLoaded, 'is-loaded': showImage && imageLoaded }]"
   >
+    <!-- 图片还没到 / 失败了：先用线稿占位，避免出现一整块纯色方块 -->
+    <span
+      v-if="!showImage || !imageLoaded"
+      class="thumb__glyph"
+      :class="{ 'thumb__glyph--ghost': showImage }"
+      aria-hidden="true"
+    ><ItemGlyph :kind="glyphKind" /></span>
     <img
       v-if="showImage"
       class="thumb__img"
@@ -64,7 +71,6 @@ function onImageLoad(): void {
       @load="onImageLoad"
       @error="imageFailed = true"
     />
-    <span v-else class="thumb__glyph" aria-hidden="true"><ItemGlyph :kind="glyphKind" /></span>
   </span>
 </template>
 
@@ -161,6 +167,8 @@ function onImageLoad(): void {
 }
 
 .thumb__img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -172,10 +180,22 @@ function onImageLoad(): void {
   opacity: 1;
 }
 
+/* 手机端不做淡入过渡：加载完成直接显示，滚动时少一层合成 */
+@media (max-width: 859px) {
+  .thumb__img {
+    transition: none;
+  }
+}
+
 .thumb__glyph {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* 有图但还在加载时，线稿只做若隐若现的占位（不是最终内容） */
+.thumb__glyph--ghost {
+  opacity: 0.42;
 }
 
 .thumb--sm .thumb__glyph {

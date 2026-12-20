@@ -951,9 +951,8 @@ onBeforeUnmount(() => {
   left: 8px;
   padding: 2px 8px;
   border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--bg-elevated) 84%, transparent);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  /* 直接铺实色：舞台上有十来张卡片，每张角标都做 backdrop-filter 会让手机滚动时逐帧重算模糊 */
+  background: var(--bg-elevated);
   color: var(--ink-soft);
   font-size: 12px;
   font-weight: 600;
