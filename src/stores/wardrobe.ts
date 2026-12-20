@@ -15,6 +15,7 @@ import { computed, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
 import wardrobeDataUrl from '../data/wardrobe.json?url';
 import { encodeShareCode } from '../lib/shareCode';
+import { decodeSuitCode, encodeSuitCode } from '../lib/suitCode';
 import { parseWardrobeData } from '../lib/wardrobeData';
 import {
   getBrowserStorage,
@@ -795,12 +796,14 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
   // =========================================================================
 
   /**
-   * 用一份快照整体替换当前搭配。
-   * - strict = true（页面导入）：任何失效物品、颜色或槽位冲突都会整体拒绝并抛出中文错误，原搭配保持不变；
-   * - strict = false（localStorage 恢复）：丢弃失效 / 冲突项，尽量恢复其余部分。
-   * 返回 true 表示存档内容被裁剪过（宽容模式）或已成功严格应用（严格模式）。
+   * 对照当前衣橱数据把一份快照解析成「槽位选择 + 妆发选择」，同时收集所有问题。
+   * 不修改任何 state：applySnapshotInternal 与 importCustomSuit 共用同一套校验规则。
    */
-  function applySnapshotInternal(snapshot: OutfitSnapshot, strict: boolean): boolean {
+  function buildSnapshotSelections(snapshot: OutfitSnapshot): {
+    clothing: Record<ClothingSlot, string | null>;
+    makeup: Record<MakeupKind, MakeupChoice | null>;
+    issues: string[];
+  } {
     const issues: string[] = [];
     const clothing = createEmptyClothingSelection();
     const index = clothingIndex.value;
@@ -851,6 +854,18 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
       }
       makeup[kind] = { itemId: item.id, colorId: choice.colorId };
     }
+
+    return { clothing, makeup, issues };
+  }
+
+  /**
+   * 用一份快照整体替换当前搭配。
+   * - strict = true（页面导入）：任何失效物品、颜色或槽位冲突都会整体拒绝并抛出中文错误，原搭配保持不变；
+   * - strict = false（localStorage 恢复）：丢弃失效 / 冲突项，尽量恢复其余部分。
+   * 返回 true 表示存档内容被裁剪过（宽容模式）或已成功严格应用（严格模式）。
+   */
+  function applySnapshotInternal(snapshot: OutfitSnapshot, strict: boolean): boolean {
+    const { clothing, makeup, issues } = buildSnapshotSelections(snapshot);
 
     if (strict && issues.length > 0) {
       throw new Error(`无法导入这套搭配：${issues.join('；')}`);
@@ -1063,6 +1078,59 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     writeCustomSuits(customSuits.value);
   }
 
+  /**
+   * 把一套自定义套装编码成可复制的导出码（XGYSUIT1. 开头，自带版本号与校验值）。
+   * 编码时会重新核对快照里的物品是否都在当前数据中；失效的旧套装会给出明确错误。
+   */
+  function exportCustomSuit(id: string): string {
+    const suit = customSuits.value.find((candidate) => candidate.id === id);
+    if (suit === undefined) throw new Error('找不到这套自定义套装，可能已经被删除了');
+    const { issues } = buildSnapshotSelections(suit.snapshot);
+    if (issues.length > 0) {
+      throw new Error(`这套自定义套装里有当前数据不认识的物品，暂时无法导出：${issues.join('；')}`);
+    }
+    try {
+      return encodeSuitCode(suit.name, suit.snapshot);
+    } catch (error) {
+      throw new Error(error instanceof Error ? `导出失败：${error.message}` : '导出失败，请稍后再试');
+    }
+  }
+
+  /**
+   * 从导出码导入一套自定义套装（只加入套装列表，不会改动当前搭配）。
+   * 版本 / 校验值 / 内层分享码 / 物品与颜色有效性全部通过才会保存。
+   */
+  function importCustomSuit(code: string): CustomSuit {
+    let decoded: ReturnType<typeof decodeSuitCode>;
+    try {
+      decoded = decodeSuitCode(code);
+    } catch (error) {
+      throw new Error(error instanceof Error ? `无法导入自定义套装：${error.message}` : '无法导入自定义套装：套装码格式不正确');
+    }
+    if (customSuits.value.length >= MAX_CUSTOM_SUITS) {
+      throw new Error(`自定义套装最多保存 ${MAX_CUSTOM_SUITS} 套，先删掉一些吧`);
+    }
+    const { issues } = buildSnapshotSelections(decoded.snapshot);
+    if (issues.length > 0) {
+      throw new Error(`无法导入这套自定义套装：${issues.join('；')}`);
+    }
+    const trimmed = decoded.name.trim();
+    const suit: CustomSuit = {
+      id: `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      name: trimmed.length > 0 ? trimmed : `我的套装 ${customSuits.value.length + 1}`,
+      createdAt: Date.now(),
+      snapshot: {
+        clothing: [...decoded.snapshot.clothing],
+        hair: decoded.snapshot.hair === null ? null : { ...decoded.snapshot.hair },
+        brow: decoded.snapshot.brow === null ? null : { ...decoded.snapshot.brow },
+        eye: decoded.snapshot.eye === null ? null : { ...decoded.snapshot.eye },
+      },
+    };
+    customSuits.value = [...customSuits.value, suit];
+    writeCustomSuits(customSuits.value);
+    return suit;
+  }
+
   // =========================================================================
   // actions：生成搭配方案
   // =========================================================================
@@ -1138,6 +1206,8 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     applyCustomSuit,
     renameCustomSuit,
     removeCustomSuit,
+    exportCustomSuit,
+    importCustomSuit,
     generateShareCode,
   };
 });

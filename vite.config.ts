@@ -3,11 +3,12 @@ import vue from '@vitejs/plugin-vue';
 import { VitePWA } from 'vite-plugin-pwa';
 
 /**
- * 生产构建默认挂在 GitHub Pages 的项目页 `/XingGuYiChu/` 下；
- * 换到自定义域名 / 根路径部署时，用环境变量 BASE_PATH 覆盖（必须以 / 开头、/ 结尾）。
- * 开发 / 测试保持根路径，避免影响本地地址与验收脚本。
+ * 生产构建使用相对路径 `./`：资源、manifest、Service Worker 都相对 index.html 解析，
+ * 因此不管挂在 GitHub Pages 的项目子路径（/XingGuYiChu/）、自定义域名根路径，还是本地解压后的目录，
+ * 都不需要改配置或传环境变量（hash 路由不依赖服务端重写）。
+ * 仍保留 BASE_PATH 环境变量作为特殊部署的显式覆盖；开发 / 测试使用根路径。
  */
-const BUILD_BASE = process.env.BASE_PATH ?? '/XingGuYiChu/';
+const BUILD_BASE = process.env.BASE_PATH ?? './';
 
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? BUILD_BASE : '/',

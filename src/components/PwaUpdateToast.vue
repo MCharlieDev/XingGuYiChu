@@ -16,7 +16,13 @@ const { needRefresh, offlineReady, updateServiceWorker } = useRegisterSW({
   immediate: true,
   onRegisteredSW(_swUrl, registration) {
     if (!registration) return;
-    checkTimer = window.setInterval(() => void registration.update(), 60 * 60 * 1000);
+    checkTimer = window.setInterval(() => {
+      // 离线或网络抖动时 update() 会 reject：吞掉即可，PWA 只是增强，不能影响正常使用
+      void registration.update().catch(() => undefined);
+    }, 60 * 60 * 1000);
+  },
+  onRegisterError() {
+    // 不支持 Service Worker 的浏览器 / 隐私模式注册失败：静默降级为普通 SPA
   },
 });
 
@@ -29,8 +35,12 @@ watch(offlineReady, (ready) => {
   }, 6000);
 });
 
-function applyUpdate(): void {
-  void updateServiceWorker(true);
+async function applyUpdate(): Promise<void> {
+  try {
+    await updateServiceWorker(true);
+  } catch {
+    needRefresh.value = false;
+  }
 }
 
 function close(): void {

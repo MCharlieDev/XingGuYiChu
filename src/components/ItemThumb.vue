@@ -17,19 +17,31 @@ const props = withDefaults(
 
 const glyphKind = computed(() => glyphKindForItem(props.item));
 const tint = computed(() => tintForItem(props.item));
+const imageSrc = computed(() => (typeof props.item.image === 'string' ? props.item.image : ''));
+
+/**
+ * 已经加载过的图片地址：虚拟列表会把滚出视口的卡片卸载、滚回来再重建，
+ * 记住「这张图之前已经加载好」就能直接显示，不再重走一遍占位流光 + 淡入，避免来回滚动时闪。
+ */
+const loadedImages = new Set<string>();
 
 /** 记录图片是否加载失败；换了一件物品就重置 */
 const imageFailed = ref(false);
 /** 图片是否已经加载完成（用于占位流光与淡入） */
-const imageLoaded = ref(false);
+const imageLoaded = ref(imageSrc.value !== '' && loadedImages.has(imageSrc.value));
 watch(
   () => props.item.image,
-  () => {
+  (value) => {
     imageFailed.value = false;
-    imageLoaded.value = false;
+    imageLoaded.value = typeof value === 'string' && value !== '' && loadedImages.has(value);
   },
 );
 const showImage = computed(() => typeof props.item.image === 'string' && props.item.image.length > 0 && !imageFailed.value);
+
+function onImageLoad(): void {
+  if (imageSrc.value !== '') loadedImages.add(imageSrc.value);
+  imageLoaded.value = true;
+}
 </script>
 
 <template>
@@ -44,8 +56,9 @@ const showImage = computed(() => typeof props.item.image === 'string' && props.i
       alt=""
       loading="lazy"
       decoding="async"
+      referrerpolicy="no-referrer"
       draggable="false"
-      @load="imageLoaded = true"
+      @load="onImageLoad"
       @error="imageFailed = true"
     />
     <span v-else class="thumb__glyph" aria-hidden="true"><ItemGlyph :kind="glyphKind" /></span>

@@ -29,8 +29,13 @@ const props = withDefaults(
     singleColumn?: boolean;
     /** 尚未量到真实高度时的行高估计（px） */
     estimateSize?: number;
+    /**
+     * 列表内容变化时是否把页面滚回列表开头（默认 true，用于切页签 / 改筛选）。
+     * 衣橱里的候选清单会因「换上一件」而变化，不应把用户滚回顶部，传 false 关闭。
+     */
+    resetOnItemsChange?: boolean;
   }>(),
-  { minColumnWidth: 168, gap: 16, singleColumn: false, estimateSize: 240 },
+  { minColumnWidth: 168, gap: 16, singleColumn: false, estimateSize: 240, resetOnItemsChange: true },
 );
 
 interface RowEntry {
@@ -165,7 +170,7 @@ watch(
     suppressScrollAdjust = true;
     await nextTick();
     updateScrollMargin();
-    if (window.scrollY > scrollMargin.value + 2) {
+    if (props.resetOnItemsChange && window.scrollY > scrollMargin.value + 2) {
       // 吸顶顶栏会盖住文档顶部，回列表开头时把顶栏高度让出来，让列表第一行正好露在顶栏下方
       const header = document.querySelector<HTMLElement>('.site-header');
       const headerHeight = header ? Math.round(header.getBoundingClientRect().height) : 0;
@@ -195,6 +200,9 @@ onMounted(() => {
       });
     });
     resizeObserver.observe(rootEl.value);
+    // 页面上方的其他内容（如展示卡展开 / 收起搭配码）也可能改变列表的文档位置：
+    // 观察 body 的尺寸变化，及时重新对齐 scrollMargin，避免虚拟行与真实点击位置错位。
+    resizeObserver.observe(document.body);
   }
   window.addEventListener('resize', onWindowResize);
   void document.fonts?.ready.then(() => updateScrollMargin());

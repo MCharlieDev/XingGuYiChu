@@ -22,8 +22,10 @@ import {
 } from '../types';
 import { isMakeupKey, type LookSlotKey } from '../lib/lookStage';
 import { DEMO_SNAPSHOT } from '../lib/demoLook';
+import { useMediaQuery } from '../composables/useMediaQuery';
 import ItemGlyph from './ItemGlyph.vue';
 import ItemThumb from './ItemThumb.vue';
+import VirtualGrid from './VirtualGrid.vue';
 
 const props = defineProps<{ modelValue: LookSlotKey; demo?: boolean }>();
 const emit = defineEmits<{
@@ -33,6 +35,11 @@ const emit = defineEmits<{
 }>();
 
 const store = useWardrobeStore();
+/**
+ * 宽屏时衣橱是固定高度的独立滚动面板（内容在 .rail__body 里滚），沿用普通列表；
+ * 窄屏时衣橱排在展示卡下方、跟着整页滚动，候选多达上百件——改用窗口虚拟列表，只渲染视口附近的行。
+ */
+const isWide = useMediaQuery('(min-width: 1100px)');
 
 /**
  * 试衣间处于示例模式（props.demo）时，衣橱里的「已穿着 / 当前颜色」也跟着示例快照走，
@@ -280,7 +287,40 @@ function pickColor(colorId: string): void {
         </div>
         <p v-else-if="isMakeup" class="rail__colors-hint">先选一款{{ activeLabel }}，再回来换颜色。</p>
 
-        <ul v-if="candidates.length > 0" class="rail-list">
+        <!-- 窄屏：窗口虚拟列表，避免一次渲染上百个候选（手机页面变得又长又卡） -->
+        <VirtualGrid
+          v-if="candidates.length > 0 && !isWide"
+          class="rail-vgrid"
+          :items="candidates"
+          single-column
+          :gap="7"
+          :row-gap="7"
+          :estimate-size="60"
+          :reset-on-items-change="false"
+        >
+          <template #default="{ item: candidate }">
+            <button
+              type="button"
+              class="rail-item"
+              :class="{ 'is-worn': candidate.worn }"
+              :aria-pressed="candidate.worn"
+              :aria-label="`${candidate.worn ? '取下' : '换上'}：${candidate.name}`"
+              @click="pickItem(candidate)"
+            >
+              <ItemThumb :item="candidate.item" size="md" />
+              <span class="rail-item__text">
+                <span class="rail-item__name">{{ candidate.name }}</span>
+                <span class="rail-item__meta">{{ candidate.meta }}</span>
+              </span>
+              <span class="rail-item__check" aria-hidden="true">
+                <svg v-if="candidate.worn" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4.5 10.5l3.6 3.6 7.4-8" />
+                </svg>
+              </span>
+            </button>
+          </template>
+        </VirtualGrid>
+        <ul v-else-if="candidates.length > 0" class="rail-list">
           <li v-for="candidate in candidates" :key="candidate.id">
             <button
               type="button"

@@ -12,7 +12,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-7-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
 
-**v1.0.0 · 首个正式版本**
+**v1.0.1 · 性能与套装分享更新**
 
 </div>
 
@@ -53,6 +53,7 @@
 
 - **730 条真实数据** — 670 件服饰（含 37 套套装）+ 60 项妆发（头发 29 / 眉毛 8 / 眼睛 23），数据来自星布谷地 bwiki。
 - **散件与套装分开逛** — 散件有六个部位页签（上装 135 · 下装 103 · 连体衣 53 · 袜子 58 · 鞋子 79 · 饰品 205）；套装分「游戏 / 社区 / 自定义」三组，支持整套穿上、补全、脱下，也能把当前搭配存成自定义套装。
+- **自定义套装可导出 / 导入** — 套装页「自定义套装」新增「导出」「导入套装」：导出得到带校验值的 `XGYSUIT1` 套装码（只含这一套的名称与内层 `XGYG2` 搭配码，不包含账号信息）；导入会先校验版本、校验值与物品数据，只加入自定义套装列表，不会替换当前搭配。
 - **多维筛选 + 饰品细分** — 风格、获取途径；饰品页签下再按头饰 / 面饰 / 耳饰 / 背饰 / 手饰 / 手持物细分。筛选规则是「同维度 OR、跨维度 AND」，每张卡片完整列出该服饰的全部固定颜色。
 - **妆发固定色盘** — 发色 7 种、眉色 4 种、瞳色 5 种；只有妆发能换色，服饰的颜色和材质由游戏固定。当前搭配里只显示在用的妆发，点「更换」在弹窗里先挑色、再挑款；试衣间衣橱同样把色盘放在款式清单之前。
 - **当前搭配** — 只列已经选上的服饰与妆发；带「随机一套」；桌面端右栏固定高度独立滚动，手机端收进底部抽屉。
@@ -60,13 +61,13 @@
 - **试衣间 & 搭配卡** — 2D 拍立得拼贴舞台（3D 建模位已预留），点台上单品或衣橱即可换装；示例搭配 `/#/display?demo=1`。一键复制短分享码，或用 `html-to-image` 导出 2x PNG 搭配卡（含完整分享码）。
 - **分享码 XGYG2** — 自研二进制短码：6 件服饰 37 个字符、8 件服饰 + 3 项妆发约 34 个字符；旧版 `XGYG1` 仍可导入还原。
 - **PWA 渐进式应用** — 可安装到桌面 / 主屏幕；Service Worker 预缓存全部页面与数据，**断网也能筛选、搭配、看图鉴**（已加载过的物品图同时走 CacheFirst 缓存）；版本更新时应用内提示「立即更新」。
-- **更仔细的体验** — 晨光 / 星夜双主题；手机安全区避让（刘海、手势条、横屏缺口）；窗口化虚拟滚动（散件 / 套装 / 图鉴三处共 730 条不再分页）；图片加载占位与淡入；键盘可操作的横滑页签与搭配码开关；`prefers-reduced-motion` 降级；核心控件触控热区 ≥ 44px。
+- **更仔细的体验** — 晨光 / 星夜双主题；手机安全区避让（刘海、手势条、横屏缺口）；窗口化虚拟滚动（散件 / 套装 / 图鉴三处共 730 条不再分页）；图片加载占位与淡入，已加载过的物品图会记住加载状态、不再重复闪烁；试衣间衣橱在窄屏下同样只渲染视口附近的候选；键盘可操作的横滑页签与搭配码开关；`prefers-reduced-motion` 降级；核心控件触控热区 ≥ 44px。
 
 ## 在线体验与安装
 
 **立即打开：<https://mcharliedev.github.io/XingGuYiChu/>**
 
-由 GitHub Pages 托管，`main` 分支的每次 push 都会触发 [deploy-pages.yml](.github/workflows/deploy-pages.yml)：安装依赖 → `typecheck` → `test` → 以 `BASE_PATH=/XingGuYiChu/` 构建 → 部署。站点使用 **hash 路由**，静态托管无需任何重写规则。
+由 GitHub Pages 托管，`main` 分支的每次 push 都会触发 [deploy-pages.yml](.github/workflows/deploy-pages.yml)：安装依赖 → `typecheck` → `test` → 构建 → 部署。站点使用 **hash 路由**，静态托管无需任何重写规则。
 
 **安装为应用（PWA）：**
 
@@ -87,30 +88,30 @@
 | `npm install` | 安装依赖 |
 | `npm run dev` | 启动 Vite 开发服务器（默认 <http://localhost:5173>，地址始终在根路径 `/`，不注册 Service Worker） |
 | `npm run typecheck` | `vue-tsc --noEmit` 全量类型检查（含 `.vue` 模板） |
-| `npm run test` | 运行 Vitest 单元测试（7 个文件，116 个用例） |
-| `npm run build` | 类型检查 + 生产构建，输出到 `dist/`（默认 `base = /XingGuYiChu/`） |
+| `npm run test` | 运行 Vitest 单元测试（7 个文件，123 个用例） |
+| `npm run build` | 类型检查 + 生产构建，输出到 `dist/`（默认 `base = './'` 相对路径，任意静态子目录都能直接部署） |
 | `npm run preview` | 本地预览构建产物（从根路径提供，不按 base 前缀，见下方提示） |
 | `npm run data:fetch` | 抓取 bwiki「服饰筛选」「服饰套装」到 `.cache/wiki/`（已 git 忽略；需代理时先设 `HTTPS_PROXY`，`-- --force` 强制重抓） |
 | `npm run data:build` | 解析 `.cache/wiki/*.html` 生成 `src/data/wardrobe.json` 并打印构建报告 |
 
 数据更新流程：`npm run data:fetch` → `npm run data:build` → `npm run test`。本机访问 bwiki 需要代理时：`$env:HTTPS_PROXY='http://127.0.0.1:7897'; $env:NODE_USE_ENV_PROXY='1'; npm run data:fetch`；已有 `.cache/wiki/` 缓存时可直接 `data:build`。bwiki 的 patchwiki 图片由浏览器直连加载。
 
-**构建与 base 路径**：`base` 在构建时取 `process.env.BASE_PATH ?? '/XingGuYiChu/'`，开发时始终为 `/`。部署到自定义域名根路径时用 `BASE_PATH=/ npm run build`。注意 `vite preview` 会忽略 base、从根路径提供文件；要验证 GitHub Pages 的 `/XingGuYiChu/` 路径与 Service Worker，请把它部署到 Pages，或用一个把 `dist/` 挂在 `/XingGuYiChu/` 下的静态服务器（本次验收使用 `.research/serve-dist.mjs`，属于研究脚本、未入库）。
+**构建与 base 路径**：`base` 在构建时默认取相对路径 `./`（资源、manifest、Service Worker 都相对 `index.html` 解析），开发时始终为 `/`；仍可用 `BASE_PATH` 环境变量显式覆盖（如 `BASE_PATH=/ npm run build`）。因此 GitHub Pages 项目页 `/XingGuYiChu/`、自定义域名根路径或本地任意子目录都无需改配置。注意 `vite preview` 会忽略 base、从根路径提供文件；要验证 GitHub Pages 的 `/XingGuYiChu/` 路径与 Service Worker，请把它部署到 Pages，或用一个把 `dist/` 挂在 `/XingGuYiChu/` 下的静态服务器（本次验收使用 `.research/serve-dist.mjs`，属于研究脚本、未入库）。
 
 ## PWA 与离线
 
 - **插件**：`vite-plugin-pwa@2`（Workbox `generateSW`），配置在 `vite.config.ts`。
 - **Web App Manifest**（构建时生成 `manifest.webmanifest`）：`name = 星谷衣橱 · 星布谷地搭配手帐`、`short_name = 星谷衣橱`、`display = standalone`、`start_url / scope = ./`、`theme_color / background_color = #fbf5ea`；图标 `pwa-192x192.png`、`pwa-512x512.png` 与可裁切的 `pwa-maskable-512x512.png`（外加 `apple-touch-icon.png` 180、`favicon.svg`）；`shortcuts` 三项直达搭配工作区 / 图鉴查询 / 试衣间。
-- **Service Worker**（`dist/sw.js` + `dist/workbox-*.js`）：`registerType: 'prompt'`，预缓存 `js / css / html / svg / png / ico / webmanifest / json` 共 36 个独立文件（约 0.8 MB，含 730 条数据的 `wardrobe` JSON）；`navigateFallback: 'index.html'`；`cleanupOutdatedCaches`；bwiki 物品图走 `CacheFirst` 运行时缓存（`xgyc-bwiki-images`，最多 400 张 / 30 天，状态 0 与 200 可缓存）。
+- **Service Worker**（`dist/sw.js` + `dist/workbox-*.js`）：`registerType: 'prompt'`，预缓存 `js / css / html / svg / png / ico / webmanifest / json` 共 42 个独立文件（约 0.8 MB，含 730 条数据的 `wardrobe` JSON）；`navigateFallback: 'index.html'`；`cleanupOutdatedCaches`；bwiki 物品图走 `CacheFirst` 运行时缓存（`xgyc-bwiki-images`，最多 400 张 / 30 天，状态 0 与 200 可缓存）。
 - **更新与安装 UI**：`PwaUpdateToast.vue` 使用 `virtual:pwa-register/vue` 的 `useRegisterSW`——`offlineReady` 时提示「已缓存全部内容，断网也能用」；`needRefresh` 时显示「发现新版本 · 立即更新」；定时（1 小时）向 SW 检查更新。`PwaInstall.vue` 监听 `beforeinstallprompt` / `appinstalled`，在首页显示「安装到桌面」按钮；iOS Safari 无法监听安装事件时改为显示「分享 → 添加到主屏幕」的文字提示；已以 standalone 方式运行时不显示。
 - **主题色联动**：`useTheme.ts` 在切换晨光 / 星夜时同步 `<meta name="theme-color">`（`#fbf5ea` ↔ `#14122b`），并保留首屏前内联脚本防闪屏。
 - **离线能力验收**（`.research/pwa-check.mjs`，30/30）：在把 `dist/` 挂到 `/XingGuYiChu/` 的本地静态服务器上，真实 Chrome 检查 manifest 与图标、SW 注册 / scope / 激活、预缓存、刷新后接管、**断网刷新仍能打开首页并读取 730 条数据**、离线进入工作区与试衣间、安装按钮出现与 `prompt()` 调用、可安装性诊断（持久化 profile 下 0 错误）；并已在线上 <https://mcharliedev.github.io/XingGuYiChu/> 实测 SW 激活、离线刷新与工作区加载。`pwa-check.mjs` 与 `pwa-install-test.mjs` 属于 `.research/` 验收脚本，未入库。
 
 ## 发布与 GitHub Pages
 
-- **版本**：`package.json` 为 `1.0.0`；GitHub Release `v1.0.0` 附正式发布压缩包 [`xinggu-yichu-v1.0.0.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.0.0/xinggu-yichu-v1.0.0.zip)（约 3.06 MB，源码 + 已构建好的 `dist/`；GitHub 附件名使用 ASCII 字符），并自动带源码 zip / tar.gz。
-- **压缩包内容**：解压得到 `星谷衣橱-v1.0.0/`——源码（与 `main` 分支 `v1.0.0` 标签一致，含 `docs/` 截图、README 等；不含 `.git` / `node_modules` / `.research` / `.cache` 等）**外加 `dist/` 预构建站点**（base 为 `/XingGuYiChu/`，含 `sw.js`、`manifest.webmanifest` 与图标），可直接部署到任意静态托管。
-- **GitHub Pages 部署**：`main` push → Actions 工作流 `.github/workflows/deploy-pages.yml`（Node 24、`npm ci`、typecheck、test、`npm run build` with `BASE_PATH=/XingGuYiChu/`、upload-pages-artifact、deploy-pages）；仓库 Pages 源已设为「GitHub Actions」。访问地址：<https://mcharliedev.github.io/XingGuYiChu/>。
+- **版本**：`package.json` 为 `1.0.1`；GitHub Release `v1.0.1` 附最新发布压缩包 [`xinggu-yichu-v1.0.1.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.0.1/xinggu-yichu-v1.0.1.zip)（约 3.1 MB，源码 + 已构建好的 `dist/`；GitHub 附件名使用 ASCII 字符），并自动带源码 zip / tar.gz。首个正式版 `v1.0.0` 的 [发布页](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.0) 也保留。
+- **压缩包内容**：解压得到 `星谷衣橱-v1.0.1/`——源码（与 `main` 分支 `v1.0.1` 标签一致，含 `docs/` 截图、README 等；不含 `.git` / `node_modules` / `.research` / `.cache` 等）**外加 `dist/` 预构建站点**（base 为相对路径 `./`，含 `sw.js`、`manifest.webmanifest` 与图标），可直接部署到任意静态托管。
+- **GitHub Pages 部署**：`main` push → Actions 工作流 `.github/workflows/deploy-pages.yml`（Node 24、`npm ci`、typecheck、test、build、upload-pages-artifact、deploy-pages）；仓库 Pages 源已设为「GitHub Actions」。访问地址：<https://mcharliedev.github.io/XingGuYiChu/>。
 - **手动触发**：Actions 页可 `workflow_dispatch` 重新部署。
 
 ## 目录结构
@@ -461,13 +462,13 @@ XGYG2.<base64url(二进制载荷 + 4 字节 FNV-1a 校验，无填充)>
 
 ## 测试与验证
 
-| 检查 | 结果（V1.0.0） |
+| 检查 | 结果（V1.0.1） |
 | --- | --- |
 | `npm run typecheck` | 通过（`vue-tsc --noEmit` 无输出） |
-| `npm run test` | **7 个测试文件，116 个用例全部通过**（`wardrobe.spec.ts` 51 + `interfaceState.spec.ts` 20 + `itemVisuals.spec.ts` 11 + `lookStage.spec.ts` 6 + `wikiData.spec.ts` 6 + `suitFlow.spec.ts` 7 + `v17.spec.ts` 15） |
-| `npm run build` | 通过；VitePWA `generateSW` 生成 `sw.js` + `workbox-*.js`，预缓存 36 个独立文件（约 0.8 MB，含 730 条数据 JSON） |
-| 单元测试覆盖 | 类型与数据校验、Pinia 筛选 / 选择 / 存档 / 分享码编解码（XGYG2 + 旧 XGYG1）、套装拆件穿戴、图鉴查询、随机一套与自定义套装、图层顺序 |
-| 浏览器验收（`.research/`） | `v181-check.mjs` 56/56（手机尺寸 / 热区 / 行距 / 底部遮挡）；`share-check.mjs` 27/27（XGYG2 短码 / 文案 / 导出）；`pwa-check.mjs` 30/30（base 路径 / manifest / SW / 离线 / 安装）；`v17.mjs` 99/99 回归 |
+| `npm run test` | **7 个测试文件，123 个用例全部通过**（`wardrobe.spec.ts` 51 + `interfaceState.spec.ts` 20 + `itemVisuals.spec.ts` 11 + `lookStage.spec.ts` 6 + `wikiData.spec.ts` 6 + `suitFlow.spec.ts` 7 + `v17.spec.ts` 22） |
+| `npm run build` | 通过；VitePWA `generateSW` 生成 `sw.js` + `workbox-*.js`，预缓存 42 个独立文件（约 0.8 MB，含 730 条数据 JSON） |
+| 单元测试覆盖 | 类型与数据校验、Pinia 筛选 / 选择 / 存档 / 分享码编解码（XGYG2 + 旧 XGYG1）、套装拆件穿戴、图鉴查询、随机一套与自定义套装、`XGYSUIT1` 套装码导出 / 导入校验、图层顺序 |
+| 浏览器验收（`.research/`） | `v181-check.mjs` 56/56（手机尺寸 / 热区 / 行距 / 底部遮挡）；`share-check.mjs` 27/27（XGYG2 短码 / 文案 / 导出）；`suitcode-check.mjs` 14/14（套装码导出 / 导入 / 错误提示）；`pwa-check.mjs` 30/30（base 路径 / manifest / SW / 离线 / 安装）；`v17.mjs` 99/99 回归 |
 | 线上验证 | <https://mcharliedev.github.io/XingGuYiChu/>：首页渲染、730 条数据加载、manifest 可访问、Service Worker 激活并接管、断网刷新首页与工作区均可打开、无页面报错 |
 
 > `.research/` 是本地验收与研究脚本目录（未纳入版本库，`.gitignore` 已忽略）；`.github/workflows/deploy-pages.yml` 在 CI 中执行 typecheck、单元测试与生产构建。历次版本（V1.5 → V1.8.2）的详细验收记录、旧版行为与历史脚本见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
@@ -485,7 +486,12 @@ XGYG2.<base64url(二进制载荷 + 4 字节 FNV-1a 校验，无填充)>
 - **静态性能**：V1.7 起散件 / 套装 / 图鉴三处都用 `VirtualGrid` 窗口虚拟滚动（`@tanstack/vue-virtual`，不再有「加载更多」按钮），DOM 只保留视口附近的行；但 730 条数据与 JSON 仍一次性加载进内存（约 336KB / gzip 50KB），图片仍是外链，仅加载过的由 PWA 运行时缓存；未加载过时离线回退占位插画（另见上一条「图片为 bwiki 外链」）。
 - **PWA / 托管相关**：Service Worker 与离线缓存只在 HTTPS 或 localhost 下生效（GitHub Pages 是 HTTPS）；首次使用需要联网加载一次。预缓存的是应用代码与 730 条数据，物品图是 bwiki 外链，只有**浏览过**的图片才会进入运行时缓存，所以完全离线时没看过的物品图会显示占位插画。`npm run dev` 不启用 Service Worker；`npm run preview` 会从根路径提供文件（不会按 `base=/XingGuYiChu/` 前缀），本地验证生产构建的 PWA 请用静态服务器挂到 `/XingGuYiChu/` 或直接访问线上。iOS 上 PWA 的安装入口需要手动「分享 → 添加到主屏幕」，项目未使用推送 / 后台同步等原生能力。
 
+## 许可与署名
+
+- 本项目代码以 [MIT License](LICENSE) 开源（Copyright © 2026 MCharlieDev）。
+- 《星布谷地》及其美术素材版权归米哈游所有；服饰数据与图片来自星布谷地 WIKI（CC BY-SA 4.0）。本项目是非官方玩家工具，与官方无关。
+
 ## 版本记录
 
-- 当前版本：**v1.0.0**（2026-12-20）—— PWA 渐进式应用、GitHub Pages 自动部署、README 与 9 张介绍截图、首个正式发布包。
+- 当前版本：**v1.0.1**（2026-12-20）—— 自定义套装导出 / 导入（`XGYSUIT1`）、试衣间衣橱虚拟滚动与图片加载缓存、相对 base 静态部署、MIT 许可与署名；承接 v1.0.0 的 PWA 离线、GitHub Pages 自动部署、README 与 9 张介绍截图。
 - 逐版本说明与历史验收档案见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。

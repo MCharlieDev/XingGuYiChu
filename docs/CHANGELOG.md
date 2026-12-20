@@ -2,6 +2,14 @@
 
 > 当前版本与使用说明见 [README](../README.md)。本文件收纳 V1.8.2 及更早的版本说明、历史验收档案，供追溯。
 
+## V1.0.1 · 性能与套装分享更新（2026-12-20）
+
+- **自定义套装导出 / 导入**：套装页「自定义套装」新增「导出」「导入套装」。导出生成 `XGYSUIT1.<base64url(JSON{v,n,c})>.<8 位十六进制校验>` 套装码——`v` 为版本（1）、`n` 为套装名（默认「未命名套装」，最长 24 字）、`c` 为内层 `XGYG2` 搭配分享码，外层自带 FNV-1a 校验值；导入时依次校验格式、版本、校验值、载荷字段与物品数据，校验失败会给出中文原因，成功则只加入自定义套装列表（不改当前搭配），仍受本机 30 套上限约束。
+- **性能与流畅度**：试衣间衣橱的候选列表在窄屏改用 `VirtualGrid` 窗口虚拟滚动（只渲染视口附近的候选，不再一次挂载整个部位的一百多张卡）；`ItemThumb` 在内存中记住已经加载完成的图片地址，虚拟列表回收再挂载时不再重走占位流光与淡入；`VirtualGrid` 新增 `resetOnItemsChange`（衣橱候选切换不把页面滚回顶部），并观察 `document.body` 尺寸变化，展示卡「查看 / 收起搭配码」后列表仍与真实位置对齐；`PwaUpdateToast` 给定时 `registration.update()` 与「立即更新」加了异常兜底，注册失败时静默降级为普通 SPA。
+- **部署兼容**：生产构建 `base` 默认改为相对路径 `./`（`BASE_PATH` 环境变量仍可覆盖，开发始终为 `/`），`index.html` 图标链接改用 `%BASE_URL%`；GitHub Actions 不再写死 `/XingGuYiChu/`，同一份 `dist/` 可直接部署到项目页、自定义域名根路径或本地任意子目录。首页页脚补充数据与美术署名。
+- **开源许可**：新增 `LICENSE`（MIT，Copyright © 2026 MCharlieDev），首页页脚补充「数据来自星布谷地 WIKI（CC BY-SA 4.0）· 美术版权归米哈游所有」。
+- **验证**：`npm run typecheck` 通过；Vitest 7 文件 **123 用例**通过（`v17.spec.ts` 由 15 增至 22，新增 7 个 `XGYSUIT1` 用例）；`npm run build` 通过（SW 预缓存 42 个文件 / 817.78 KiB）；`.research/suitcode-check.mjs` **14/14**、`.research/pwa-check.mjs` **30/30** 通过。
+
 ## V1.0.0 · 首个正式版本（2026-12-20）
 
 - **PWA 渐进式应用**：接入 `vite-plugin-pwa`（Workbox `generateSW`），新增 Web App Manifest 与 192 / 512 / maskable / apple-touch / favicon 图标；Service Worker 预缓存全部页面、资源与 730 条数据，**断网也能查图鉴、逛衣橱、搭套装**；新增「发现新版本 · 立即更新」提示与首页「安装到桌面」入口（iOS 给出手动添加提示）；`theme-color` 随晨光 / 星夜主题切换。

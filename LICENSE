@@ -1,0 +1,28 @@
+MIT License
+
+Copyright (c) 2026 MCharlieDev
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---------------------------------------------------------------------------
+数据与美术资源说明（不适用上述 MIT 许可）
+- 游戏物品数据、名称与图片来自「星布谷地 WIKI」（https://wiki.biligame.com/xbgd/ ），
+  遵循 CC BY-SA 4.0（https://creativecommons.org/licenses/by-sa/4.0/）许可，版权归原作者及米哈游所有。
+- 本项目为玩家自制非官方工具，与米哈游及《星布谷地》官方无关，不含任何官方素材的独占授权。
+- 如需复用，请保留本说明与来源署名，并遵守 CC BY-SA 4.0 的相同方式共享要求。

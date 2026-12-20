@@ -151,7 +151,10 @@ function retryLoad(): void {
       <PwaInstall class="home__pwa" />
     </section>
 
-    <footer class="home__footer">星谷衣橱 · 玩家自制非官方工具</footer>
+    <footer class="home__footer">
+      <span>星谷衣橱 · 玩家自制非官方工具</span>
+      <span class="home__credit">数据来自星布谷地 WIKI（CC BY-SA 4.0）· 美术版权归米哈游所有</span>
+    </footer>
   </main>
 </template>
 
@@ -469,6 +472,10 @@ function retryLoad(): void {
   position: relative;
   z-index: 1;
   flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
   margin-top: auto;
   padding-top: clamp(12px, 2vh, 20px);
   font-size: 12px;
@@ -476,6 +483,12 @@ function retryLoad(): void {
   text-align: center;
   color: var(--muted);
   opacity: 0.82;
+}
+
+.home__credit {
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
 }
 
 @media (max-width: 560px) {

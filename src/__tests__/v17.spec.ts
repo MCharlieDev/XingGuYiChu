@@ -7,6 +7,7 @@ import {
   MAX_CUSTOM_SUITS,
   useWardrobeStore,
 } from '../stores/wardrobe';
+import { decodeSuitCode, encodeSuitCode, SuitCodeError, SUIT_NAME_MAX_LENGTH } from '../lib/suitCode';
 import { SUIT_GROUP_LABEL } from '../types';
 
 /** 在 Mock 的基础上补齐所有部位与眉眼，方便验证随机搭配与自定义套装 */
@@ -289,5 +290,102 @@ describe('自定义套装：saveCustomSuit / applyCustomSuit / renameCustomSuit 
     storage.setItem(CUSTOM_SUITS_STORAGE_KEY, JSON.stringify({ version: 2, suits: [saved] }));
     const wrongVersion = await freshStore();
     expect(wrongVersion.customSuits).toEqual([]);
+  });
+});
+
+describe('自定义套装导出码（XGYSUIT1）', () => {
+  const snapshot = {
+    clothing: ['top-001', 'bottom-001'],
+    hair: { itemId: 'hair-001', colorId: 'hair-pink' },
+    brow: null,
+    eye: { itemId: 'eye-001', colorId: 'eye-violet' },
+  } as const;
+
+  it('前缀带版本号，可无损编解码，同一套得到同一串码', () => {
+    const code = encodeSuitCode('周末逛集市', snapshot);
+    expect(code.startsWith('XGYSUIT1.')).toBe(true);
+    expect(code.split('.')).toHaveLength(3);
+    expect(encodeSuitCode('周末逛集市', snapshot)).toBe(code);
+    expect(decodeSuitCode(code)).toEqual({ version: 1, name: '周末逛集市', snapshot });
+  });
+
+  it('名称会去空白并限制长度，空名用默认值', () => {
+    expect(decodeSuitCode(encodeSuitCode('   ', snapshot)).name).toBe('未命名套装');
+    const long = '星'.repeat(SUIT_NAME_MAX_LENGTH + 8);
+    expect(decodeSuitCode(encodeSuitCode(long, snapshot)).name).toBe('星'.repeat(SUIT_NAME_MAX_LENGTH));
+  });
+
+  it('改坏校验值 / 改版本号 / 乱写内容都会被拒绝', () => {
+    const code = encodeSuitCode('测试', snapshot);
+    const [tag, body, checksum] = code.split('.');
+    const bodyEnd = body!.slice(0, -1) + (body!.endsWith('A') ? 'B' : 'A');
+    expect(() => decodeSuitCode(`${tag}.${bodyEnd}.${checksum}`)).toThrow(SuitCodeError);
+    expect(() => decodeSuitCode(`${tag === 'XGYSUIT1' ? 'XGYSUIT2' : 'XGYSUIT1'}.${body}.${checksum}`)).toThrow(/不支持的套装码版本/);
+    expect(() => decodeSuitCode('hello world')).toThrow(/套装码格式不正确/);
+    expect(() => decodeSuitCode(`${tag}.${body}.${'0'.repeat(7)}`)).toThrow(/校验值/);
+  });
+
+  it('内层搭配被改坏时给出中文错误（载荷校验通过也救不了）', () => {
+    // 直接构造一个版本/校验都对、但内层分享码是假的套装码
+    const bad = btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, n: '坏码', c: 'XGYG2.not-a-real-code' }))))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+    // 复用被测模块自己的校验算法太绕，这里直接走 encodeSuitCode 后再检查错误路径：改内层不现实，改用空 c
+    const emptyC = btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, n: '空码', c: '' }))))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+    // 校验值用与 suitCode 相同的 FNV-1a 算法：直接从 lib 导入 fnv1a32
+    return import('../lib/shareCode').then(({ fnv1a32 }) => {
+      expect(() => decodeSuitCode(`XGYSUIT1.${emptyC}.${fnv1a32(emptyC)}`)).toThrow(/缺少内层搭配分享码/);
+      expect(() => decodeSuitCode(`XGYSUIT1.${bad}.${fnv1a32(bad)}`)).toThrow(/搭配内容有问题|数据段/);
+    });
+  });
+
+  it('store：导出当前存下的套装，再导入到另一台设备的新 store', async () => {
+    const store = await freshStore();
+    store.selectClothing('top-001');
+    store.selectMakeup('hair', 'hair-001');
+    store.setMakeupColor('hair', 'hair-pink');
+    const saved = store.saveCustomSuit('跨设备套装');
+    const code = store.exportCustomSuit(saved.id);
+    expect(code.startsWith('XGYSUIT1.')).toBe(true);
+
+    // 模拟「另一台设备」：清空本地存档后重新建 store
+    storage.clear();
+    const other = await freshStore();
+    other.selectClothing('acc-head-001');
+    const before = other.outfitSnapshot;
+    const imported = other.importCustomSuit(code);
+    expect(imported.name).toBe('跨设备套装');
+    expect(imported.snapshot).toEqual(saved.snapshot);
+    expect(imported.id).not.toBe(saved.id);
+    expect(other.customSuits).toHaveLength(1);
+    // 导入不改变当前搭配
+    expect(other.outfitSnapshot).toEqual(before);
+    // 导入的套装也能穿
+    other.applyCustomSuit(imported.id);
+    expect(other.outfitSnapshot).toEqual(saved.snapshot);
+    // 存在本地存档里
+    expect(JSON.parse(storage.getItem(CUSTOM_SUITS_STORAGE_KEY) ?? '{}').suits).toHaveLength(1);
+  });
+
+  it('store：数据里不存在的物品会在导入时被拒绝，且不写入', async () => {
+    const store = await freshStore();
+    const code = encodeSuitCode('幽灵套装', { clothing: ['top-099'], hair: null, brow: null, eye: null });
+    expect(() => store.importCustomSuit(code)).toThrow(/top-099.*不在当前衣橱数据中/);
+    expect(store.customSuits).toHaveLength(0);
+  });
+
+  it('store：套装码乱写 / 版本不对 / 达到上限都会报错', async () => {
+    const store = await freshStore();
+    expect(() => store.importCustomSuit('随便写的')).toThrow(/无法导入自定义套装/);
+    const code = encodeSuitCode('上限', { clothing: ['top-001'], hair: null, brow: null, eye: null });
+    for (let i = 0; i < MAX_CUSTOM_SUITS; i += 1) {
+      store.importCustomSuit(code);
+    }
+    expect(store.customSuits).toHaveLength(MAX_CUSTOM_SUITS);
+    expect(() => store.importCustomSuit(code)).toThrow(`最多保存 ${MAX_CUSTOM_SUITS} 套`);
   });
 });

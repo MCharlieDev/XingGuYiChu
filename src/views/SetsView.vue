@@ -8,7 +8,7 @@
  * - 套装清单用 VirtualGrid 单列虚拟滚动，不再分页。
  * - 妆发不算服装：不出现在这页的列表与筛选里，只在「我的搭配」/ 试衣间妆发页签里切换。
  */
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import SiteHeader from '../components/SiteHeader.vue';
 import WardrobeTabs from '../components/WardrobeTabs.vue';
@@ -22,6 +22,7 @@ import { useWardrobeStore, type CustomSuit } from '../stores/wardrobe';
 import { matchesSuitKeyword } from '../stores/wiki';
 import { useMediaQuery } from '../composables/useMediaQuery';
 import { useToast } from '../composables/useToast';
+import { copyText } from '../lib/clipboard';
 import {
   MAKEUP_KINDS,
   SUIT_GROUP_LABEL,
@@ -181,6 +182,71 @@ function confirmDelete(): void {
   toast.success(`已删除「${suit.name}」`);
 }
 
+// —— 自定义套装：导出 / 导入（套装码 XGYSUIT1，自带版本号与校验值） ——
+const exportTarget = ref<CustomSuit | null>(null);
+const exportCode = ref('');
+const exportCopied = ref(false);
+const importOpen = ref(false);
+const importCode = ref('');
+const importError = ref('');
+let exportResetTimer: number | null = null;
+
+function openExport(suit: CustomSuit): void {
+  try {
+    exportCode.value = store.exportCustomSuit(suit.id);
+    exportCopied.value = false;
+    exportTarget.value = suit;
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : '这套自定义套装暂时无法导出');
+  }
+}
+
+function closeExport(): void {
+  exportTarget.value = null;
+}
+
+async function copyExportCode(): Promise<void> {
+  const ok = await copyText(exportCode.value);
+  if (!ok) {
+    toast.error('复制失败，请长按选中套装码后手动复制');
+    return;
+  }
+  exportCopied.value = true;
+  toast.success('套装码已复制');
+  if (exportResetTimer !== null) window.clearTimeout(exportResetTimer);
+  exportResetTimer = window.setTimeout(() => {
+    exportCopied.value = false;
+    exportResetTimer = null;
+  }, 2000);
+}
+
+function openImport(): void {
+  sheetOpen.value = false;
+  importCode.value = '';
+  importError.value = '';
+  importOpen.value = true;
+}
+
+function closeImport(): void {
+  importOpen.value = false;
+  importError.value = '';
+}
+
+function confirmImport(): void {
+  try {
+    const suit = store.importCustomSuit(importCode.value);
+    importOpen.value = false;
+    importError.value = '';
+    toast.success(`已导入自定义套装「${suit.name}」`);
+  } catch (error) {
+    importError.value = error instanceof Error ? error.message : '套装码格式不正确，导入失败';
+  }
+}
+
+onBeforeUnmount(() => {
+  if (exportResetTimer !== null) window.clearTimeout(exportResetTimer);
+});
+
 function goDisplay(): void {
   sheetOpen.value = false;
   void router.push({ name: 'display' });
@@ -339,19 +405,30 @@ onMounted(() => {
                 <span class="suit-group__count">{{ groupCounts[group] }}</span>
               </button>
             </div>
-            <button
-              v-if="suitGroup === 'custom'"
-              type="button"
-              class="btn btn-soft suit-groups__save"
-              :disabled="selectedCount === 0"
-              :title="selectedCount === 0 ? '先挑几件喜欢的衣服或妆发' : '把当前这一整套存下来'"
-              @click="openSave"
-            >
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              存为自定义套装
-            </button>
+            <div v-if="suitGroup === 'custom'" class="suit-groups__actions">
+              <button
+                type="button"
+                class="btn btn-soft suit-groups__save"
+                @click="openImport"
+              >
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 4v11M7.5 11.5 12 16l4.5-4.5M5 20h14" />
+                </svg>
+                导入套装
+              </button>
+              <button
+                type="button"
+                class="btn btn-soft suit-groups__save"
+                :disabled="selectedCount === 0"
+                :title="selectedCount === 0 ? '先挑几件喜欢的衣服或妆发' : '把当前这一整套存下来'"
+                @click="openSave"
+              >
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                存为自定义套装
+              </button>
+            </div>
           </div>
 
           <div class="workspace__summary">
@@ -422,6 +499,7 @@ onMounted(() => {
                   <div class="custom-suit__actions">
                     <button type="button" class="btn btn-primary custom-suit__wear" @click="applyCustom(item)">穿上这套</button>
                     <button type="button" class="btn btn-paper custom-suit__btn" @click="openRename(item)">重命名</button>
+                    <button type="button" class="btn btn-paper custom-suit__btn" @click="openExport(item)">导出</button>
                     <button type="button" class="btn btn-danger-outline custom-suit__btn" @click="deleteTarget = item">删除</button>
                   </div>
                 </div>
@@ -535,6 +613,55 @@ onMounted(() => {
       <template #footer>
         <button type="button" class="btn btn-quiet" @click="renameTarget = null">取消</button>
         <button type="submit" form="rename-suit-form" class="btn btn-primary">保存名字</button>
+      </template>
+    </ModalDialog>
+
+    <!-- 导出自定义套装（XGYSUIT1 套装码，自带版本号与校验值） -->
+    <ModalDialog v-if="exportTarget !== null" title="导出自定义套装" wide @close="closeExport">
+      <div class="suit-code">
+        <p class="suit-code__lead">
+          把这段套装码发给朋友，或在「导入套装」里粘贴，就能还原「{{ exportTarget.name }}」这一整套。
+        </p>
+        <pre class="suit-code__code" aria-label="套装码" tabindex="0">{{ exportCode }}</pre>
+        <p class="suit-code__note">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v5.5M12 7.5v.2" />
+          </svg>
+          <span>套装码格式为 XGYSUIT1（版本 1），自带校验值；只包含这一套的搭配，不包含任何账号信息。</span>
+        </p>
+      </div>
+      <template #footer>
+        <button type="button" class="btn btn-quiet" @click="closeExport">关闭</button>
+        <button type="button" class="btn btn-primary" data-autofocus @click="copyExportCode">{{ exportCopied ? '已复制' : '复制套装码' }}</button>
+      </template>
+    </ModalDialog>
+
+    <!-- 导入自定义套装 -->
+    <ModalDialog v-if="importOpen" title="导入自定义套装" @close="closeImport">
+      <form id="import-suit-form" class="suit-form" @submit.prevent="confirmImport">
+        <p class="suit-form__lead">
+          粘贴别人分享的套装码（XGYSUIT1 开头）。导入后只会加入「自定义套装」列表，不会立刻替换你当前的搭配。
+        </p>
+        <label class="suit-form__field">
+          <span class="suit-form__label">套装码</span>
+          <textarea
+            v-model="importCode"
+            class="suit-form__input suit-code__input"
+            rows="3"
+            placeholder="粘贴 XGYSUIT1. 开头的套装码"
+            maxlength="4096"
+            autocomplete="off"
+            spellcheck="false"
+            data-autofocus
+          ></textarea>
+        </label>
+        <p v-if="importError !== ''" class="suit-form__error" role="alert">{{ importError }}</p>
+        <p class="suit-form__hint">会对照当前衣橱数据检查物品与颜色；导入的套装和手动保存的一样，只存在这台设备。</p>
+      </form>
+      <template #footer>
+        <button type="button" class="btn btn-quiet" @click="closeImport">取消</button>
+        <button type="submit" form="import-suit-form" class="btn btn-primary">导入套装</button>
       </template>
     </ModalDialog>
 
@@ -1319,6 +1446,83 @@ onMounted(() => {
     position: absolute;
     inset: -5px -2px;
     border-radius: var(--r-pill);
+  }
+}
+
+/* ---------- 自定义套装：导入 / 导出 ---------- */
+.suit-groups__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.suit-code {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.suit-code__lead {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+
+.suit-code__code {
+  max-height: 170px;
+  margin: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.65;
+  letter-spacing: 0.02em;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+.suit-code__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.suit-code__note svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.suit-form__input.suit-code__input {
+  height: auto;
+  min-height: 92px;
+  padding: 10px 14px;
+  resize: vertical;
+  line-height: 1.6;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  word-break: break-all;
+}
+
+@media (max-width: 560px) {
+  .suit-groups__actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .suit-groups__actions .suit-groups__save {
+    flex: 1 1 0;
+    width: auto;
   }
 }
 </style>
