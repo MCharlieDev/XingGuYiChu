@@ -105,7 +105,7 @@ function toggleSource(value: AcquisitionChannel): void {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--ink);
@@ -120,7 +120,7 @@ function toggleSource(value: AcquisitionChannel): void {
   border-radius: var(--r-pill);
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -184,7 +184,7 @@ function toggleSource(value: AcquisitionChannel): void {
   border-radius: var(--r-pill);
   background: var(--surface-2);
   color: var(--ink-soft);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
@@ -208,7 +208,7 @@ function toggleSource(value: AcquisitionChannel): void {
 
 .filter-group__hint {
   margin-top: 9px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.65;
   color: var(--muted);
 }

@@ -34,6 +34,8 @@ const ariaLabel = computed(() =>
 <style scoped>
 .theme-toggle {
   display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   border-radius: 999px;
   flex: none;
 }
@@ -42,6 +44,8 @@ const ariaLabel = computed(() =>
   position: relative;
   display: inline-grid;
   grid-template-columns: 1fr 1fr;
+  align-items: center;
+  min-height: 44px;
   padding: 3px;
   border-radius: 999px;
   background: var(--surface-2);
@@ -73,7 +77,7 @@ const ariaLabel = computed(() =>
   gap: 4px;
   padding: 5px 10px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
   color: var(--muted);

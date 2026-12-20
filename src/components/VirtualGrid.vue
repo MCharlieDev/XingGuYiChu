@@ -82,6 +82,15 @@ function measureRow(el: unknown): void {
 }
 
 let resizeObserver: ResizeObserver | null = null;
+/** ResizeObserver 的回调里直接改列数会再触发行高变化，浏览器可能报 "ResizeObserver loop"；推迟到下一帧再量 */
+let resizeFrame = 0;
+
+function syncWidth(): void {
+  const el = rootEl.value;
+  if (el === null) return;
+  containerWidth.value = el.clientWidth;
+  updateScrollMargin();
+}
 
 function onWindowResize(): void {
   updateScrollMargin();
@@ -137,8 +146,11 @@ onMounted(() => {
   updateScrollMargin();
   if (typeof ResizeObserver !== 'undefined' && rootEl.value !== null) {
     resizeObserver = new ResizeObserver(() => {
-      containerWidth.value = rootEl.value?.clientWidth ?? 0;
-      updateScrollMargin();
+      if (resizeFrame !== 0) return;
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        syncWidth();
+      });
     });
     resizeObserver.observe(rootEl.value);
   }
@@ -149,6 +161,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
   resizeObserver = null;
+  if (resizeFrame !== 0) {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = 0;
+  }
   window.removeEventListener('resize', onWindowResize);
 });
 </script>

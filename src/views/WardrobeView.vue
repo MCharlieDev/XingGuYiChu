@@ -11,7 +11,7 @@
  * - 宽屏右侧是「我的搭配」（OutfitPanel），窄屏改用底部悬浮 dock + 抽屉；
  * - 散件网格是窗口虚拟滚动（VirtualGrid）：不再分页，只渲染视口附近的行。
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import SiteHeader from '../components/SiteHeader.vue';
 import WardrobeTabs from '../components/WardrobeTabs.vue';
@@ -228,22 +228,38 @@ watch(isWide, (wide) => {
 const catbarEl = ref<HTMLElement | null>(null);
 const catbarHasMore = ref(false);
 const catbarHasLeft = ref(false);
+/** 饰品细分条在窄屏下同样单行横滑 + 两侧渐隐 */
+const accbarEl = ref<HTMLElement | null>(null);
+const accbarHasMore = ref(false);
+const accbarHasLeft = ref(false);
 let catbarObserver: ResizeObserver | null = null;
+let accbarObserver: ResizeObserver | null = null;
 
-function updateCatbarFade(): void {
-  const el = catbarEl.value;
+function syncBarFade(el: HTMLElement | null, hasMore: Ref<boolean>, hasLeft: Ref<boolean>): void {
   if (el === null) {
-    catbarHasMore.value = false;
-    catbarHasLeft.value = false;
+    hasMore.value = false;
+    hasLeft.value = false;
     return;
   }
-  catbarHasMore.value = el.scrollWidth - el.clientWidth - el.scrollLeft > 2;
-  catbarHasLeft.value = el.scrollLeft > 2;
+  hasMore.value = el.scrollWidth - el.clientWidth - el.scrollLeft > 2;
+  hasLeft.value = el.scrollLeft > 2;
 }
 
-/** 鼠标滚轮 / 触控板纵向滚动落在页签条上时，转成横向滚动；到两端后放行给页面 */
-function onCatbarWheel(event: WheelEvent): void {
-  const el = catbarEl.value;
+function updateCatbarFade(): void {
+  syncBarFade(catbarEl.value, catbarHasMore, catbarHasLeft);
+}
+
+function updateAccbarFade(): void {
+  syncBarFade(accbarEl.value, accbarHasMore, accbarHasLeft);
+}
+
+function updateBarsFade(): void {
+  updateCatbarFade();
+  updateAccbarFade();
+}
+
+/** 鼠标滚轮 / 触控板纵向滚动落在横条上时，转成横向滚动；到两端后放行给页面 */
+function scrollBarByWheel(el: HTMLElement | null, event: WheelEvent): void {
   if (el === null || el.scrollWidth - el.clientWidth <= 2) return;
   if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
   const delta = event.deltaMode === 1 ? event.deltaY * 32 : event.deltaY;
@@ -251,6 +267,14 @@ function onCatbarWheel(event: WheelEvent): void {
   el.scrollLeft = before + delta;
   // 只有确实还能滚（没有到边）才拦截，避免把页面滚动困在页签条里
   if (el.scrollLeft !== before) event.preventDefault();
+}
+
+function onCatbarWheel(event: WheelEvent): void {
+  scrollBarByWheel(catbarEl.value, event);
+}
+
+function onAccbarWheel(event: WheelEvent): void {
+  scrollBarByWheel(accbarEl.value, event);
 }
 
 /** 键盘方向键 / Home / End 切换大类页签，并把焦点带到新页签 */
@@ -277,23 +301,68 @@ function onCatbarKeydown(event: KeyboardEvent): void {
   });
 }
 
+/** 饰品细分条同样支持方向键 / Home / End 切换，并把焦点和滚动都带到新选项 */
+function onAccbarKeydown(event: KeyboardEvent): void {
+  const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+  if (!keys.includes(event.key)) return;
+  const options = ACC_SLOT_OPTIONS;
+  const current = options.findIndex((item) => item.value === store.accessoryFilter);
+  if (current === -1) return;
+  event.preventDefault();
+  let next = current;
+  if (event.key === 'ArrowLeft') next = (current - 1 + options.length) % options.length;
+  if (event.key === 'ArrowRight') next = (current + 1) % options.length;
+  if (event.key === 'Home') next = 0;
+  if (event.key === 'End') next = options.length - 1;
+  const target = options[next];
+  if (target === undefined) return;
+  store.setAccessoryFilter(target.value);
+  void nextTick(() => {
+    const buttons = accbarEl.value?.querySelectorAll<HTMLButtonElement>('.acc-chip');
+    buttons?.[next]?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    buttons?.[next]?.focus({ preventScroll: true });
+    updateAccbarFade();
+  });
+}
+
+function observeAccbar(): void {
+  accbarObserver?.disconnect();
+  accbarObserver = null;
+  if (typeof ResizeObserver !== 'undefined' && accbarEl.value !== null) {
+    accbarObserver = new ResizeObserver(() => updateAccbarFade());
+    accbarObserver.observe(accbarEl.value);
+  }
+  updateAccbarFade();
+}
+
+watch(
+  () => store.categoryTab,
+  async () => {
+    await nextTick();
+    observeAccbar();
+  },
+);
+
 onMounted(() => {
   if (store.status === 'idle') void store.loadWardrobe();
-  window.addEventListener('resize', updateCatbarFade);
+  window.addEventListener('resize', updateBarsFade);
   void nextTick(updateCatbarFade);
   if (typeof ResizeObserver !== 'undefined' && catbarEl.value !== null) {
     catbarObserver = new ResizeObserver(() => updateCatbarFade());
     catbarObserver.observe(catbarEl.value);
   }
+  observeAccbar();
   if (typeof document !== 'undefined' && document.fonts) {
-    void document.fonts.ready.then(() => updateCatbarFade());
+    void document.fonts.ready.then(() => updateBarsFade());
   }
 });
 
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', updateCatbarFade);
+  window.removeEventListener('resize', updateBarsFade);
   catbarObserver?.disconnect();
   catbarObserver = null;
+  accbarObserver?.disconnect();
+  accbarObserver = null;
 });
 </script>
 
@@ -312,7 +381,6 @@ onBeforeUnmount(() => {
         </div>
 
         <label class="search">
-          <span class="sr-only">搜索散件服饰</span>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="6.5" />
             <path d="M16 16l4.5 4.5" />
@@ -321,6 +389,7 @@ onBeforeUnmount(() => {
             v-model="keywordModel"
             class="search__input"
             type="search"
+            aria-label="搜索散件服饰"
             placeholder="搜索散件名称或 ID"
             autocomplete="off"
             autocapitalize="off"
@@ -400,22 +469,33 @@ onBeforeUnmount(() => {
           <!-- 饰品页签的细分部位：背饰 / 头饰 / 面饰 / 手饰 / 耳饰 / 手持物 -->
           <div
             v-if="store.categoryTab === 'accessory'"
-            class="accbar"
-            role="group"
-            aria-label="饰品细分部位"
+            class="accbar-wrap"
+            :class="{ 'has-more': accbarHasMore, 'has-left': accbarHasLeft }"
           >
-            <span class="accbar__label">细分</span>
-            <div class="accbar__opts">
-              <button
-                v-for="option in ACC_SLOT_OPTIONS"
-                :key="option.value"
-                type="button"
-                class="acc-chip"
-                :class="{ 'is-active': store.accessoryFilter === option.value }"
-                :aria-pressed="store.accessoryFilter === option.value"
-                @click="store.setAccessoryFilter(option.value)"
-              >{{ option.label }}</button>
+            <div
+              ref="accbarEl"
+              class="accbar"
+              role="group"
+              aria-label="饰品细分部位"
+              @scroll.passive="updateAccbarFade"
+              @wheel="onAccbarWheel"
+              @keydown="onAccbarKeydown"
+            >
+              <span class="accbar__label">细分</span>
+              <div class="accbar__opts">
+                <button
+                  v-for="option in ACC_SLOT_OPTIONS"
+                  :key="option.value"
+                  type="button"
+                  class="acc-chip"
+                  :class="{ 'is-active': store.accessoryFilter === option.value }"
+                  :aria-pressed="store.accessoryFilter === option.value"
+                  @click="store.setAccessoryFilter(option.value)"
+                >{{ option.label }}</button>
+              </div>
             </div>
+            <span class="accbar__fade accbar__fade--left" aria-hidden="true"></span>
+            <span class="accbar__fade" aria-hidden="true"></span>
           </div>
 
           <!-- 页签内筛选：桌面端风格常驻、获取途径折叠；窄屏收进「筛选」抽屉 -->
@@ -654,7 +734,7 @@ onBeforeUnmount(() => {
 
 .workspace__eyebrow {
   margin-bottom: 5px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.24em;
   color: var(--muted);
@@ -716,7 +796,7 @@ onBeforeUnmount(() => {
   border: 0;
   background: transparent;
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .search__input:focus-visible {
@@ -790,7 +870,7 @@ onBeforeUnmount(() => {
   position: relative;
   /* 深色分类条与其两侧渐隐共用的底色（星夜主题由下方 :global 覆盖） */
   --catbar-fade-color: #3b332e;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
 .catbar {
@@ -858,7 +938,7 @@ onBeforeUnmount(() => {
   padding: 0 12px;
   border-radius: var(--r-pill);
   color: #f3e7d5;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -881,7 +961,7 @@ onBeforeUnmount(() => {
 }
 
 .cat-tab__count {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   opacity: 0.72;
@@ -898,15 +978,58 @@ onBeforeUnmount(() => {
 }
 
 /* ---------- 饰品细分部位条（头饰 / 面饰 / 耳饰 / 背饰 / 手饰 / 手持物） ---------- */
+.accbar-wrap {
+  position: relative;
+  --accbar-fade-color: color-mix(in srgb, var(--surface-2) 55%, var(--card));
+  margin-bottom: 10px;
+}
+
 .accbar {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  margin-bottom: 10px;
   padding: 10px 14px 11px;
   border: 1px dashed var(--line-strong);
   border-radius: 18px;
-  background: color-mix(in srgb, var(--surface-2) 55%, var(--card));
+  background: var(--accbar-fade-color);
+}
+
+/* 窄屏横向滑动时，两侧渐隐提示「那边还有细分选项」 */
+.accbar__fade {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: block;
+  width: 42px;
+  border-radius: 0 18px 18px 0;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--accbar-fade-color) 0%, transparent),
+    var(--accbar-fade-color) 72%
+  );
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.accbar-wrap.has-more .accbar__fade:not(.accbar__fade--left) {
+  opacity: 1;
+}
+
+.accbar__fade--left {
+  right: auto;
+  left: 0;
+  border-radius: 18px 0 0 18px;
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--accbar-fade-color) 0%, transparent),
+    var(--accbar-fade-color) 72%
+  );
+}
+
+.accbar-wrap.has-left .accbar__fade--left {
+  opacity: 1;
 }
 
 .accbar__label {
@@ -934,7 +1057,7 @@ onBeforeUnmount(() => {
   border-radius: var(--r-pill);
   background: var(--card);
   color: var(--ink-soft);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -1013,7 +1136,7 @@ onBeforeUnmount(() => {
   border-radius: var(--r-pill);
   background: var(--surface-2);
   color: var(--ink-soft);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
@@ -1041,7 +1164,7 @@ onBeforeUnmount(() => {
   align-items: center;
   align-self: flex-start;
   gap: 4px;
-  height: 22px;
+  height: 28px;
   margin-left: 64px;
   padding: 0;
   color: var(--primary);
@@ -1069,7 +1192,7 @@ onBeforeUnmount(() => {
   border-radius: var(--r-pill);
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.3;
 }
@@ -1099,7 +1222,7 @@ onBeforeUnmount(() => {
 
 .workspace__count strong {
   margin: 0 2px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
@@ -1112,7 +1235,7 @@ onBeforeUnmount(() => {
 .workspace__reset {
   flex: none;
   padding: 4px 2px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--primary);
   text-decoration: underline;
@@ -1123,7 +1246,7 @@ onBeforeUnmount(() => {
   display: none;
   align-items: center;
   gap: 5px;
-  height: 34px;
+  height: 44px;
   padding: 0 13px;
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
@@ -1143,7 +1266,7 @@ onBeforeUnmount(() => {
   border-radius: var(--r-pill);
   background: var(--primary);
   color: var(--on-primary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
 }
@@ -1294,7 +1417,7 @@ onBeforeUnmount(() => {
   flex: 0 0 auto;
   height: 44px;
   padding: 0 18px;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .filter-foot__done {
@@ -1321,13 +1444,13 @@ onBeforeUnmount(() => {
 .confirm__cancel {
   height: 42px;
   padding: 0 20px;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .confirm__ok {
   height: 42px;
   padding: 0 22px;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 /* ---------- 响应式 ---------- */
@@ -1354,6 +1477,36 @@ onBeforeUnmount(() => {
 
   .catbar::-webkit-scrollbar {
     display: none;
+  }
+
+  /* 窄屏：饰品细分条同样只留一行、横向滑动 + 两侧渐隐 */
+  .accbar {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 36px 8px 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .accbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .accbar__label {
+    width: auto;
+    padding-top: 0;
+  }
+
+  .accbar__opts {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+
+  .acc-chip {
+    flex: 0 0 auto;
   }
 
   .cat-tab {
@@ -1434,7 +1587,7 @@ onBeforeUnmount(() => {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--muted);
   }
 
@@ -1476,7 +1629,7 @@ onBeforeUnmount(() => {
   }
 
   .workspace__lead {
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   .catbar {
@@ -1485,7 +1638,7 @@ onBeforeUnmount(() => {
   }
 
   .cat-tab {
-    height: 34px;
+    height: 44px;
     gap: 5px;
     padding: 0 10px;
     font-size: 13px;
@@ -1494,6 +1647,10 @@ onBeforeUnmount(() => {
   .cat-tab__icon {
     width: 15px;
     height: 15px;
+  }
+
+  .accbar {
+    padding: 7px 34px 7px 10px;
   }
 }
 </style>

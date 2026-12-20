@@ -288,7 +288,7 @@ function toggleSuit(): void {
   border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--bg-elevated) 82%, transparent);
   color: var(--ink-soft);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
   backdrop-filter: blur(4px);
@@ -335,7 +335,7 @@ function toggleSuit(): void {
   border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--bg-elevated) 82%, transparent);
   color: var(--ink-soft);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   backdrop-filter: blur(4px);
@@ -362,13 +362,17 @@ function toggleSuit(): void {
 
 .suit__name {
   margin: 0;
-  font-size: 19px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: 0.01em;
 }
 
 .suit__link {
+  display: inline-block;
+  /* 文字只有 21px 高，补上下内边距把可点区域撑到 44px 以上（负外边距抵消占位） */
+  margin-block: -12px;
+  padding-block: 12px;
   color: var(--ink);
   text-decoration: none;
 }
@@ -385,12 +389,12 @@ function toggleSuit(): void {
   align-items: center;
   gap: 4px 10px;
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 
 .suit__meta .mono {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.02em;
   opacity: 0.9;
 }
@@ -415,6 +419,16 @@ function toggleSuit(): void {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.mini-tag {
+  padding: 1.5px 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .suit__parts {
@@ -477,7 +491,7 @@ function toggleSuit(): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--ink);
@@ -487,7 +501,7 @@ function toggleSuit(): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--muted);
 }
@@ -498,7 +512,7 @@ function toggleSuit(): void {
   border-radius: var(--r-pill);
   background: var(--card);
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
@@ -516,7 +530,7 @@ function toggleSuit(): void {
 }
 
 .suit__note {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.65;
   color: var(--muted);
 }
@@ -575,7 +589,7 @@ function toggleSuit(): void {
 .suit__detail {
   min-height: 40px;
   padding: 0 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -585,9 +599,9 @@ function toggleSuit(): void {
 }
 
 .suit__btn {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 18px;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 @media (max-width: 640px) {
@@ -614,17 +628,17 @@ function toggleSuit(): void {
     top: 6px;
     left: 6px;
     padding: 1px 7px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .suit__art-count {
     bottom: 6px;
     padding: 1px 8px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .suit__name {
-    font-size: 17px;
+    font-size: 16px;
   }
 
   .suit__parts {
@@ -637,6 +651,15 @@ function toggleSuit(): void {
 
   .suit__btn {
     flex: 1 1 auto;
+  }
+
+  .suit__more {
+    min-height: 44px;
+  }
+
+  .suit__detail,
+  .suit__btn {
+    min-height: 44px;
   }
 
   .suit__foot {

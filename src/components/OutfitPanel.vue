@@ -145,7 +145,7 @@ function randomizeOutfit(): void {
 }
 
 .outfit__eyebrow {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.24em;
   color: var(--muted);
@@ -154,7 +154,7 @@ function randomizeOutfit(): void {
 .outfit__title {
   margin-top: 3px;
   font-family: var(--font-display);
-  font-size: 23px;
+  font-size: 22px;
   font-weight: 400;
   line-height: 1.25;
   letter-spacing: 0.05em;
@@ -168,7 +168,7 @@ function randomizeOutfit(): void {
   border-radius: var(--r-pill);
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.5;
   white-space: nowrap;
@@ -220,7 +220,7 @@ function randomizeOutfit(): void {
 .slot__label {
   flex: none;
   width: 34px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.02em;
   color: var(--muted);
   white-space: nowrap;
@@ -237,7 +237,7 @@ function randomizeOutfit(): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -267,7 +267,7 @@ function randomizeOutfit(): void {
 
 .outfit__empty-hint {
   padding: 10px 2px 2px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.65;
   color: var(--muted);
 }
@@ -289,14 +289,14 @@ function randomizeOutfit(): void {
   width: 100%;
   height: 46px;
   padding: 0 16px;
-  font-size: 14.5px;
+  font-size: 14px;
 }
 
 .outfit__generate {
   width: 100%;
   height: 42px;
   padding: 0 16px;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .outfit__row {
@@ -310,7 +310,7 @@ function randomizeOutfit(): void {
   width: auto;
   height: 40px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .outfit__clear {

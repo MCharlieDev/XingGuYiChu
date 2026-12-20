@@ -543,7 +543,7 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -647,7 +647,7 @@ onMounted(() => {
 }
 
 .detail__eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.22em;
   color: var(--muted);
@@ -680,7 +680,7 @@ onMounted(() => {
 
 .detail__lead {
   margin-top: 14px;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.8;
   color: var(--ink-soft);
 }
@@ -713,7 +713,7 @@ onMounted(() => {
 
 .field__label {
   padding-top: 2px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
   letter-spacing: 0.02em;
@@ -726,7 +726,7 @@ onMounted(() => {
   gap: 8px 10px;
   margin: 0;
   min-height: 24px;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.7;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -787,7 +787,7 @@ onMounted(() => {
   border-radius: 8px;
   background: transparent;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   opacity: 0.5;
   line-height: 1;
@@ -801,7 +801,7 @@ onMounted(() => {
 }
 
 .value-size-text {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink-soft);
 }
 
@@ -851,7 +851,7 @@ onMounted(() => {
 
 .palette__text small {
   margin-top: 1px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -871,7 +871,7 @@ onMounted(() => {
   min-width: 200px;
   height: 48px;
   padding: 0 26px;
-  font-size: 14.5px;
+  font-size: 14px;
 }
 
 .detail__hint {
@@ -918,7 +918,7 @@ onMounted(() => {
 }
 
 .pager__link small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 

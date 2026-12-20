@@ -191,7 +191,7 @@ onBeforeUnmount(() => {
 
 .dialog__body {
   margin-top: 14px;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.7;
   color: var(--ink-soft);
 }

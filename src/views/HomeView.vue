@@ -106,7 +106,6 @@ function retryLoad(): void {
       </div>
 
       <form class="home__import" novalidate @submit.prevent="submitImport">
-        <label class="sr-only" for="home-share-code">导入搭配码</label>
         <div class="home__import-box" :class="{ 'is-invalid': importError !== null }">
           <svg class="home__import-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M10.5 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2" />
@@ -117,6 +116,7 @@ function retryLoad(): void {
             v-model="code"
             class="home__import-input"
             type="text"
+            aria-label="导入搭配码"
             autocomplete="off"
             autocapitalize="characters"
             spellcheck="false"
@@ -236,7 +236,7 @@ function retryLoad(): void {
 
 .home__subtitle {
   margin-top: clamp(6px, 1.2vh, 12px);
-  font-size: clamp(12px, 1.15vw, 13.5px);
+  font-size: clamp(12px, 1.15vw, 13px);
   font-weight: 500;
   letter-spacing: 0.24em;
   padding-left: 0.24em;
@@ -390,7 +390,7 @@ function retryLoad(): void {
   border-radius: 999px;
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
   transition:
@@ -414,7 +414,7 @@ function retryLoad(): void {
   gap: 6px;
   margin-top: 8px;
   padding: 0 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.55;
   text-align: left;
   color: var(--danger);
@@ -437,14 +437,14 @@ function retryLoad(): void {
   min-height: 20px;
   margin-top: clamp(12px, 2.2vh, 20px);
   padding-left: 0.1em;
-  font-size: 12.5px;
+  font-size: 13px;
   letter-spacing: 0.1em;
   color: var(--muted);
 }
 
 .home__count strong {
   margin: 0 2px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
@@ -463,7 +463,7 @@ function retryLoad(): void {
   flex: none;
   margin-top: auto;
   padding-top: clamp(12px, 2vh, 20px);
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-align: center;
   color: var(--muted);
@@ -497,11 +497,11 @@ function retryLoad(): void {
 
   .home__import-box {
     padding-left: 15px;
-    height: 50px;
+    height: 56px;
   }
 
   .home__import-input {
-    font-size: 13.5px;
+    font-size: 13px;
   }
 
   .home__import-submit {

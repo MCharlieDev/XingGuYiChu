@@ -328,7 +328,7 @@ function pickColor(colorId: string): void {
 .rail__title {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1.2;
   letter-spacing: 0.06em;
   color: var(--ink);
@@ -402,7 +402,7 @@ function pickColor(colorId: string): void {
   border: 1px solid transparent;
   border-radius: var(--r-pill);
   background: transparent;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1;
   color: var(--ink-soft);
@@ -453,7 +453,7 @@ function pickColor(colorId: string): void {
 }
 
 .rail__count {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.02em;
   color: var(--muted);
   white-space: nowrap;
@@ -501,7 +501,7 @@ function pickColor(colorId: string): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.35;
   color: var(--ink);
@@ -515,7 +515,7 @@ function pickColor(colorId: string): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--muted);
 }
@@ -561,7 +561,7 @@ function pickColor(colorId: string): void {
 }
 
 .rail__colors-title {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--ink-soft);
@@ -572,7 +572,7 @@ function pickColor(colorId: string): void {
   padding: 8px 10px;
   border: 1px dashed var(--line);
   border-radius: 12px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--muted);
 }
@@ -615,7 +615,7 @@ function pickColor(colorId: string): void {
 
 .rail__note {
   margin-top: 12px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.65;
   color: var(--muted);
 }
@@ -635,7 +635,7 @@ function pickColor(colorId: string): void {
   }
 
   .rail__title {
-    font-size: 21px;
+    font-size: 22px;
   }
 
   .rail__groups {

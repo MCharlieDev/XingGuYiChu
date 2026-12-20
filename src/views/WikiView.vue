@@ -247,7 +247,6 @@ onMounted(() => {
       <template v-else>
         <!-- 搜索框 -->
         <label class="wiki__search">
-          <span class="sr-only">搜索图鉴条目</span>
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="6.5" />
             <path d="M16 16l4.5 4.5" />
@@ -256,6 +255,7 @@ onMounted(() => {
             v-model="keywordModel"
             class="wiki__search-input"
             type="search"
+            aria-label="搜索图鉴条目"
             placeholder="搜索名称或编号，如 top-001"
             autocomplete="off"
             autocapitalize="off"
@@ -471,7 +471,7 @@ onMounted(() => {
 
 .wiki__eyebrow {
   margin-bottom: 5px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.24em;
   color: var(--muted);
@@ -520,7 +520,7 @@ onMounted(() => {
 
 .wiki__stats-sub {
   margin-top: 5px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
   letter-spacing: 0.02em;
 }
@@ -562,7 +562,7 @@ onMounted(() => {
   border: 0;
   background: transparent;
   color: var(--ink);
-  font-size: 14.5px;
+  font-size: 14px;
 }
 
 .wiki__search-input:focus-visible {
@@ -615,7 +615,7 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
+  height: 44px;
   padding: 0 16px;
   border-radius: var(--r-pill);
   color: var(--ink-soft);
@@ -639,7 +639,7 @@ onMounted(() => {
 }
 
 .seg__count {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   opacity: 0.62;
@@ -661,7 +661,7 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 40px;
+  height: 44px;
   padding: 0 14px 0 16px;
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
@@ -700,7 +700,7 @@ onMounted(() => {
   border-radius: var(--r-pill);
   background: var(--primary);
   color: var(--on-primary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
 }
@@ -713,7 +713,7 @@ onMounted(() => {
 
 .wiki__count strong {
   margin: 0 2px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
@@ -721,7 +721,7 @@ onMounted(() => {
 
 .wiki__reset {
   padding: 4px 2px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--primary);
   text-decoration: underline;
@@ -762,7 +762,7 @@ onMounted(() => {
   align-items: flex-start;
   gap: 6px;
   margin-top: 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.7;
   color: var(--muted);
 }
@@ -791,7 +791,7 @@ onMounted(() => {
 }
 
 .wiki-filters__title {
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -862,7 +862,7 @@ onMounted(() => {
   border-radius: var(--r-pill);
   background: var(--bg-elevated);
   color: var(--ink-soft);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1;
   transition:

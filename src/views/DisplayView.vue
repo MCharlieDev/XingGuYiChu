@@ -249,6 +249,8 @@ let copyTimer: ReturnType<typeof setTimeout> | null = null;
 /** 展示卡元素：保存图片时以它作为截图范围 */
 const posterRef = ref<HTMLElement | null>(null);
 const savingImage = ref(false);
+/** 海报底部的搭配码平时折叠；展开可查看，保存图片时会临时展开并拍进图片 */
+const posterCodeOpen = ref(false);
 
 async function copyCode(): Promise<void> {
   if (!hasOutfit.value) return;
@@ -277,8 +279,11 @@ async function savePosterImage(): Promise<void> {
   const poster = posterRef.value;
   if (poster === null) return;
   savingImage.value = true;
+  const wasCodeOpen = posterCodeOpen.value;
+  posterCodeOpen.value = true;
   poster.classList.add('is-exporting');
   try {
+    await nextTick();
     if (document.fonts !== undefined) await document.fonts.ready;
     const { toPng } = await import('html-to-image');
     const dataUrl = await toPng(poster, { pixelRatio: 2, cacheBust: true });
@@ -293,6 +298,7 @@ async function savePosterImage(): Promise<void> {
   } catch {
     toast.error('保存失败，可能是图片加载异常或浏览器不支持，请稍后再试');
   } finally {
+    posterCodeOpen.value = wasCodeOpen;
     poster.classList.remove('is-exporting');
     savingImage.value = false;
   }
@@ -464,7 +470,30 @@ onBeforeUnmount(() => {
               <h3 class="poster__label">搭配码</h3>
               <span class="poster__count">{{ clothingCount }} 件服饰 · {{ makeupCount }} 项妆发</span>
             </div>
-            <p class="poster__code mono" aria-label="搭配码">{{ shareCode }}</p>
+            <button
+              type="button"
+              class="poster__code-toggle"
+              :aria-expanded="posterCodeOpen"
+              aria-controls="poster-code"
+              @click="posterCodeOpen = !posterCodeOpen"
+            >
+              <span>{{ posterCodeOpen ? '收起搭配码' : '查看搭配码' }}</span>
+              <svg
+                viewBox="0 0 24 24"
+                width="13"
+                height="13"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                :class="{ 'is-open': posterCodeOpen }"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+            <p v-show="posterCodeOpen" id="poster-code" class="poster__code mono" aria-label="搭配码">{{ shareCode }}</p>
             <p class="poster__disclaimer">星谷衣橱 · 玩家自制非官方工具 ｜ 搭配码为演示占位，仅在本工具内还原</p>
           </footer>
         </template>
@@ -520,7 +549,7 @@ onBeforeUnmount(() => {
 
 .display__eyebrow {
   margin-bottom: 5px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.24em;
   color: var(--muted);
@@ -551,9 +580,9 @@ onBeforeUnmount(() => {
 }
 
 .display__actions .btn {
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 18px;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .display__actions .btn:disabled {
@@ -628,7 +657,8 @@ onBeforeUnmount(() => {
 
 /* 导出图片时临时隐藏交互元素与选中描边，成品更干净（截图后即移除） */
 .poster.is-exporting .modes,
-.poster.is-exporting .poster__stage-hint {
+.poster.is-exporting .poster__stage-hint,
+.poster.is-exporting .poster__code-toggle {
   display: none;
 }
 
@@ -705,7 +735,7 @@ onBeforeUnmount(() => {
   border-radius: var(--r-pill);
   background: var(--accent-soft);
   color: var(--ink-soft);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -716,7 +746,7 @@ onBeforeUnmount(() => {
   border: 1px dashed var(--line-strong);
   border-radius: var(--r-pill);
   background: var(--surface-2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--muted);
@@ -726,7 +756,7 @@ onBeforeUnmount(() => {
 /* ---------- 舞台标题 ---------- */
 .poster__kicker {
   margin-bottom: 4px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.24em;
   color: var(--accent);
@@ -920,7 +950,7 @@ onBeforeUnmount(() => {
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   color: var(--ink-soft);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.6;
@@ -938,7 +968,7 @@ onBeforeUnmount(() => {
 }
 
 .look-piece__name {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--ink);
@@ -946,14 +976,14 @@ onBeforeUnmount(() => {
 }
 
 .look-piece--primary .look-piece__name {
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .look-piece__color {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--muted);
 }
@@ -971,7 +1001,7 @@ onBeforeUnmount(() => {
   z-index: 1;
   margin-top: 14px;
   text-align: center;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.6;
   letter-spacing: 0.02em;
   color: var(--muted);
@@ -980,7 +1010,7 @@ onBeforeUnmount(() => {
 /* ---------- 妆发配色 ---------- */
 .poster__label {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.12em;
   line-height: 1.4;
@@ -1005,7 +1035,7 @@ onBeforeUnmount(() => {
   padding: 5px 12px 5px 8px;
   border-radius: var(--r-pill);
   background: var(--surface-2);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--ink-soft);
@@ -1023,7 +1053,7 @@ onBeforeUnmount(() => {
 .palette-chip em {
   font-style: normal;
   font-weight: 500;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -1046,9 +1076,38 @@ onBeforeUnmount(() => {
 }
 
 .poster__count {
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.02em;
   color: var(--muted);
+}
+
+.poster__code-toggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.poster__code-toggle:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.poster__code-toggle svg {
+  transition: transform 0.18s ease;
+}
+
+.poster__code-toggle svg.is-open {
+  transform: rotate(180deg);
 }
 
 .poster__code {
@@ -1056,7 +1115,7 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   background: var(--surface-2);
   color: var(--ink-soft);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.7;
   letter-spacing: 0.01em;
   word-break: break-all;
@@ -1064,7 +1123,7 @@ onBeforeUnmount(() => {
 }
 
 .poster__disclaimer {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--muted);
   text-align: center;
@@ -1082,14 +1141,14 @@ onBeforeUnmount(() => {
 }
 
 .poster__state-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--ink);
 }
 
 .poster__state-text {
   max-width: 380px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--muted);
   overflow-wrap: anywhere;
@@ -1237,14 +1296,14 @@ onBeforeUnmount(() => {
   }
 
   .modes__btn {
-    min-height: 28px;
+    min-height: 44px;
     padding: 0 10px;
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   .poster__stamp {
     padding: 4px 10px;
-    font-size: 10.5px;
+    font-size: 12px;
   }
 
   .poster__stage {
@@ -1255,7 +1314,7 @@ onBeforeUnmount(() => {
 
   .poster__stage-hint {
     margin-top: 12px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .look {
@@ -1294,7 +1353,7 @@ onBeforeUnmount(() => {
     top: 6px;
     left: 6px;
     padding: 1px 7px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .poster__tape {
@@ -1307,7 +1366,7 @@ onBeforeUnmount(() => {
   }
 
   .poster__code {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 </style>

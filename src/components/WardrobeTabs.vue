@@ -61,7 +61,7 @@ const tabs = computed<
   color: var(--muted);
   font-size: 14px;
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.3;
   letter-spacing: 0.02em;
   text-decoration: none;
   transition:
@@ -85,7 +85,7 @@ const tabs = computed<
   border-radius: var(--r-pill);
   background: var(--surface-3);
   color: var(--ink-soft);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
@@ -97,7 +97,7 @@ const tabs = computed<
 }
 
 .wtabs__hint {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--muted);
   opacity: 0.85;
@@ -108,16 +108,20 @@ const tabs = computed<
   opacity: 1;
 }
 
+.wtabs__label {
+  padding-block: 1px;
+}
+
 @media (max-width: 560px) {
   .wtabs {
     margin-top: 12px;
   }
 
   .wtabs__tab {
-    min-height: 38px;
+    min-height: 44px;
     gap: 6px;
     padding: 0 13px;
-    font-size: 13.5px;
+    font-size: 13px;
   }
 
   .wtabs__hint {

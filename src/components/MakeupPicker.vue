@@ -331,7 +331,7 @@ function unequip(row: KindRow): void {
   border-radius: var(--r-pill);
   background: var(--surface-2);
   color: var(--ink-soft);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -365,7 +365,7 @@ function unequip(row: KindRow): void {
 .makeup-item__name {
   flex: 1;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -378,7 +378,7 @@ function unequip(row: KindRow): void {
   background: var(--card);
   box-shadow: 0 0 0 1px var(--line-strong);
   color: var(--primary);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.4;
 }
@@ -397,7 +397,7 @@ function unequip(row: KindRow): void {
 
 .makeup-add__label {
   margin-right: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -525,7 +525,7 @@ function unequip(row: KindRow): void {
 }
 
 .picker__tone-title {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -567,14 +567,14 @@ function unequip(row: KindRow): void {
 
 .picker__label {
   margin: 2px 0 0;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--muted);
 }
 
 .picker__hint {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.7;
   color: var(--ink-soft);
 }
@@ -630,7 +630,7 @@ function unequip(row: KindRow): void {
 .picker-item__name {
   flex: 1;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -642,7 +642,7 @@ function unequip(row: KindRow): void {
   border-radius: var(--r-pill);
   background: var(--card);
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -677,7 +677,7 @@ function unequip(row: KindRow): void {
   padding: 14px 12px;
   border: 1px dashed var(--line);
   border-radius: var(--r-sm);
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
   text-align: center;
 }

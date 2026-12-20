@@ -267,7 +267,6 @@ onMounted(() => {
         </div>
 
         <label class="search">
-          <span class="sr-only">搜索套装</span>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="6.5" />
             <path d="M16 16l4.5 4.5" />
@@ -276,6 +275,7 @@ onMounted(() => {
             v-model="keyword"
             class="search__input"
             type="search"
+            aria-label="搜索套装"
             placeholder="搜索套装名、编号或组件名"
             autocomplete="off"
             autocapitalize="off"
@@ -595,7 +595,7 @@ onMounted(() => {
 
 .workspace__eyebrow {
   margin-bottom: 5px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.24em;
   color: var(--muted);
@@ -653,7 +653,7 @@ onMounted(() => {
   border: 0;
   background: transparent;
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .search__input:focus-visible {
@@ -746,7 +746,7 @@ onMounted(() => {
 
 .workspace__count strong {
   margin: 0 2px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
@@ -759,7 +759,7 @@ onMounted(() => {
 .workspace__reset {
   flex: none;
   padding: 4px 2px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--primary);
   text-decoration: underline;
@@ -791,11 +791,11 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
+  height: 44px;
   padding: 0 12px;
   border-radius: var(--r-pill);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -825,7 +825,7 @@ onMounted(() => {
   border-radius: var(--r-pill);
   background: var(--surface-3);
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -839,7 +839,7 @@ onMounted(() => {
   flex: none;
   height: 38px;
   padding: 0 14px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 /* ---------- 自定义套装卡片 ---------- */
@@ -882,13 +882,13 @@ onMounted(() => {
   background: var(--card);
   box-shadow: 0 0 0 1px var(--line);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
 }
 
 .custom-suit__count {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -911,7 +911,7 @@ onMounted(() => {
   border-radius: var(--r-pill);
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   line-height: 1.5;
@@ -920,7 +920,7 @@ onMounted(() => {
 .custom-suit__name {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 20px;
+  font-size: 16px;
   line-height: 1.3;
   letter-spacing: 0.03em;
   color: var(--ink);
@@ -929,7 +929,7 @@ onMounted(() => {
 
 .custom-suit__meta {
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--muted);
 }
@@ -949,7 +949,7 @@ onMounted(() => {
 .custom-suit__btn {
   height: 38px;
   padding: 0 12px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 @media (min-width: 760px) {
@@ -1015,13 +1015,13 @@ onMounted(() => {
 }
 
 .suit-form__error {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--danger);
 }
 
 .suit-form__hint {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.65;
   color: var(--muted);
 }
@@ -1154,13 +1154,13 @@ onMounted(() => {
 .confirm__cancel {
   height: 42px;
   padding: 0 20px;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .confirm__ok {
   height: 42px;
   padding: 0 22px;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 /* ---------- 响应式 ---------- */
@@ -1240,7 +1240,7 @@ onMounted(() => {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--muted);
   }
 
@@ -1301,7 +1301,7 @@ onMounted(() => {
   }
 
   .workspace__lead {
-    font-size: 12.5px;
+    font-size: 13px;
   }
 }
 </style>

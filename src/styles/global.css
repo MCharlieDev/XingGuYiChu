@@ -26,6 +26,14 @@
   --r-xl: 28px;
   --r-pill: 999px;
   --ease-out: cubic-bezier(0.22, 0.8, 0.3, 1);
+  /* 版面字号阶梯：界面只用这 7 级，避免同一屏出现十几种字号 */
+  --fs-2xs: 12px;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 22px;
+  --fs-display: clamp(26px, 2.8vw, 34px);
 }
 
 /* ---------- 晨光衣帽间 ---------- */
@@ -39,7 +47,8 @@
   --surface-3: #ede3d1;
   --ink: #3b332e;
   --ink-soft: #5c5148;
-  --muted: #857a70;
+  /* 辅助文字统一在暖纸/卡片/选中底上都达到 4.5:1 的对比度（原 #857a70 在浅底上不足） */
+  --muted: #6b6157;
   --primary: #3f6a55;
   --primary-strong: #335745;
   --on-primary: #fff9ee;

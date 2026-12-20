@@ -291,7 +291,7 @@ const swatchAria = computed(() => {
   border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--card) 72%, transparent);
   color: var(--tint-ink);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.5;
   letter-spacing: 0.04em;
@@ -308,7 +308,7 @@ const swatchAria = computed(() => {
   border-radius: var(--r-pill);
   background: var(--card);
   color: var(--primary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.5;
   box-shadow: var(--shadow-xs);
@@ -325,7 +325,7 @@ const swatchAria = computed(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: 0.01em;
@@ -343,7 +343,7 @@ const swatchAria = computed(() => {
   border-radius: var(--r-pill);
   background: var(--surface-2);
   color: var(--ink-soft);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.5;
 }
@@ -354,7 +354,7 @@ const swatchAria = computed(() => {
   justify-content: space-between;
   gap: 8px;
   margin-top: 1px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -401,7 +401,7 @@ const swatchAria = computed(() => {
 }
 
 .wiki-tile__swatches-empty {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -441,14 +441,14 @@ const swatchAria = computed(() => {
     top: 8px;
     left: 8px;
     padding: 2px 7px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .wiki-tile__badge {
     top: 8px;
     right: 8px;
     padding: 2px 7px;
-    font-size: 10px;
+    font-size: 12px;
   }
 }
 </style>

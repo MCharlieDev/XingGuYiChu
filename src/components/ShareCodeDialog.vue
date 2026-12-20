@@ -102,7 +102,7 @@ async function copyCode(): Promise<void> {
 
 .share__summary {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
@@ -130,7 +130,7 @@ async function copyCode(): Promise<void> {
   width: 100%;
   height: 46px;
   padding: 0 16px;
-  font-size: 14.5px;
+  font-size: 14px;
 }
 
 .share__display {

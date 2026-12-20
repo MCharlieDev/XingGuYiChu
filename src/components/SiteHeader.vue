@@ -73,6 +73,7 @@ const inDisplay = computed(() => route.path.startsWith('/display'));
   display: inline-flex;
   align-items: center;
   gap: 9px;
+  min-height: 44px;
   border-radius: 12px;
   flex: none;
 }
@@ -108,10 +109,10 @@ const inDisplay = computed(() => route.path.startsWith('/display'));
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
+  min-height: 44px;
   padding: 0 16px;
   border-radius: 999px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
   transition:
@@ -150,7 +151,7 @@ const inDisplay = computed(() => route.path.startsWith('/display'));
   }
 
   .brand__name {
-    font-size: 19px;
+    font-size: 18px;
     letter-spacing: 0.02em;
   }
 
@@ -159,8 +160,9 @@ const inDisplay = computed(() => route.path.startsWith('/display'));
   }
 
   .site-nav__link {
+    min-width: 44px;
     padding: 0 11px;
-    min-height: 32px;
+    min-height: 44px;
     font-size: 13px;
   }
 }
@@ -186,7 +188,7 @@ const inDisplay = computed(() => route.path.startsWith('/display'));
 
   .site-nav__link {
     padding: 0 8px;
-    font-size: 12.5px;
+    font-size: 13px;
   }
 }
 </style>

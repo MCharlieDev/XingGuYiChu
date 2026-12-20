@@ -47,7 +47,7 @@ const { toasts, dismiss } = useToast();
   border-radius: 999px;
   background: var(--ink);
   color: var(--bg);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.4;
   box-shadow: var(--shadow-float);
