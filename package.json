@@ -1,6 +1,6 @@
 {
   "name": "xinggu-yichu",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "星谷衣橱 — 《星布谷地》玩家搭配手帐（数据来自星布谷地 bwiki）",
   "type": "module",
@@ -26,6 +26,7 @@
     "@vitejs/plugin-vue": "^6.1.2",
     "typescript": "~5.9.3",
     "vite": "^7.3.8",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.4.3"
   }

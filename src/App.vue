@@ -6,6 +6,7 @@
 import { onMounted, watch } from 'vue';
 import { RouterView, useRoute } from 'vue-router';
 import ToastHost from './components/ToastHost.vue';
+import PwaUpdateToast from './components/PwaUpdateToast.vue';
 import { initTheme } from './composables/useTheme';
 import { useWardrobeStore } from './stores/wardrobe';
 
@@ -40,4 +41,5 @@ watch(
     </Transition>
   </RouterView>
   <ToastHost />
+  <PwaUpdateToast />
 </template>

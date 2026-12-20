@@ -1,8 +1,91 @@
 import { defineConfig } from 'vitest/config';
 import vue from '@vitejs/plugin-vue';
+import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
-  plugins: [vue()],
+/**
+ * 生产构建默认挂在 GitHub Pages 的项目页 `/XingGuYiChu/` 下；
+ * 换到自定义域名 / 根路径部署时，用环境变量 BASE_PATH 覆盖（必须以 / 开头、/ 结尾）。
+ * 开发 / 测试保持根路径，避免影响本地地址与验收脚本。
+ */
+const BUILD_BASE = process.env.BASE_PATH ?? '/XingGuYiChu/';
+
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? BUILD_BASE : '/',
+  plugins: [
+    vue(),
+    VitePWA({
+      // 新 SW 就绪后不自动刷新，由 PwaUpdateToast 提示用户点「立即更新」
+      registerType: 'prompt',
+      injectRegister: null,
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      manifest: {
+        id: './',
+        name: '星谷衣橱 · 星布谷地搭配手帐',
+        short_name: '星谷衣橱',
+        description: '《星布谷地》玩家的搭配手帐：730 条服饰与妆发，筛选、搭配、分享码还原、展示卡保存，还支持离线使用。',
+        lang: 'zh-CN',
+        dir: 'ltr',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        orientation: 'any',
+        theme_color: '#fbf5ea',
+        background_color: '#fbf5ea',
+        categories: ['lifestyle', 'entertainment'],
+        icons: [
+          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'pwa-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+        shortcuts: [
+          {
+            name: '搭配工作区',
+            short_name: '搭配',
+            description: '挑散件、配妆发、生成分享码',
+            url: './#/wardrobe',
+            icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: '图鉴查询',
+            short_name: '图鉴',
+            description: '查颜色、材质、风格和获取途径',
+            url: './#/wiki',
+            icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: '试衣间',
+            short_name: '展示',
+            description: '看看今天这一套，保存成图片',
+            url: './#/display',
+            icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
+      },
+      workbox: {
+        // 应用壳 + 730 条静态数据全部预缓存：装过一次之后断网也能浏览、筛选、搭配
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,json}'],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        navigateFallback: 'index.html',
+        cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            // bwiki 物品图：看过一次就进缓存，之后秒开 / 断网也能显示已看过的图
+            urlPattern: /^https:\/\/patchwiki\.biligame\.com\/.*\.(?:png|jpe?g|webp)$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'xgyc-bwiki-images',
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
+      },
+      devOptions: {
+        // 开发时默认不注册 SW（避免热更新被缓存干扰）；要本地调 PWA 可临时改为 true
+        enabled: false,
+      },
+    }),
+  ],
   server: {
     watch: {
       // 补丁工具会在被改文件旁生成隐藏的 *.tmpdir 临时目录，开发服务器不必监听它们，
@@ -26,4 +109,4 @@ export default defineConfig({
     environment: 'node',
     include: ['src/__tests__/**/*.spec.ts'],
   },
-});
+}));

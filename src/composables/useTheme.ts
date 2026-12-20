@@ -38,6 +38,9 @@ function applyTheme(value: ThemeName): void {
   if (typeof document === 'undefined') return;
   document.documentElement.dataset['theme'] = value;
   document.documentElement.style.colorScheme = value === 'night' ? 'dark' : 'light';
+  // 让浏览器地址栏 / PWA 状态栏的颜色也跟随晨光 / 星夜
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (meta) meta.content = value === 'night' ? '#14122b' : '#fbf5ea';
 }
 
 /** 在根组件 setup 时调用一次：同步 <html data-theme> 并监听系统主题变化 */

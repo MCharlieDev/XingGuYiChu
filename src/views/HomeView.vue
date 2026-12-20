@@ -9,6 +9,7 @@ import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import WindowScene from '../components/WindowScene.vue';
 import ThemeToggle from '../components/ThemeToggle.vue';
+import PwaInstall from '../components/PwaInstall.vue';
 import { useWardrobeStore } from '../stores/wardrobe';
 import { ShareCodeError, decodeShareCode } from '../lib/shareCode';
 import { useToast } from '../composables/useToast';
@@ -145,6 +146,9 @@ function retryLoad(): void {
         </template>
         <template v-else>正在清点衣橱…</template>
       </p>
+
+      <!-- 可安装时出现「安装到桌面」；iOS Safari 显示一行添加到主屏幕的提示 -->
+      <PwaInstall class="home__pwa" />
     </section>
 
     <footer class="home__footer">星谷衣橱 · 玩家自制非官方工具</footer>
@@ -455,6 +459,10 @@ function retryLoad(): void {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.home__pwa {
+  margin-top: 12px;
 }
 
 .home__footer {
