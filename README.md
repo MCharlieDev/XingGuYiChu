@@ -113,8 +113,10 @@
 
 ## 发布与 GitHub Pages
 
-- **版本**：`package.json` 为 `1.0.2`；GitHub Release `v1.0.2` 附最新发布压缩包 [`xinggu-yichu-v1.0.2.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.0.2/xinggu-yichu-v1.0.2.zip)（约 3.2 MB，源码 + 已构建好的 `dist/`；GitHub 附件名使用 ASCII 字符），并自动带源码 zip / tar.gz。此前的 [v1.0.1](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.1) 与首个正式版 [v1.0.0](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.0) 也保留。
-- **压缩包内容**：解压得到 `星谷衣橱-v1.0.2/`——源码（与 `main` 分支 `v1.0.2` 标签一致，含 `docs/` 截图、README 等；不含 `.git` / `node_modules` / `.research` / `.cache` 等）**外加 `dist/` 预构建站点**（base 为相对路径 `./`，含 `sw.js`、`manifest.webmanifest` 与图标），可直接部署到任意静态托管。
+- **版本**：`package.json` 为 `1.0.2`；GitHub Release `v1.0.2` 附最新发布压缩包 [`xinggu-yichu-v1.0.2.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.0.2/xinggu-yichu-v1.0.2.zip)（约 0.24 MB，**只含构建产物**）与调试附件 `xinggu-yichu-v1.0.2-debug-vconsole.zip`（约 0.32 MB，同样只含构建产物，带悬浮 vConsole）；GitHub 自动带源码 zip / tar.gz。此前的 [v1.0.1](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.1) 与首个正式版 [v1.0.0](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.0) 保留旧格式附件。
+- **打包规格（自 2026-12-20 起，只打构建产物）**：上传给 TapTap 等平台的 zip 根目录直接是 `dist/` 的内容——`index.html`、`assets/`、`manifest.webmanifest`、`sw.js`、图标等，**不再包含仓库源码**。仓库根的 `index.html` 是 Vite 开发入口（`<script type="module" src="/src/main.ts">`），被平台当作静态入口加载时会白屏并报「资源加载失败：…/src/main.ts」。历史那种「源码 + `dist/`」的整仓包已废弃。
+  - 一键打包：`npm run build && npm run pack:dist` → `release/xinggu-yichu-<version>.zip`；可用 `npm run pack:dist -- --out release/<name>.zip` 指定文件名。脚本 `scripts/pack-dist.mjs` 使用 `fflate`，会校验 `dist/index.html` 不再引用 `/src/main.ts`，并拒绝打包空的 / 不完整的 `dist/`。
+  - 调试版也按同样规格打包（`debug/vconsole` 分支的 `dist/` 根目录含 `debug/vconsole.min.js`），不并入主链。
 - **GitHub Pages 部署**：`main` push → Actions 工作流 `.github/workflows/deploy-pages.yml`（Node 24、`npm ci`、typecheck、test、build、upload-pages-artifact、deploy-pages）；仓库 Pages 源已设为「GitHub Actions」。访问地址：<https://mcharliedev.github.io/XingGuYiChu/>。
 - **bwiki 数据自动更新**：`.github/workflows/update-data.yml` —— 手动 `workflow_dispatch` 或每周一 02:00 UTC 定时，`npm run data:update` 通过 MediaWiki API 拉最新两页数据，校验通过且数据有变化时自动提交并推送 `src/data/wardrobe.json`，再由 Pages 工作流重新部署。平时也可以在本地跑 `npm run data:update` 后自己提交。
 - **手动触发**：Actions 页可 `workflow_dispatch` 重新部署。
@@ -126,13 +128,14 @@
 ├─ .github/workflows/
 │  ├─ deploy-pages.yml        # GitHub Pages：typecheck → test → build → deploy
 │  └─ update-data.yml         # bwiki 数据巡检/更新（手动 + 每周一 02:00 UTC）→ 有变化才提交
-├─ index.html                # 挂载点 + 首屏前内联主题脚本 + PWA 元信息
+├─ index.html                # 开发入口（引用 /src/main.ts）；发布包用的是构建后的 dist/index.html
 ├─ vite.config.ts            # Vue + VitePWA（manifest / Workbox）+ Vitest；base 取 BASE_PATH
 ├─ package.json / package-lock.json
 ├─ scripts/
 │  ├─ update-wiki.mjs       # 推荐：bwiki MediaWiki API（action=parse）→ 校验 → 重建 → 对比
 │  ├─ fetch-wiki.mjs        # 备用：抓取 bwiki HTML 列表页 → .cache/wiki/
-│  └─ build-data.mjs        # 解析缓存 → src/data/wardrobe.json
+│  ├─ build-data.mjs        # 解析缓存 → src/data/wardrobe.json
+│  └─ pack-dist.mjs         # 发布打包：只把 dist/ 打成 zip（根目录即 index.html）
 ├─ public/                   # favicon.svg / pwa-192 / pwa-512 / maskable / apple-touch-icon
 ├─ docs/
 │  ├─ screenshots/           # README 介绍截图（9 张）

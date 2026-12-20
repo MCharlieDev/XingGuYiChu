@@ -14,7 +14,8 @@
     "data:update": "node scripts/update-wiki.mjs",
     "data:check": "node scripts/update-wiki.mjs --check",
     "data:fetch": "node scripts/fetch-wiki.mjs",
-    "data:build": "node scripts/build-data.mjs"
+    "data:build": "node scripts/build-data.mjs",
+    "pack:dist": "node scripts/pack-dist.mjs"
   },
   "dependencies": {
     "@tanstack/vue-virtual": "^3.14.4",
@@ -26,6 +27,7 @@
   "devDependencies": {
     "@types/node": "^24.0.0",
     "@vitejs/plugin-vue": "^6.1.2",
+    "fflate": "^0.8.4",
     "typescript": "~5.9.3",
     "vite": "^7.3.8",
     "vite-plugin-pwa": "^2.0.0",

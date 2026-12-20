@@ -2,6 +2,12 @@
 
 > 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.0.2 及更早的版本说明与历史验收档案，供追溯。
 
+## 未发布 · 打包规格修正（2026-12-20）
+
+- **打包只含构建产物**：`xinggu-yichu-v1.0.2.zip` 与调试附件 `xinggu-yichu-v1.0.2-debug-vconsole.zip` 已替换为「zip 根目录 = `dist/` 内容」的包（`index.html`、`assets/`、`manifest.webmanifest`、`sw.js` 等），不再把仓库源码与根目录的开发版 `index.html` 打进包里。后者引用 `/src/main.ts`，被 TapTap 之类平台当静态入口加载时会白屏，并在 vConsole 中报「资源加载失败：…/src/main.ts」。
+- **新增 `npm run pack:dist`**：`scripts/pack-dist.mjs`（`fflate`，devDependency）在 `npm run build` 之后把 `dist/` 打成 `release/xinggu-yichu-<version>.zip`，带 `--out` 指定路径；会校验 `dist/index.html` 不含 `/src/main.ts`。README「发布与 GitHub Pages」「目录结构」已同步。
+- **调试版**：`debug/vconsole` 分支（不并入 `main`）在同样打包规格的基础上加悬浮 vConsole 与启动失败兜底面板（显示 Chrome 版本 / UA / 捕获到的报错）；附件同样挂在 v1.0.2 Release 下。
+
 ## V1.0.2 · 数据更新与流畅度提升（2026-12-20）
 
 v1.0.1 之后积累的三批改进，本版起随发布包一并提供（Release `v1.0.2`）。
