@@ -6,7 +6,7 @@
 
 - **PWA 渐进式应用**：接入 `vite-plugin-pwa`（Workbox `generateSW`），新增 Web App Manifest 与 192 / 512 / maskable / apple-touch / favicon 图标；Service Worker 预缓存全部页面、资源与 730 条数据，**断网也能查图鉴、逛衣橱、搭套装**；新增「发现新版本 · 立即更新」提示与首页「安装到桌面」入口（iOS 给出手动添加提示）；`theme-color` 随晨光 / 星夜主题切换。
 - **GitHub Pages 自动部署**：新增 `.github/workflows/deploy-pages.yml`（Node 24 · `npm ci` · typecheck · test · `BASE_PATH=/XingGuYiChu/` build · upload-pages-artifact · deploy-pages），每次 `main` push 自动发布到 <https://mcharliedev.github.io/XingGuYiChu/>。构建 `base` 改由 `BASE_PATH` 环境变量控制（默认 `/XingGuYiChu/`，开发时始终为 `/`）。
-- **文档与发布**：README 重写为介绍式（9 张真实页面截图 + 功能清单 + 安装 / 部署说明）；本文件收纳历次版本说明与旧验收档案；`package.json` 升至 `1.0.0`；GitHub Release `v1.0.0` 附 `星谷衣橱-v1.0.0.zip`（源码 + 预构建 `dist/`）。
+- **文档与发布**：README 重写为介绍式（9 张真实页面截图 + 功能清单 + 安装 / 部署说明）；本文件收纳历次版本说明与旧验收档案；`package.json` 升至 `1.0.0`；GitHub Release `v1.0.0` 附 `xinggu-yichu-v1.0.0.zip`（约 3.06 MB，源码 + 预构建 `dist/`）。
 - **验证**：typecheck 通过、Vitest 7 文件 116 用例通过、`build` 通过（SW 预缓存 36 个独立文件 / 约 0.8 MB）；线上首页、730 条数据、manifest、SW 接管、断网刷新与工作区加载均实测通过。
 
 ## 历史版本说明（V1.8.2 及以前）

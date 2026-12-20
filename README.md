@@ -108,7 +108,7 @@
 
 ## 发布与 GitHub Pages
 
-- **版本**：`package.json` 为 `1.0.0`；GitHub Release `v1.0.0` 附正式发布压缩包 `星谷衣橱-v1.0.0.zip`（源码 + 已构建好的 `dist/`），并自动带源码 zip / tar.gz。
+- **版本**：`package.json` 为 `1.0.0`；GitHub Release `v1.0.0` 附正式发布压缩包 [`xinggu-yichu-v1.0.0.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.0.0/xinggu-yichu-v1.0.0.zip)（约 3.06 MB，源码 + 已构建好的 `dist/`；GitHub 附件名使用 ASCII 字符），并自动带源码 zip / tar.gz。
 - **压缩包内容**：解压得到 `星谷衣橱-v1.0.0/`——源码（与 `main` 分支 `v1.0.0` 标签一致，含 `docs/` 截图、README 等；不含 `.git` / `node_modules` / `.research` / `.cache` 等）**外加 `dist/` 预构建站点**（base 为 `/XingGuYiChu/`，含 `sw.js`、`manifest.webmanifest` 与图标），可直接部署到任意静态托管。
 - **GitHub Pages 部署**：`main` push → Actions 工作流 `.github/workflows/deploy-pages.yml`（Node 24、`npm ci`、typecheck、test、`npm run build` with `BASE_PATH=/XingGuYiChu/`、upload-pages-artifact、deploy-pages）；仓库 Pages 源已设为「GitHub Actions」。访问地址：<https://mcharliedev.github.io/XingGuYiChu/>。
 - **手动触发**：Actions 页可 `workflow_dispatch` 重新部署。
