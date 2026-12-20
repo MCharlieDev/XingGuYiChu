@@ -255,6 +255,31 @@ function pickColor(colorId: string): void {
           <span class="rail__count">{{ candidates.length }} 件可选</span>
         </div>
 
+        <!-- 妆发：颜色在款式前面。已穿上时展开固定色盘，换款后颜色会重置为新款默认色 -->
+        <div v-if="swatchViews.length > 0" class="rail__colors">
+          <p class="rail__colors-title">换色 · {{ activeLabel }}</p>
+          <div class="swatches" role="group" :aria-label="`${activeLabel}颜色`">
+            <button
+              v-for="swatch in swatchViews"
+              :key="swatch.id"
+              type="button"
+              class="swatch"
+              :class="{ 'is-active': swatch.active }"
+              :style="{ '--swatch': swatch.hex }"
+              :disabled="!swatch.supported"
+              :aria-pressed="swatch.active"
+              :aria-label="swatch.supported ? swatch.name : `${swatch.name}（当前物品不支持）`"
+              :title="swatchTitle(swatch)"
+              @click="pickColor(swatch.id)"
+            >
+              <svg v-if="swatch.active" viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4.5 10.5l3.6 3.6 7.4-8" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p v-else-if="isMakeup" class="rail__colors-hint">先选一款{{ activeLabel }}，再回来换颜色。</p>
+
         <ul v-if="candidates.length > 0" class="rail-list">
           <li v-for="candidate in candidates" :key="candidate.id">
             <button
@@ -280,31 +305,7 @@ function pickColor(colorId: string): void {
         </ul>
         <p v-else class="rail__empty">这个部位还没有可选的单品，等数据补全后会出现在这里。</p>
 
-        <!-- 妆发：已穿上时展开固定色盘，可当场换色 -->
-        <div v-if="swatchViews.length > 0" class="rail__colors">
-          <p class="rail__colors-title">换色 · {{ activeLabel }}</p>
-          <div class="swatches" role="group" :aria-label="`${activeLabel}颜色`">
-            <button
-              v-for="swatch in swatchViews"
-              :key="swatch.id"
-              type="button"
-              class="swatch"
-              :class="{ 'is-active': swatch.active }"
-              :style="{ '--swatch': swatch.hex }"
-              :disabled="!swatch.supported"
-              :aria-pressed="swatch.active"
-              :aria-label="swatch.supported ? swatch.name : `${swatch.name}（当前物品不支持）`"
-              :title="swatchTitle(swatch)"
-              @click="pickColor(swatch.id)"
-            >
-              <svg v-if="swatch.active" viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4.5 10.5l3.6 3.6 7.4-8" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <p class="rail__note">妆发颜色可从固定色盘里换；服饰的颜色、材质由游戏固定。</p>
+        <p class="rail__note">妆发先挑颜色再挑款式，换款会回到新款默认色；服饰的颜色、材质由游戏固定。</p>
       </template>
     </div>
   </aside>
@@ -552,9 +553,11 @@ function pickColor(colorId: string): void {
 }
 
 .rail__colors {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--line);
+  margin-bottom: 12px;
+  padding: 10px 11px 11px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
 }
 
 .rail__colors-title {
@@ -562,6 +565,16 @@ function pickColor(colorId: string): void {
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--ink-soft);
+}
+
+.rail__colors-hint {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--muted);
 }
 
 .swatches {

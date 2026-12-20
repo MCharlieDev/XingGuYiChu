@@ -52,10 +52,13 @@ const colorDot = computed(() => CLOTHING_COLOR_HEX[props.item.colors[0] ?? 'grey
 
 /** 真实物品图：有 image 就显示，加载失败时自动回退到占位字形 */
 const imageFailed = ref(false);
+/** 真实图是否已加载完成（加载中显示流光占位并淡入） */
+const imageLoaded = ref(false);
 watch(
   () => props.item.image,
   () => {
     imageFailed.value = false;
+    imageLoaded.value = false;
   },
 );
 const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value);
@@ -74,18 +77,20 @@ const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value
     :aria-pressed="selectable ? selected : undefined"
     @click="emit('activate')"
   >
-    <span class="item-card__art">
+    <span class="item-card__art" :class="{ 'is-image-loading': showImage && !imageLoaded }">
       <span class="item-card__cat">{{ categoryLabel }}</span>
       <span class="item-card__ring" aria-hidden="true"></span>
       <span class="item-card__glyph" :class="{ 'has-image': showImage }">
         <img
           v-if="showImage"
           class="item-card__img"
+          :class="{ 'is-loaded': imageLoaded }"
           :src="item.image"
           alt=""
           loading="lazy"
           decoding="async"
           draggable="false"
+          @load="imageLoaded = true"
           @error="imageFailed = true"
         />
         <ItemGlyph v-else :kind="slot" />
@@ -159,6 +164,32 @@ const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value
   background: var(--tint-bg);
 }
 
+.item-card__art.is-image-loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--card) 58%, transparent) 50%,
+    transparent 80%
+  );
+  background-size: 220% 100%;
+  animation: card-shimmer 1.15s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes card-shimmer {
+  from {
+    background-position: 180% 0;
+  }
+
+  to {
+    background-position: -40% 0;
+  }
+}
+
 .item-card__ring {
   position: absolute;
   width: 58%;
@@ -175,6 +206,7 @@ const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value
 
 .item-card__glyph {
   position: relative;
+  z-index: 2;
   display: block;
   width: 44%;
   height: 56%;
@@ -196,13 +228,19 @@ const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value
   height: 100%;
   object-fit: contain;
   filter: drop-shadow(0 8px 12px rgba(40, 30, 20, 0.16));
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.item-card__img.is-loaded {
+  opacity: 1;
 }
 
 .item-card__cat {
   position: absolute;
   top: 10px;
   left: 10px;
-  z-index: 1;
+  z-index: 2;
   padding: 3px 9px;
   border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--card) 72%, transparent);
@@ -219,7 +257,7 @@ const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value
   position: absolute;
   top: 9px;
   right: 9px;
-  z-index: 1;
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 25px;

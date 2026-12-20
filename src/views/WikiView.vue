@@ -4,11 +4,13 @@
  * - 只读浏览：搜索（名称/编号）+ 全部/散件/套装/妆发 四个入口 + 六个散件维度筛选（品类/风格/材质/颜色/获取途径/尺码）；
  * - 套装不是散件，不参与维度筛选（只按关键词，含组件名）；妆发同样只在「妆发」或未加筛选的「全部」里出现；
  * - 点卡片进入 /wiki/:id 详情页；图鉴里的筛选与工作区互不影响，也不会改动当前搭配；
- * - 筛选面板默认收起，保持页面像「搜索 + 卡片」那样简单；已选条件以可移除胶囊展示。
+ * - 筛选面板默认收起，保持页面像「搜索 + 卡片」那样简单；已选条件以可移除胶囊展示；
+ * - 结果用窗口虚拟滚动（VirtualGrid）：不再分页，只渲染视口附近的行，筛选/搜索变化后回到结果开头。
  */
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import SiteHeader from '../components/SiteHeader.vue';
 import ItemTile from '../components/ItemTile.vue';
+import VirtualGrid from '../components/VirtualGrid.vue';
 import { useWardrobeStore } from '../stores/wardrobe';
 import {
   useWikiStore,
@@ -58,23 +60,6 @@ const wiki = useWikiStore();
 const filtersOpen = ref(false);
 
 /** 图鉴全量 730 条：首屏只渲染 48 张卡，底部「加载更多」增量追加 */
-const PAGE_SIZE = 48;
-const visibleCount = ref(PAGE_SIZE);
-const visibleEntries = computed(() => wiki.entries.slice(0, visibleCount.value));
-const remainingCount = computed(() => Math.max(0, wiki.entries.length - visibleCount.value));
-
-/** 搜索 / 分类 / 筛选变化后，回到第一页 */
-watch(
-  () => wiki.entries,
-  () => {
-    visibleCount.value = PAGE_SIZE;
-  },
-);
-
-function showMoreEntries(): void {
-  visibleCount.value += PAGE_SIZE;
-}
-
 /** 把 LABEL 映射表转成选项数组（保持映射表的声明顺序） */
 function toOptions<K extends string>(labels: Readonly<Record<K, string>>): { value: K; label: string }[] {
   return (Object.keys(labels) as K[]).map((value) => ({ value, label: labels[value] }));
@@ -431,18 +416,13 @@ onMounted(() => {
           </div>
         </section>
 
-        <!-- 结果 -->
-        <ul v-if="wiki.entries.length > 0" class="wiki-grid" aria-label="图鉴条目">
-          <li v-for="entry in visibleEntries" :key="entry.key" class="wiki-grid__cell">
-            <ItemTile :item="entry.item" />
-          </li>
-        </ul>
-
-        <div v-if="remainingCount > 0" class="load-more">
-          <button type="button" class="btn btn-soft load-more__btn" @click="showMoreEntries">
-            加载更多（还有 {{ remainingCount }} 条）
-          </button>
-          <span class="load-more__meta">已显示 {{ visibleEntries.length }} / {{ wiki.entries.length }} 条</span>
+        <!-- 结果：窗口虚拟滚动，不再分页 -->
+        <div v-if="wiki.entries.length > 0" class="wiki-results" aria-label="图鉴条目">
+          <VirtualGrid :items="wiki.entries" :min-column-width="168" :gap="16" :estimate-size="250">
+            <template #default="{ item }">
+              <ItemTile :item="item.item" />
+            </template>
+          </VirtualGrid>
         </div>
 
         <div v-else class="wiki__empty card">
@@ -910,36 +890,9 @@ onMounted(() => {
   box-shadow: 0 0 0 1px var(--line-strong);
 }
 
-/* ---------- 结果网格 ---------- */
-.wiki-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: clamp(10px, 1.2vw, 16px);
-  margin: 18px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.wiki-grid__cell {
-  display: flex;
-  min-width: 0;
-}
-
-.load-more {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  padding: 18px 0 2px;
-}
-
-.load-more__btn {
-  min-width: 220px;
-}
-
-.load-more__meta {
-  font-size: 12px;
-  color: var(--muted);
+/* ---------- 结果区（窗口虚拟滚动） ---------- */
+.wiki-results {
+  margin-top: 18px;
 }
 
 .wiki__footnote {

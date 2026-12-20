@@ -7,6 +7,7 @@
  *
  * 以后：舞台会先换成 2D 部件图层拼搭（图层顺序见 lib/lookStage.ts），再往后换成 3D 建模展示；
  * 2D / 3D 切换按钮就在舞台卡头右侧，3D 目前是「即将开放」的禁用入口。
+ * 卡头右侧还能把当前展示卡直接导出成 PNG 图片（html-to-image 按需加载，失败有 Toast 提示）。
  * 图片统一交给 ItemThumb：数据里填了 image 就显示真实图片，没有则显示占位插画。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -245,6 +246,9 @@ function backToStage(): void {
 
 const copied = ref(false);
 let copyTimer: ReturnType<typeof setTimeout> | null = null;
+/** 展示卡元素：保存图片时以它作为截图范围 */
+const posterRef = ref<HTMLElement | null>(null);
+const savingImage = ref(false);
 
 async function copyCode(): Promise<void> {
   if (!hasOutfit.value) return;
@@ -260,6 +264,38 @@ async function copyCode(): Promise<void> {
     copied.value = false;
     copyTimer = null;
   }, 2000);
+}
+
+/**
+ * 把展示卡保存成 PNG：
+ * - 截图前给卡片加 is-exporting，临时隐藏模式切换、操作提示、选中描边，成品更干净；
+ * - html-to-image 按需动态加载，不拖慢首屏；外链图片（patchwiki 带 CORS *）会被内联进 SVG；
+ * - 失败时清掉临时类并给出可操作的提示，不让按钮卡在「生成中」。
+ */
+async function savePosterImage(): Promise<void> {
+  if (!hasOutfit.value || savingImage.value) return;
+  const poster = posterRef.value;
+  if (poster === null) return;
+  savingImage.value = true;
+  poster.classList.add('is-exporting');
+  try {
+    if (document.fonts !== undefined) await document.fonts.ready;
+    const { toPng } = await import('html-to-image');
+    const dataUrl = await toPng(poster, { pixelRatio: 2, cacheBust: true });
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = '星谷衣橱-搭配卡.png';
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast.success('展示卡已保存为图片');
+  } catch {
+    toast.error('保存失败，可能是图片加载异常或浏览器不支持，请稍后再试');
+  } finally {
+    poster.classList.remove('is-exporting');
+    savingImage.value = false;
+  }
 }
 
 onMounted(() => {
@@ -310,12 +346,23 @@ onBeforeUnmount(() => {
             </svg>
             {{ copied ? '已复制' : '复制搭配码' }}
           </button>
+          <button
+            type="button"
+            class="btn btn-paper display__save"
+            :disabled="!hasOutfit || savingImage"
+            @click="savePosterImage"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14" />
+            </svg>
+            {{ savingImage ? '正在生成…' : '保存图片' }}
+          </button>
         </div>
       </header>
 
       <div class="room">
         <div id="display-stage" class="room__stage">
-          <article class="poster card" aria-label="试衣台">
+          <article ref="posterRef" class="poster card" aria-label="试衣台">
             <!-- 舞台卡头：标题在左，主题印章 + 2D / 3D 模式在右 -->
             <header class="poster__top">
               <div class="poster__heading-wrap">
@@ -577,6 +624,23 @@ onBeforeUnmount(() => {
   border-radius: var(--r-xl);
   background: var(--card);
   box-shadow: var(--shadow-float);
+}
+
+/* 导出图片时临时隐藏交互元素与选中描边，成品更干净（截图后即移除） */
+.poster.is-exporting .modes,
+.poster.is-exporting .poster__stage-hint {
+  display: none;
+}
+
+.poster.is-exporting .look-piece__inner,
+.poster.is-exporting .look-piece__inner.is-active {
+  border-color: var(--line);
+  box-shadow: 0 10px 24px -18px rgba(0, 0, 0, 0.35);
+}
+
+.poster.is-exporting .look-piece:nth-child(odd),
+.poster.is-exporting .look-piece:nth-child(even) {
+  transform: none;
 }
 
 .poster__top {

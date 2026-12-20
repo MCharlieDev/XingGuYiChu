@@ -158,6 +158,64 @@ function createEmptyMakeupSelection(): Record<MakeupKind, MakeupChoice | null> {
   return { hair: null, brow: null, eye: null };
 }
 
+/** 玩家手动保存的自定义套装（名称 + 当时的完整搭配快照） */
+export interface CustomSuit {
+  readonly id: string;
+  readonly name: string;
+  readonly createdAt: number;
+  readonly snapshot: OutfitSnapshot;
+}
+
+/** 自定义套装的本地存档 key（与当前搭配存档分开，互不影响） */
+export const CUSTOM_SUITS_STORAGE_KEY = 'xgyc.customsuits.v1';
+
+/** 自定义套装数量上限，避免本地存档无限增长 */
+export const MAX_CUSTOM_SUITS = 30;
+
+function isCustomSuitShape(value: unknown): value is CustomSuit {
+  if (typeof value !== 'object' || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate['id'] === 'string' &&
+    candidate['id'].length > 0 &&
+    typeof candidate['name'] === 'string' &&
+    typeof candidate['createdAt'] === 'number' &&
+    isOutfitSnapshotShape(candidate['snapshot'])
+  );
+}
+
+/** 从 localStorage 读取自定义套装；损坏或不可用时返回空数组，绝不让页面崩掉 */
+function readCustomSuits(): CustomSuit[] {
+  const storage = getBrowserStorage();
+  if (storage === null) return [];
+  try {
+    const raw = storage.getItem(CUSTOM_SUITS_STORAGE_KEY);
+    if (raw === null || raw === '') return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (typeof parsed !== 'object' || parsed === null) return [];
+    const wrapper = parsed as Record<string, unknown>;
+    if (wrapper['version'] !== 1 || !Array.isArray(wrapper['suits'])) return [];
+    return (wrapper['suits'] as unknown[]).filter(isCustomSuitShape).slice(0, MAX_CUSTOM_SUITS);
+  } catch {
+    return [];
+  }
+}
+
+function writeCustomSuits(list: readonly CustomSuit[]): void {
+  const storage = getBrowserStorage();
+  if (storage === null) return;
+  try {
+    storage.setItem(CUSTOM_SUITS_STORAGE_KEY, JSON.stringify({ version: 1, suits: list }));
+  } catch {
+    // 存储不可用 / 配额已满时静默降级，不影响当前会话
+  }
+}
+
+/** 返回 [0, length) 范围内的随机下标（注入 random 便于测试） */
+function randomIndex(length: number, random: () => number): number {
+  return Math.min(length - 1, Math.max(0, Math.floor(random() * length)));
+}
+
 export const useWardrobeStore = defineStore('wardrobe', () => {
   // =========================================================================
   // state
@@ -185,6 +243,9 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
 
   /** 当前妆发选择：系统 -> { 物品 ID, 颜色 ID } */
   const makeupSelection = ref<Record<MakeupKind, MakeupChoice | null>>(createEmptyMakeupSelection());
+
+  /** 自定义套装列表：玩家从当前搭配保存而来，存在 localStorage；增删不影响当前搭配 */
+  const customSuits = ref<CustomSuit[]>(readCustomSuits());
 
   /** 加载序号：并发 / 重复调用 loadWardrobe 时只采纳最后一次请求的结果 */
   let loadSeq = 0;
@@ -884,6 +945,125 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
   }
 
   // =========================================================================
+  // actions：随机一套与自定义套装
+  // =========================================================================
+
+  /**
+   * 随机换一整套：从当前衣橱数据里挑选服饰、妆发与各自的固定颜色，整体替换当前搭配。
+   * - 约三成概率是连体衣，否则上装 + 下装；袜子、鞋子、各饰品与妆发按概率出现；
+   * - 随机数生成器可注入，测试里传确定序列即可得到确定结果。
+   */
+  function randomizeOutfit(random: () => number = Math.random): OutfitSnapshot {
+    const clothing: string[] = [];
+    const makeupChoices: Record<MakeupKind, MakeupChoice | null> = { hair: null, brow: null, eye: null };
+    const bySlot = new Map<ClothingSlot, WearableClothingItem[]>();
+    for (const item of allWearableClothing.value) {
+      const slot = getClothingSlot(item);
+      const list = bySlot.get(slot);
+      if (list === undefined) bySlot.set(slot, [item]);
+      else list.push(item);
+    }
+    const take = (slot: ClothingSlot): WearableClothingItem | undefined => {
+      const list = bySlot.get(slot);
+      return list === undefined || list.length === 0 ? undefined : list[randomIndex(list.length, random)];
+    };
+    const push = (slot: ClothingSlot): void => {
+      const item = take(slot);
+      if (item !== undefined) clothing.push(item.id);
+    };
+
+    const onepieceList = bySlot.get('onepiece');
+    if (onepieceList !== undefined && onepieceList.length > 0 && random() < 0.3) {
+      push('onepiece');
+    } else {
+      push('top');
+      push('bottom');
+    }
+    if (random() < 0.78) push('socks');
+    if (random() < 0.78) push('shoes');
+
+    const accessoryChance: Readonly<Record<AccessorySlot, number>> = {
+      head: 0.55,
+      face: 0.45,
+      ear: 0.5,
+      back: 0.45,
+      hand: 0.45,
+      held: 0.45,
+    };
+    for (const slot of Object.keys(accessoryChance) as AccessorySlot[]) {
+      if (random() < accessoryChance[slot]) push(`accessory:${slot}`);
+    }
+
+    for (const kind of MAKEUP_KINDS) {
+      const list = makeupList(kind);
+      if (list.length === 0 || random() < 0.25) continue;
+      const item = list[randomIndex(list.length, random)];
+      if (item === undefined) continue;
+      const paletteIds = colorList(kind).map((color) => color.id);
+      const colors = item.availableColorIds.filter((id) => paletteIds.includes(id));
+      if (colors.length === 0) continue;
+      const colorId = colors[randomIndex(colors.length, random)];
+      if (colorId !== undefined) makeupChoices[kind] = { itemId: item.id, colorId };
+    }
+
+    const snapshot: OutfitSnapshot = {
+      clothing,
+      hair: makeupChoices.hair,
+      brow: makeupChoices.brow,
+      eye: makeupChoices.eye,
+    };
+    applySnapshotInternal(snapshot, false);
+    return snapshot;
+  }
+
+  /** 把当前搭配保存成一套自定义套装（空搭配不能保存；最多 MAX_CUSTOM_SUITS 套） */
+  function saveCustomSuit(name: string): CustomSuit {
+    const snapshot = outfitSnapshot.value;
+    if (snapshot.clothing.length === 0 && snapshot.hair === null && snapshot.brow === null && snapshot.eye === null) {
+      throw new Error('当前搭配还是空的，先挑几件喜欢的再存为自定义套装');
+    }
+    if (customSuits.value.length >= MAX_CUSTOM_SUITS) {
+      throw new Error(`自定义套装最多保存 ${MAX_CUSTOM_SUITS} 套，先删掉一些吧`);
+    }
+    const trimmed = name.trim();
+    const suit: CustomSuit = {
+      id: `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      name: trimmed.length > 0 ? trimmed : `我的套装 ${customSuits.value.length + 1}`,
+      createdAt: Date.now(),
+      snapshot: {
+        clothing: [...snapshot.clothing],
+        hair: snapshot.hair === null ? null : { ...snapshot.hair },
+        brow: snapshot.brow === null ? null : { ...snapshot.brow },
+        eye: snapshot.eye === null ? null : { ...snapshot.eye },
+      },
+    };
+    customSuits.value = [...customSuits.value, suit];
+    writeCustomSuits(customSuits.value);
+    return suit;
+  }
+
+  /** 穿上自定义套装：把当时保存的整份快照写回当前搭配（宽容模式，失效项会被丢弃） */
+  function applyCustomSuit(id: string): void {
+    const suit = customSuits.value.find((candidate) => candidate.id === id);
+    if (suit === undefined) throw new Error('找不到这套自定义套装，可能已经被删除了');
+    applySnapshotInternal(suit.snapshot, false);
+  }
+
+  /** 重命名自定义套装（空名字会被忽略） */
+  function renameCustomSuit(id: string, name: string): void {
+    const trimmed = name.trim();
+    if (trimmed.length === 0) return;
+    customSuits.value = customSuits.value.map((suit) => (suit.id === id ? { ...suit, name: trimmed } : suit));
+    writeCustomSuits(customSuits.value);
+  }
+
+  /** 删除一套自定义套装（不影响当前搭配，即使正穿着它） */
+  function removeCustomSuit(id: string): void {
+    customSuits.value = customSuits.value.filter((suit) => suit.id !== id);
+    writeCustomSuits(customSuits.value);
+  }
+
+  // =========================================================================
   // actions：生成搭配方案
   // =========================================================================
 
@@ -906,6 +1086,7 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     accessoryFilter,
     selectedClothing,
     makeupSelection,
+    customSuits,
     // getters
     allClothing,
     allSuits,
@@ -952,6 +1133,11 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     selectMakeup,
     toggleMakeup,
     setMakeupColor,
+    randomizeOutfit,
+    saveCustomSuit,
+    applyCustomSuit,
+    renameCustomSuit,
+    removeCustomSuit,
     generateShareCode,
   };
 });

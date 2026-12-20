@@ -4,19 +4,22 @@
  * 只罗列「已经选上」的服饰槽位（按 CLOTHING_SLOT_ORDER 排序，小图 + 名称，可单件取下），
  * 没选的空白槽位不占位置；妆发区只显示当前在用的妆发并可换色 / 更换；
  * 标题与底部操作区固定，中间内容在桌面端独立滚动（.outfit__body）；
- * 底部是「生成搭配码」主操作与独立的「清空搭配」危险操作（两者在空搭配时置灰）。
+ * 底部主操作是「去试衣间」（空搭配时置灰），其次「生成搭配码」「随机一套」；
+ * 「清空搭配」是独立的危险操作。操作栏只在面板底部，中间内容滚动时不会跟着走。
  */
 import { computed } from 'vue';
 import { CLOTHING_SLOT_LABEL, CLOTHING_SLOT_ORDER, MAKEUP_KINDS } from '../types';
 import { useWardrobeStore } from '../stores/wardrobe';
+import { useToast } from '../composables/useToast';
 import ItemThumb from './ItemThumb.vue';
 import MakeupPicker from './MakeupPicker.vue';
 
 withDefaults(defineProps<{ inSheet?: boolean }>(), { inSheet: false });
 
-const emit = defineEmits<{ generate: []; clear: [] }>();
+const emit = defineEmits<{ generate: []; clear: []; toDisplay: [] }>();
 
 const store = useWardrobeStore();
+const toast = useToast();
 
 const filledSlotRows = computed(() =>
   CLOTHING_SLOT_ORDER.flatMap((slot) => {
@@ -32,6 +35,13 @@ const makeupCount = computed(
 );
 
 const totalSelected = computed(() => store.selectedClothingIds.length + makeupCount.value);
+
+/** 随机换上一整套（含妆发与颜色），已选内容整体替换 */
+function randomizeOutfit(): void {
+  if (!store.isReady) return;
+  store.randomizeOutfit();
+  toast.success('随机换了一套新搭配');
+}
 </script>
 
 <template>
@@ -77,18 +87,38 @@ const totalSelected = computed(() => store.selectedClothingIds.length + makeupCo
     </div>
 
     <div class="outfit__actions">
-      <button type="button" class="btn btn-primary outfit__generate" :disabled="totalSelected === 0" @click="emit('generate')">
+      <button
+        type="button"
+        class="btn btn-primary outfit__try-on"
+        :disabled="totalSelected === 0"
+        @click="emit('toDisplay')"
+      >
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4.5a2 2 0 0 1 2 2c0 1.4-2 1.7-2 3.2" />
+          <path d="M12 9.7 4 14.5a1.8 1.8 0 0 0 1 3.3h14a1.8 1.8 0 0 0 1-3.3l-8-4.8Z" />
+        </svg>
+        去试衣间
+      </button>
+      <button type="button" class="btn btn-soft outfit__generate" :disabled="totalSelected === 0" @click="emit('generate')">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M9.5 8.5 5 4a1.5 1.5 0 0 0-2 2l4.5 4.5M9.5 8.5 15 3l6 6-5.5 5.5M9.5 8.5l6 6M15 15l4.5 4.5a1.5 1.5 0 1 0 2-2L17 13M6 18l3-3" />
         </svg>
         生成搭配码
       </button>
-      <button type="button" class="btn btn-danger-outline outfit__clear" :disabled="totalSelected === 0" @click="emit('clear')">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5" />
-        </svg>
-        清空搭配
-      </button>
+      <div class="outfit__row">
+        <button type="button" class="btn btn-paper outfit__random" :disabled="!store.isReady" @click="randomizeOutfit">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h3.2c4.2 0 5.4 10 9.6 10H20M4 17h3.2c1.4 0 2.5-1.1 3.5-2.7M14.2 9.7c.9-1.5 1.7-2.7 2.6-2.7H20M17 4l3 3-3 3M17 14l3 3-3 3" />
+          </svg>
+          随机一套
+        </button>
+        <button type="button" class="btn btn-danger-outline outfit__clear" :disabled="totalSelected === 0" @click="emit('clear')">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5" />
+          </svg>
+          清空搭配
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -255,18 +285,36 @@ const totalSelected = computed(() => store.selectedClothingIds.length + makeupCo
   padding-top: 14px;
 }
 
-.outfit__generate {
+.outfit__try-on {
   width: 100%;
   height: 46px;
   padding: 0 16px;
   font-size: 14.5px;
 }
 
-.outfit__clear {
+.outfit__generate {
   width: 100%;
-  height: 40px;
+  height: 42px;
   padding: 0 16px;
-  font-size: 13px;
+  font-size: 13.5px;
+}
+
+.outfit__row {
+  display: flex;
+  gap: 8px;
+}
+
+.outfit__row > .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  height: 40px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.outfit__clear {
+  color: var(--danger);
 }
 
 .outfit.is-sheet {

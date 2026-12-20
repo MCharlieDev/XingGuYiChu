@@ -3,7 +3,9 @@
  * 妆发区（「我的搭配」/ 试衣间抽屉里共用）：
  * - 只展示「当前正在使用」的头发 / 眉毛 / 眼睛（小图 + 名称 + 当前颜色），未选的类别整行都不显示；
  * - 还没选的类别只在底部留一个小小的「添加」按钮（有候选可挑时才出现），点开切换面板挑选；
- * - 点当前妆发会弹出切换面板，从中挑一件新的；颜色盘只服务当前物品；
+ * - 面板里只保留「小图 + 名称 + 当前颜色 + 更换」，不放色盘；
+ * - 换款与换色都在「更换」弹窗里完成：色盘在前（滚动时吸顶），候选款式在后；
+ * - 点候选款式立即生效、弹窗不关闭，顶部色盘随之切到新款式支持的颜色；
  * - 颜色全部来自 ColorPalette 的固定枚举，物品不支持的色号置灰不可点，没有连续调色盘。
  * 试衣间右侧的「衣橱」里还有单独的妆发页签，也可以在那里随时换。
  */
@@ -106,6 +108,12 @@ function swatchTitle(row: KindRow, swatch: SwatchView): string {
   return swatch.supported ? name : `${name}（当前${row.label}物品不支持）`;
 }
 
+/** 当前选中颜色对应的小圆点底色（没有选中颜色时返回空样式） */
+function currentColorStyle(row: KindRow): Record<string, string> {
+  const swatch = row.swatches.find((item) => item.id === row.choiceColorId);
+  return swatch === undefined ? {} : { '--swatch': swatch.hex };
+}
+
 function openPicker(kind: MakeupKind): void {
   pickingKind.value = kind;
 }
@@ -114,16 +122,20 @@ function closePicker(): void {
   pickingKind.value = null;
 }
 
-/** 在切换面板里点中一件：直接换成它（同款再点只关闭，不重置已挑好的颜色） */
+/** 在切换面板里点中一件：立即换上但不关闭弹窗，顶部色盘随之切到新款式支持的颜色（同款再点不重置颜色） */
 function choose(row: KindRow, item: MakeupItem): void {
   if (row.choiceId !== item.id) store.selectMakeup(row.kind, item.id);
-  pickingKind.value = null;
 }
 
-/** 取下当前妆发 */
+/** 在弹窗的固定色盘里换色：立即生效，弹窗保持打开 */
+function pickColor(row: KindRow, swatch: SwatchView): void {
+  if (row.item === null || !swatch.supported) return;
+  store.setMakeupColor(row.kind, swatch.id);
+}
+
+/** 取下当前妆发：弹窗不关闭，色盘回到「先选一款」的禁用态 */
 function unequip(row: KindRow): void {
   if (row.item !== null) store.toggleMakeup(row.kind, row.item.id);
-  pickingKind.value = null;
 }
 </script>
 
@@ -150,35 +162,6 @@ function unequip(row: KindRow): void {
         <span class="makeup-item__action" aria-hidden="true">更换</span>
       </button>
 
-      <!-- 固定色盘：只在当前有选中物品时出现 -->
-      <div v-if="row.choiceId !== null" class="swatches" role="group" :aria-label="`${row.label}颜色`">
-        <button
-          v-for="swatch in row.swatches"
-          :key="swatch.id"
-          type="button"
-          class="swatch"
-          :class="{ 'is-active': row.choiceColorId === swatch.id }"
-          :style="{ '--swatch': swatch.hex }"
-          :disabled="!swatch.supported"
-          :aria-pressed="row.choiceColorId === swatch.id"
-          :aria-label="`${swatch.name}${swatch.supported ? '' : '（当前物品不支持）'}`"
-          :title="swatchTitle(row, swatch)"
-          @click="store.setMakeupColor(row.kind, swatch.id)"
-        >
-          <svg
-            v-if="row.choiceColorId === swatch.id"
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M4.5 10.5l3.6 3.6 7.4-8" />
-          </svg>
-        </button>
-      </div>
     </div>
 
     <!-- 还没选的类别：只给一个小小的添加入口，未选行本身不显示 -->
@@ -199,22 +182,70 @@ function unequip(row: KindRow): void {
     </div>
     <p v-else-if="wornRows.length === 0" class="makeup__hint">还没有选上妆发，当前也没有可选的妆发数据。</p>
 
-    <p class="makeup__note">妆发颜色可从固定色盘里换；灰掉的色号是当前物品不支持的。</p>
-
-    <!-- 切换面板：候选列表只在这里出现 -->
+    <!-- 切换面板：色盘在前（吸顶），候选款式在后；换款换色都立即生效，点「选好了」关闭 -->
     <ModalDialog
       v-if="pickingRow !== null"
       :title="`切换${pickingRow.label}`"
       wide
+      sticky-foot
       @close="closePicker"
     >
       <div class="picker">
+        <!-- 固定色盘：颜色在前；还没选款式时先禁用，选一款后才会亮起来 -->
+        <section
+          class="picker__tone"
+          :class="{ 'is-disabled': pickingRow.item === null }"
+          :aria-label="`${pickingRow.label}颜色`"
+        >
+          <div class="picker__tone-head">
+            <span class="picker__tone-title">换颜色</span>
+            <span v-if="pickingRow.item !== null" class="picker__tone-current">
+              <strong>{{ pickingRow.item.name }}</strong>
+              <span
+                v-if="pickingRow.colorName !== null"
+                class="picker__tone-dot"
+                :style="currentColorStyle(pickingRow)"
+                aria-hidden="true"
+              ></span>
+              {{ pickingRow.colorName ?? '未选颜色' }}
+            </span>
+            <span v-else class="picker__tone-current">先选一款{{ pickingRow.label }}，再挑颜色</span>
+          </div>
+          <div class="swatches" role="group" :aria-label="`${pickingRow.label}颜色`">
+            <button
+              v-for="swatch in pickingRow.swatches"
+              :key="swatch.id"
+              type="button"
+              class="swatch"
+              :class="{ 'is-active': pickingRow.choiceColorId === swatch.id }"
+              :style="{ '--swatch': swatch.hex }"
+              :disabled="!swatch.supported"
+              :aria-pressed="pickingRow.choiceColorId === swatch.id"
+              :aria-label="`${swatch.name}${swatch.supported ? '' : '（当前物品不支持）'}`"
+              :title="swatchTitle(pickingRow, swatch)"
+              @click="pickColor(pickingRow, swatch)"
+            >
+              <svg
+                v-if="pickingRow.choiceColorId === swatch.id"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4.5 10.5l3.6 3.6 7.4-8" />
+              </svg>
+            </button>
+          </div>
+        </section>
+
         <p class="picker__hint">
-          当前{{ pickingRow.label }}：
-          <strong>{{ pickingRow.item?.name ?? '未选' }}</strong>
-          。点一件就换上；换好后还可以在外面的色盘里换颜色。
+          先在上面挑颜色，再在下面挑款式；点一款{{ pickingRow.label }}立即生效，颜色会跟着更新。选好后点「选好了」。
         </p>
 
+        <h3 class="picker__label">挑款式 · {{ pickingRow.candidates.length }} 款</h3>
         <ul v-if="pickingRow.candidates.length > 0" class="picker__list">
           <li v-for="item in pickingRow.candidates" :key="item.id">
             <button
@@ -252,7 +283,7 @@ function unequip(row: KindRow): void {
           class="btn btn-danger-outline picker__unequip"
           @click="unequip(pickingRow)"
         >取下当前{{ pickingRow.label }}</button>
-        <button type="button" class="btn btn-paper picker__close" @click="closePicker">选好了</button>
+        <button type="button" class="btn btn-primary picker__close" @click="closePicker">选好了</button>
       </template>
     </ModalDialog>
   </div>
@@ -463,18 +494,83 @@ function unequip(row: KindRow): void {
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
 }
 
-.makeup__note {
-  font-size: 11px;
-  line-height: 1.65;
-  color: var(--muted);
-  opacity: 0.92;
-}
-
 /* —— 切换面板 —— */
 .picker {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.picker__tone {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 -4px;
+  padding: 10px 6px 11px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+.picker__tone.is-disabled .swatch {
+  cursor: not-allowed;
+}
+
+.picker__tone-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.picker__tone-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.picker__tone-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.picker__tone-current strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.picker__tone-dot {
+  flex: none;
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.picker__tone .swatches {
+  margin-top: 9px;
+  padding-left: 0;
+}
+
+.picker__label {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
 }
 
 .picker__hint {

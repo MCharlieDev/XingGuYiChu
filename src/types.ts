@@ -338,6 +338,15 @@ export interface SuitItem extends ClothingBase {
   readonly components: readonly string[];
 }
 
+/** 套装页的次级分类：游戏内套装 / 社区分享套装 / 玩家自定义套装 */
+export type SuitGroup = 'game' | 'community' | 'custom';
+
+export const SUIT_GROUP_LABEL: Readonly<Record<SuitGroup, string>> = {
+  game: '游戏套装',
+  community: '社区套装',
+  custom: '自定义套装',
+};
+
 /** 服饰类物品（含套装）：以 category 区分的可辨识联合。only for 图鉴 / 套组定义；搭配槽位只接收 WearableClothingItem */
 export type ClothingItem = WearableClothingItem | SuitItem;
 

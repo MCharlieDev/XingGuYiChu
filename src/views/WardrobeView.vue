@@ -8,13 +8,16 @@
  *   友邻尺码不在工作区筛选、也不在卡片上显示，只在图鉴详情里展示；
  * - 妆发不算服装：不出现在页签、筛选和卡片列表里；「我的搭配」只展示当前正在使用的妆发，
  *   点它就能切换，试衣间（/display）的衣橱里也有单独的妆发页签可以换；
- * - 宽屏右侧是「我的搭配」（OutfitPanel），窄屏改用底部悬浮 dock + 抽屉。
+ * - 宽屏右侧是「我的搭配」（OutfitPanel），窄屏改用底部悬浮 dock + 抽屉；
+ * - 散件网格是窗口虚拟滚动（VirtualGrid）：不再分页，只渲染视口附近的行。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import SiteHeader from '../components/SiteHeader.vue';
 import WardrobeTabs from '../components/WardrobeTabs.vue';
 import FilterPanel from '../components/FilterPanel.vue';
 import ClothingCard from '../components/ClothingCard.vue';
+import VirtualGrid from '../components/VirtualGrid.vue';
 import OutfitPanel from '../components/OutfitPanel.vue';
 import ShareCodeDialog from '../components/ShareCodeDialog.vue';
 import ModalDialog from '../components/ModalDialog.vue';
@@ -53,6 +56,7 @@ interface FilterRow {
 
 const store = useWardrobeStore();
 const toast = useToast();
+const router = useRouter();
 const isWide = useMediaQuery('(min-width: 1100px)');
 
 const filterOpen = ref(false);
@@ -61,25 +65,6 @@ const shareOpen = ref(false);
 const clearOpen = ref(false);
 /** 桌面端筛选条里「获取途径」默认折叠，点「更多筛选」再展开 */
 const moreOpen = ref(false);
-
-/** 首屏 48 张卡，底部「加载更多」增量追加 */
-const PAGE_SIZE = 48;
-const visibleCount = ref(PAGE_SIZE);
-const visibleClothing = computed(() => store.filteredClothing.slice(0, visibleCount.value));
-const remainingCount = computed(() =>
-  Math.max(0, store.filteredClothing.length - visibleCount.value),
-);
-
-watch(
-  () => store.filteredClothing,
-  () => {
-    visibleCount.value = PAGE_SIZE;
-  },
-);
-
-function showMoreClothing(): void {
-  visibleCount.value += PAGE_SIZE;
-}
 
 /** 搜索框：v-model 计算属性直接读写 store.keyword */
 const keywordModel = computed<string>({
@@ -215,6 +200,13 @@ function openClear(): void {
   clearOpen.value = true;
 }
 
+/** 「去试衣间」：从当前搭配的操作区直接进入 /display */
+function goDisplay(): void {
+  filterOpen.value = false;
+  sheetOpen.value = false;
+  void router.push({ name: 'display' });
+}
+
 function confirmClear(): void {
   store.clearOutfit();
   clearOpen.value = false;
@@ -236,6 +228,7 @@ watch(isWide, (wide) => {
 const catbarEl = ref<HTMLElement | null>(null);
 const catbarHasMore = ref(false);
 const catbarHasLeft = ref(false);
+let catbarObserver: ResizeObserver | null = null;
 
 function updateCatbarFade(): void {
   const el = catbarEl.value;
@@ -248,10 +241,50 @@ function updateCatbarFade(): void {
   catbarHasLeft.value = el.scrollLeft > 2;
 }
 
+/** 鼠标滚轮 / 触控板纵向滚动落在页签条上时，转成横向滚动；到两端后放行给页面 */
+function onCatbarWheel(event: WheelEvent): void {
+  const el = catbarEl.value;
+  if (el === null || el.scrollWidth - el.clientWidth <= 2) return;
+  if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+  const delta = event.deltaMode === 1 ? event.deltaY * 32 : event.deltaY;
+  const before = el.scrollLeft;
+  el.scrollLeft = before + delta;
+  // 只有确实还能滚（没有到边）才拦截，避免把页面滚动困在页签条里
+  if (el.scrollLeft !== before) event.preventDefault();
+}
+
+/** 键盘方向键 / Home / End 切换大类页签，并把焦点带到新页签 */
+function onCatbarKeydown(event: KeyboardEvent): void {
+  const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+  if (!keys.includes(event.key)) return;
+  const tabs = catTabs.value;
+  const current = tabs.findIndex((item) => item.tab === store.categoryTab);
+  if (current === -1) return;
+  event.preventDefault();
+  let next = current;
+  if (event.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;
+  if (event.key === 'ArrowRight') next = (current + 1) % tabs.length;
+  if (event.key === 'Home') next = 0;
+  if (event.key === 'End') next = tabs.length - 1;
+  const target = tabs[next];
+  if (target === undefined) return;
+  store.setCategoryTab(target.tab);
+  void nextTick(() => {
+    const buttons = catbarEl.value?.querySelectorAll<HTMLButtonElement>('.cat-tab');
+    buttons?.[next]?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    buttons?.[next]?.focus({ preventScroll: true });
+    updateCatbarFade();
+  });
+}
+
 onMounted(() => {
   if (store.status === 'idle') void store.loadWardrobe();
   window.addEventListener('resize', updateCatbarFade);
   void nextTick(updateCatbarFade);
+  if (typeof ResizeObserver !== 'undefined' && catbarEl.value !== null) {
+    catbarObserver = new ResizeObserver(() => updateCatbarFade());
+    catbarObserver.observe(catbarEl.value);
+  }
   if (typeof document !== 'undefined' && document.fonts) {
     void document.fonts.ready.then(() => updateCatbarFade());
   }
@@ -259,6 +292,8 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', updateCatbarFade);
+  catbarObserver?.disconnect();
+  catbarObserver = null;
 });
 </script>
 
@@ -341,6 +376,8 @@ onBeforeUnmount(() => {
               role="group"
               aria-label="散件分类"
               @scroll.passive="updateCatbarFade"
+              @wheel="onCatbarWheel"
+              @keydown="onCatbarKeydown"
             >
               <button
                 v-for="item in catTabs"
@@ -481,24 +518,23 @@ onBeforeUnmount(() => {
             </li>
           </ul>
 
-          <div v-if="store.filteredClothing.length > 0" class="item-grid">
-            <ClothingCard
-              v-for="item in visibleClothing"
-              :key="item.id"
-              :item="item"
-              :selected="isSelected(item)"
-              @activate="onCardActivate(item)"
-            />
-          </div>
+          <VirtualGrid
+            v-if="store.filteredClothing.length > 0"
+            :items="store.filteredClothing"
+            :min-column-width="168"
+            :gap="16"
+            :estimate-size="228"
+          >
+            <template #default="{ item }">
+              <ClothingCard
+                :item="item"
+                :selected="isSelected(item)"
+                @activate="onCardActivate(item)"
+              />
+            </template>
+          </VirtualGrid>
 
-          <div v-if="remainingCount > 0" class="load-more">
-            <button type="button" class="btn btn-soft load-more__btn" @click="showMoreClothing">
-              加载更多（还有 {{ remainingCount }} 件）
-            </button>
-            <span class="load-more__meta">已显示 {{ visibleClothing.length }} / {{ store.filteredClothing.length }} 件</span>
-          </div>
-
-          <div v-else-if="store.filteredClothing.length === 0" class="workspace__empty card">
+          <div v-if="store.filteredClothing.length === 0" class="workspace__empty card">
             <span class="workspace__empty-art" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 4.5a2 2 0 0 1 2 2c0 1.4-2 1.7-2 3.2" />
@@ -517,7 +553,7 @@ onBeforeUnmount(() => {
         </section>
 
         <aside class="workspace__outfit card" aria-label="当前搭配">
-          <OutfitPanel @generate="openShare" @clear="openClear" />
+          <OutfitPanel @generate="openShare" @clear="openClear" @to-display="goDisplay" />
         </aside>
       </div>
     </main>
@@ -565,7 +601,7 @@ onBeforeUnmount(() => {
 
     <!-- 手机搭配抽屉：只展示当前在用的服饰与妆发 -->
     <ModalDialog v-if="sheetOpen" title="当前搭配" sheet @close="sheetOpen = false">
-      <OutfitPanel in-sheet @generate="openShare" @clear="openClear" />
+      <OutfitPanel in-sheet @generate="openShare" @clear="openClear" @to-display="goDisplay" />
     </ModalDialog>
 
     <!-- 分享码 -->
@@ -752,6 +788,8 @@ onBeforeUnmount(() => {
 /* ---------- 部位分类横条（仿 bwiki：深底 + 图标 + 数量 + 黄底激活） ---------- */
 .catbar-wrap {
   position: relative;
+  /* 深色分类条与其两侧渐隐共用的底色（星夜主题由下方 :global 覆盖） */
+  --catbar-fade-color: #3b332e;
   margin-bottom: 12px;
 }
 
@@ -762,7 +800,7 @@ onBeforeUnmount(() => {
   gap: 4px 2px;
   padding: 8px 10px;
   border-radius: 22px;
-  background: #3b332e;
+  background: var(--catbar-fade-color);
   box-shadow: var(--shadow-xs);
 }
 
@@ -775,13 +813,17 @@ onBeforeUnmount(() => {
   display: block;
   width: 46px;
   border-radius: 0 22px 22px 0;
-  background: linear-gradient(to right, rgba(59, 51, 46, 0), #3b332e 70%);
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--catbar-fade-color) 0%, transparent),
+    var(--catbar-fade-color) 70%
+  );
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.18s ease;
 }
 
-.catbar-wrap.has-more .catbar__fade {
+.catbar-wrap.has-more .catbar__fade:not(.catbar__fade--left) {
   opacity: 1;
 }
 
@@ -789,24 +831,23 @@ onBeforeUnmount(() => {
   right: auto;
   left: 0;
   border-radius: 22px 0 0 22px;
-  background: linear-gradient(to left, rgba(59, 51, 46, 0), #3b332e 70%);
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--catbar-fade-color) 0%, transparent),
+    var(--catbar-fade-color) 70%
+  );
 }
 
 .catbar-wrap.has-left .catbar__fade--left {
   opacity: 1;
 }
 
+:global(html[data-theme='night'] .catbar-wrap) {
+  --catbar-fade-color: #262247;
+}
+
 :global(html[data-theme='night'] .catbar) {
-  background: #262247;
   box-shadow: 0 0 0 1px var(--line);
-}
-
-:global(html[data-theme='night'] .catbar__fade) {
-  background: linear-gradient(to right, rgba(38, 34, 71, 0), #262247 70%);
-}
-
-:global(html[data-theme='night'] .catbar__fade--left) {
-  background: linear-gradient(to left, rgba(38, 34, 71, 0), #262247 70%);
 }
 
 .cat-tab {
@@ -1137,30 +1178,6 @@ onBeforeUnmount(() => {
 
 .chip svg {
   flex: none;
-}
-
-/* ---------- 网格 ---------- */
-.item-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: clamp(10px, 1.2vw, 16px);
-}
-
-.load-more {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  padding: 14px 0 4px;
-}
-
-.load-more__btn {
-  min-width: 220px;
-}
-
-.load-more__meta {
-  font-size: 12px;
-  color: var(--muted);
 }
 
 /* ---------- 加载 / 错误 / 空态 ---------- */

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 物品小图缩略块（只负责“图”，旁边的文字由调用方排版）：
- * - 数据里填了 item.image 就显示真实图片，加载失败时回退到占位插画；
+ * - 数据里填了 item.image 就显示真实图片，加载中显示流光占位，加载失败时回退到占位插画；
  * - 没有图片时显示按风格 / 妆发系统着色的 ItemGlyph 占位插画（统一当小图用）；
  * - size：sm = 34px（搭配槽位行）、md = 46px（妆发物品卡）、fill = 撑满父容器的方形（展示卡拼贴）。
  */
@@ -20,17 +20,23 @@ const tint = computed(() => tintForItem(props.item));
 
 /** 记录图片是否加载失败；换了一件物品就重置 */
 const imageFailed = ref(false);
+/** 图片是否已经加载完成（用于占位流光与淡入） */
+const imageLoaded = ref(false);
 watch(
   () => props.item.image,
   () => {
     imageFailed.value = false;
+    imageLoaded.value = false;
   },
 );
 const showImage = computed(() => typeof props.item.image === 'string' && props.item.image.length > 0 && !imageFailed.value);
 </script>
 
 <template>
-  <span class="thumb" :class="[`thumb--${size}`, `thumb--${tint}`]">
+  <span
+    class="thumb"
+    :class="[`thumb--${size}`, `thumb--${tint}`, { 'is-loading': showImage && !imageLoaded, 'is-loaded': showImage && imageLoaded }]"
+  >
     <img
       v-if="showImage"
       class="thumb__img"
@@ -39,6 +45,7 @@ const showImage = computed(() => typeof props.item.image === 'string' && props.i
       loading="lazy"
       decoding="async"
       draggable="false"
+      @load="imageLoaded = true"
       @error="imageFailed = true"
     />
     <span v-else class="thumb__glyph" aria-hidden="true"><ItemGlyph :kind="glyphKind" /></span>
@@ -47,11 +54,43 @@ const showImage = computed(() => typeof props.item.image === 'string' && props.i
 
 <style scoped>
 .thumb {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
   overflow: hidden;
+}
+
+.thumb.is-loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--card) 60%, transparent) 50%,
+    transparent 80%
+  );
+  background-size: 220% 100%;
+  animation: thumb-shimmer 1.15s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes thumb-shimmer {
+  from {
+    background-position: 180% 0;
+  }
+
+  to {
+    background-position: -40% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb.is-loading::after {
+    animation: none;
+  }
 }
 
 .thumb--sm {
@@ -101,6 +140,12 @@ const showImage = computed(() => typeof props.item.image === 'string' && props.i
   width: 100%;
   height: 100%;
   object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.thumb.is-loaded .thumb__img {
+  opacity: 1;
 }
 
 .thumb__glyph {

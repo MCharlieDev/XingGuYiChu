@@ -67,10 +67,13 @@ const colorDot = computed(() => CLOTHING_COLOR_HEX[clothing.value?.colors[0] ?? 
 
 /** 真实物品图：有 image 就显示，加载失败时自动回退到占位字形 */
 const imageFailed = ref(false);
+/** 真实图是否已加载完成（加载中显示流光占位并淡入） */
+const imageLoaded = ref(false);
 watch(
   () => props.item.image,
   () => {
     imageFailed.value = false;
+    imageLoaded.value = false;
   },
 );
 const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value);
@@ -107,18 +110,20 @@ const swatchAria = computed(() => {
       '--dot': colorDot,
     }"
   >
-    <span class="wiki-tile__art">
+    <span class="wiki-tile__art" :class="{ 'is-image-loading': showImage && !imageLoaded }">
       <span class="wiki-tile__cat">{{ kindLabel }}</span>
       <span class="wiki-tile__ring" aria-hidden="true"></span>
       <span class="wiki-tile__glyph" :class="{ 'has-image': showImage }">
         <img
           v-if="showImage"
           class="wiki-tile__img"
+          :class="{ 'is-loaded': imageLoaded }"
           :src="item.image"
           alt=""
           loading="lazy"
           decoding="async"
           draggable="false"
+          @load="imageLoaded = true"
           @error="imageFailed = true"
         />
         <ItemGlyph v-else :kind="glyphKind" />
@@ -205,6 +210,32 @@ const swatchAria = computed(() => {
   background: var(--tint-bg);
 }
 
+.wiki-tile__art.is-image-loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--card) 58%, transparent) 50%,
+    transparent 80%
+  );
+  background-size: 220% 100%;
+  animation: tile-shimmer 1.15s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes tile-shimmer {
+  from {
+    background-position: 180% 0;
+  }
+
+  to {
+    background-position: -40% 0;
+  }
+}
+
 .wiki-tile__ring {
   position: absolute;
   width: 58%;
@@ -221,6 +252,7 @@ const swatchAria = computed(() => {
 
 .wiki-tile__glyph {
   position: relative;
+  z-index: 2;
   display: block;
   width: 44%;
   height: 56%;
@@ -242,13 +274,19 @@ const swatchAria = computed(() => {
   height: 100%;
   object-fit: contain;
   filter: drop-shadow(0 8px 12px rgba(40, 30, 20, 0.16));
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.wiki-tile__img.is-loaded {
+  opacity: 1;
 }
 
 .wiki-tile__cat {
   position: absolute;
   top: 10px;
   left: 10px;
-  z-index: 1;
+  z-index: 2;
   padding: 3px 9px;
   border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--card) 72%, transparent);

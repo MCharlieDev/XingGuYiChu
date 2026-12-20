@@ -54,10 +54,13 @@ const rarityStars = computed(() =>
 
 /** 跟其他卡片一样：有真实图就显示，加载失败回退到套装占位字形 */
 const imageFailed = ref(false);
+/** 套装图是否已加载完成（加载中显示流光占位并淡入） */
+const imageLoaded = ref(false);
 watch(
   () => props.suit.image,
   () => {
     imageFailed.value = false;
+    imageLoaded.value = false;
   },
 );
 const showImage = computed(() => Boolean(props.suit.image) && !imageFailed.value);
@@ -103,6 +106,7 @@ function toggleSuit(): void {
   <article class="suit card" :class="{ 'is-worn': info.complete }">
     <div
       class="suit__art"
+      :class="{ 'is-image-loading': showImage && !imageLoaded }"
       :style="{
         '--tint-bg': `var(--tint-${tintName}-bg)`,
         '--tint-ink': `var(--tint-${tintName}-ink)`,
@@ -114,11 +118,13 @@ function toggleSuit(): void {
         <img
           v-if="showImage"
           class="suit__img"
+          :class="{ 'is-loaded': imageLoaded }"
           :src="suit.image"
           alt=""
           loading="lazy"
           decoding="async"
           draggable="false"
+          @load="imageLoaded = true"
           @error="imageFailed = true"
         />
         <ItemGlyph v-else kind="suit" />
@@ -248,6 +254,32 @@ function toggleSuit(): void {
   color: var(--tint-ink);
 }
 
+.suit__art.is-image-loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--card) 55%, transparent) 50%,
+    transparent 80%
+  );
+  background-size: 220% 100%;
+  animation: suit-shimmer 1.15s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes suit-shimmer {
+  from {
+    background-position: 180% 0;
+  }
+
+  to {
+    background-position: -40% 0;
+  }
+}
+
 .suit__badge {
   position: absolute;
   top: 9px;
@@ -260,9 +292,12 @@ function toggleSuit(): void {
   font-weight: 700;
   letter-spacing: 0.04em;
   backdrop-filter: blur(4px);
+  z-index: 2;
 }
 
 .suit__art-glyph {
+  position: relative;
+  z-index: 2;
   display: block;
   width: 70%;
   height: 140px;
@@ -283,6 +318,12 @@ function toggleSuit(): void {
   height: 100%;
   object-fit: contain;
   filter: drop-shadow(0 8px 12px rgba(40, 30, 20, 0.16));
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.suit__img.is-loaded {
+  opacity: 1;
 }
 
 .suit__art-count {
@@ -298,6 +339,7 @@ function toggleSuit(): void {
   font-weight: 600;
   white-space: nowrap;
   backdrop-filter: blur(4px);
+  z-index: 2;
 }
 
 .suit__body {

@@ -12,9 +12,10 @@ const dialogStack: symbol[] = [];
  */
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
-withDefaults(defineProps<{ title: string; wide?: boolean; sheet?: boolean }>(), {
+withDefaults(defineProps<{ title: string; wide?: boolean; sheet?: boolean; stickyFoot?: boolean }>(), {
   wide: false,
   sheet: false,
+  stickyFoot: false,
 });
 
 const emit = defineEmits<{ close: [] }>();
@@ -123,7 +124,7 @@ onBeforeUnmount(() => {
         <div class="dialog__body">
           <slot />
         </div>
-        <footer v-if="$slots.footer" class="dialog__foot">
+        <footer v-if="$slots.footer" class="dialog__foot" :class="{ 'is-sticky': stickyFoot }">
           <slot name="footer" />
         </footer>
       </section>
@@ -201,6 +202,19 @@ onBeforeUnmount(() => {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 20px;
+}
+
+/* 内容较长的弹窗（如妆发款式列表）：操作按钮吸在面板底部，不用滚到最下面才能点「选好了」 */
+.dialog__foot.is-sticky {
+  position: sticky;
+  /* 面板底部有 20px 内边距：负值让底栏盖满到面板圆角边缘，不露出滚动内容 */
+  bottom: -20px;
+  z-index: 4;
+  margin: 20px -22px -20px;
+  padding: 12px 22px 14px;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--r-xl) var(--r-xl);
 }
 
 /* ---------- 底部抽屉样式（移动端） ---------- */
