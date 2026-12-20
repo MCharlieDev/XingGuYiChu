@@ -1296,7 +1296,7 @@ onBeforeUnmount(() => {
   }
 
   .modes__btn {
-    min-height: 44px;
+    min-height: 28px;
     padding: 0 10px;
     font-size: 12px;
   }
@@ -1367,6 +1367,32 @@ onBeforeUnmount(() => {
 
   .poster__code {
     font-size: 12px;
+  }
+}
+
+/* 手机/窄屏：回到 V1.7 的视觉尺寸（顶部按钮 42px、2D/3D 开关 28px），热区用伪元素撑到 44px */
+@media (max-width: 859px) {
+  .display__actions .btn {
+    position: relative;
+    min-height: 42px;
+  }
+
+  .display__actions .btn::after {
+    content: '';
+    position: absolute;
+    inset: -1px -2px;
+    border-radius: inherit;
+  }
+
+  .modes__btn {
+    position: relative;
+  }
+
+  .modes__btn::after {
+    content: '';
+    position: absolute;
+    inset: -8px -2px;
+    border-radius: 999px;
   }
 }
 </style>

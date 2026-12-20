@@ -653,18 +653,36 @@ function toggleSuit(): void {
     flex: 1 1 auto;
   }
 
-  .suit__more {
-    min-height: 44px;
-  }
-
-  .suit__detail,
-  .suit__btn {
-    min-height: 44px;
-  }
-
   .suit__foot {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+/* 手机/窄屏：视觉尺寸回到 V1.7（主要按钮 40px、查看更多 28px），热区用透明伪元素撑到 44px */
+@media (max-width: 859px) {
+  .suit__btn {
+    min-height: 40px;
+  }
+
+  .suit__more,
+  .suit__detail,
+  .suit__btn {
+    position: relative;
+  }
+
+  .suit__more::after {
+    content: '';
+    position: absolute;
+    inset: -8px -10px;
+  }
+
+  .suit__detail::after,
+  .suit__btn::after {
+    content: '';
+    position: absolute;
+    inset: -2px -4px;
+    border-radius: inherit;
   }
 }
 </style>

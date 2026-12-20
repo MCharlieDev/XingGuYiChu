@@ -497,7 +497,7 @@ function retryLoad(): void {
 
   .home__import-box {
     padding-left: 15px;
-    height: 56px;
+    height: 50px;
   }
 
   .home__import-input {

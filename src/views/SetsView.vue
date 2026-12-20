@@ -386,6 +386,7 @@ onMounted(() => {
             :items="filteredGameSuits"
             single-column
             :gap="12"
+            :row-gap="24"
             :estimate-size="narrow ? 420 : 230"
           >
             <template #default="{ item }">
@@ -398,6 +399,7 @@ onMounted(() => {
             :items="filteredCustomSuits"
             single-column
             :gap="12"
+            :row-gap="24"
             :estimate-size="narrow ? 250 : 190"
           >
             <template #default="{ item }">
@@ -1302,6 +1304,21 @@ onMounted(() => {
 
   .workspace__lead {
     font-size: 13px;
+  }
+}
+
+/* 手机/窄屏：套装分组胶囊回到 V1.7 的 34px 高，热区用透明伪元素撑到 44px */
+@media (max-width: 859px) {
+  .suit-group {
+    position: relative;
+    height: 34px;
+  }
+
+  .suit-group::after {
+    content: '';
+    position: absolute;
+    inset: -5px -2px;
+    border-radius: var(--r-pill);
   }
 }
 </style>

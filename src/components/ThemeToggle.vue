@@ -33,6 +33,7 @@ const ariaLabel = computed(() =>
 
 <style scoped>
 .theme-toggle {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -101,6 +102,26 @@ const ariaLabel = computed(() =>
 
   .theme-toggle__opt {
     padding: 6px 8px;
+  }
+}
+
+/* 手机/窄屏：恢复 V1.7 的自然高度，触控热区交给透明伪元素补足 */
+@media (max-width: 859px) {
+  .theme-toggle {
+    align-items: normal;
+    min-height: 0;
+  }
+
+  .theme-toggle::after {
+    content: '';
+    position: absolute;
+    inset: -5px -3px;
+    border-radius: 999px;
+  }
+
+  .theme-toggle__track {
+    align-items: normal;
+    min-height: 0;
   }
 }
 </style>

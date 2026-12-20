@@ -52,6 +52,7 @@ const tabs = computed<
 }
 
 .wtabs__tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -100,7 +101,6 @@ const tabs = computed<
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
-  opacity: 0.85;
 }
 
 .wtabs__tab.is-active .wtabs__hint {
@@ -118,10 +118,18 @@ const tabs = computed<
   }
 
   .wtabs__tab {
-    min-height: 44px;
+    min-height: 38px;
     gap: 6px;
     padding: 0 13px;
     font-size: 13px;
+  }
+
+  /* 视觉高度保持 38px，热区上下各扩 3px 到 44px */
+  .wtabs__tab::after {
+    content: '';
+    position: absolute;
+    inset: -3px -1px;
+    border-radius: 18px;
   }
 
   .wtabs__hint {

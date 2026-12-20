@@ -9,7 +9,12 @@
  * - 外层元素是普通的文档流块，上方筛选区变高 / 变矮后会在内容变化时重新对齐 scrollMargin。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useWindowVirtualizer } from '@tanstack/vue-virtual';
+import {
+  useWindowVirtualizer,
+  type Key,
+  type VirtualItem,
+  type Virtualizer,
+} from '@tanstack/vue-virtual';
 
 const props = withDefaults(
   defineProps<{
@@ -18,6 +23,8 @@ const props = withDefaults(
     minColumnWidth?: number;
     /** 卡片之间的行列间距（px） */
     gap?: number;
+    /** 行与行之间的间距（px）；不传时与 gap 相同 */
+    rowGap?: number;
     /** 单列布局（套装卡片用） */
     singleColumn?: boolean;
     /** 尚未量到真实高度时的行高估计（px） */
@@ -40,6 +47,13 @@ const rootEl = ref<HTMLElement | null>(null);
 const containerWidth = ref(0);
 /** 列表顶部相对文档的偏移；窗口虚拟器用它把「文档坐标」换算成列表内坐标 */
 const scrollMargin = ref(0);
+/** 行距：传给虚拟器的 gap 选项，让每行的高度估算里带上行与行的间距 */
+const rowGap = computed(() => props.rowGap ?? props.gap);
+/**
+ * 切换页签 / 筛选时列表会瞬间变短：虚拟器还拿着旧的滚动偏移做「行高修正」，
+ * 会把刚回到顶部的窗口又拉回底部。重置期间先关掉这套修正，等新行测量稳定后再恢复。
+ */
+let suppressScrollAdjust = false;
 
 const columns = computed(() => {
   if (props.singleColumn) return 1;
@@ -62,14 +76,29 @@ const rows = computed<GridRow[]>(() => {
 const virtualizer = useWindowVirtualizer(computed(() => ({
   count: rows.value.length,
   estimateSize: () => props.estimateSize,
+  // 行距交给虚拟器计算（每行实测高度 + gap），列距由 rowStyleOf 里的 columnGap 控制
+  gap: rowGap.value,
   overscan: 3,
   scrollMargin: scrollMargin.value,
+  // 默认修正规则（行完全在视口上方且非向上滚动时补高度差）；重置内容期间一律不修正
+  shouldAdjustScrollPositionOnItemSizeChange: (
+    item: VirtualItem<Key>,
+    _delta: number,
+    instance: Virtualizer<Window, Element, Key>,
+  ) =>
+    !suppressScrollAdjust &&
+    item.start + item.size <= (instance.scrollOffset ?? 0) &&
+    instance.scrollDirection !== 'backward',
 })));
 
 const virtualRows = computed(() => virtualizer.value.getVirtualItems());
 const totalSize = computed(() => virtualizer.value.getTotalSize());
-/** 占位高度只算内容本身（getTotalSize 含 scrollMargin） */
-const sizerHeight = computed(() => Math.max(0, totalSize.value - scrollMargin.value));
+/**
+ * 占位高度：这一版 @tanstack/virtual-core 的 getTotalSize() 已经包含 scrollMargin（第一行从
+ * scrollMargin 开始、最后一行 end 也含它），占位块直接从列表顶部起算，所以不能再减 scrollMargin，
+ * 否则列表底部的行会溢出占位块、被手机固定底栏压住。
+ */
+const sizerHeight = computed(() => Math.max(0, totalSize.value));
 
 function updateScrollMargin(): void {
   const el = rootEl.value;
@@ -107,7 +136,7 @@ function rowStyleOf(index: number): Record<string, string> {
   return {
     transform: `translateY(${rowTransforms.value.get(index) ?? 0}px)`,
     gridTemplateColumns: columns.value === 1 ? 'minmax(0, 1fr)' : `repeat(${columns.value}, minmax(0, 1fr))`,
-    gap: `${props.gap}px`,
+    columnGap: `${props.gap}px`,
   };
 }
 
@@ -131,14 +160,27 @@ watch(
 watch(
   () => props.items,
   async () => {
+    // 必须是 pre（默认）：在组件用新 items 渲染、子行 ref 触发 measureElement 之前就先把修正关掉；
+    // 之前用 flush:'post' 时新行已经带着旧 scrollOffset 量过一遍，会把窗口又修回底部。
+    suppressScrollAdjust = true;
     await nextTick();
     updateScrollMargin();
-    virtualizer.value.measure();
     if (window.scrollY > scrollMargin.value + 2) {
-      window.scrollTo({ top: scrollMargin.value, behavior: 'auto' });
+      // 吸顶顶栏会盖住文档顶部，回列表开头时把顶栏高度让出来，让列表第一行正好露在顶栏下方
+      const header = document.querySelector<HTMLElement>('.site-header');
+      const headerHeight = header ? Math.round(header.getBoundingClientRect().height) : 0;
+      // 走虚拟器自己的滚动命令（scrollToOffset），它会把这次滚动登记为「命令进行中」，
+      // 新行测量时就不会再用旧偏移做行高修正；同时必须用 instant：
+      // 全局 html 设了 scroll-behavior: smooth，'auto' 会沿用平滑滚动，列表变矮时动画会被打断回不到顶部
+      virtualizer.value.scrollToOffset(Math.max(0, scrollMargin.value - headerHeight), { behavior: 'instant' });
     }
+    virtualizer.value.measure();
+    // 等新行的 ResizeObserver 量完（两帧）再恢复行高修正，避免用旧偏移把页面拉回去
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
+    suppressScrollAdjust = false;
   },
-  { flush: 'post' },
 );
 
 onMounted(() => {

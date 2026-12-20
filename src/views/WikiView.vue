@@ -418,7 +418,13 @@ onMounted(() => {
 
         <!-- 结果：窗口虚拟滚动，不再分页 -->
         <div v-if="wiki.entries.length > 0" class="wiki-results" aria-label="图鉴条目">
-          <VirtualGrid :items="wiki.entries" :min-column-width="168" :gap="16" :estimate-size="250">
+          <VirtualGrid
+            :items="wiki.entries"
+            :min-column-width="168"
+            :gap="16"
+            :row-gap="24"
+            :estimate-size="250"
+          >
             <template #default="{ item }">
               <ItemTile :item="item.item" />
             </template>
@@ -1042,6 +1048,33 @@ onMounted(() => {
 
   .wiki-filters {
     padding: 14px 14px 16px;
+  }
+}
+
+/* 手机/窄屏：分段按钮/筛选按钮的视觉高度回到 V1.7，热区用透明伪元素补到 44px */
+@media (max-width: 859px) {
+  .seg__btn {
+    position: relative;
+    height: 36px;
+  }
+
+  .seg__btn::after {
+    content: '';
+    position: absolute;
+    inset: -4px -2px;
+    border-radius: 999px;
+  }
+
+  .wiki__filter-toggle {
+    position: relative;
+    height: 40px;
+  }
+
+  .wiki__filter-toggle::after {
+    content: '';
+    position: absolute;
+    inset: -3px -6px;
+    border-radius: 999px;
   }
 }
 </style>

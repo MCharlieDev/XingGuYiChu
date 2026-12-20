@@ -192,7 +192,6 @@ function randomizeOutfit(): void {
   margin-left: 4px;
   font-weight: 400;
   letter-spacing: 0.04em;
-  opacity: 0.82;
 }
 
 .slots {

@@ -603,6 +603,7 @@ onBeforeUnmount(() => {
             :items="store.filteredClothing"
             :min-column-width="168"
             :gap="16"
+            :row-gap="24"
             :estimate-size="228"
           >
             <template #default="{ item }">
@@ -1507,10 +1508,28 @@ onBeforeUnmount(() => {
 
   .acc-chip {
     flex: 0 0 auto;
+    position: relative;
+  }
+
+  /* 窄屏：细分芯片视觉保持 30px 高，透明伪元素把热区上下扩到 44px */
+  .acc-chip::after {
+    content: '';
+    position: absolute;
+    inset: -8px -2px;
+    border-radius: 999px;
   }
 
   .cat-tab {
     flex: 0 0 auto;
+    position: relative;
+  }
+
+  /* 窄屏：页签视觉保持 36px 高，透明伪元素把热区上下扩到 44px */
+  .cat-tab::after {
+    content: '';
+    position: absolute;
+    inset: -4px -2px;
+    border-radius: 999px;
   }
 
   .workspace__layout {
@@ -1528,6 +1547,16 @@ onBeforeUnmount(() => {
 
   .workspace__filter-trigger {
     display: inline-flex;
+    position: relative;
+    height: 34px;
+  }
+
+  /* 视觉高度回到 V1.7 的 34px，热区上下各扩 5px 到 44px */
+  .workspace__filter-trigger::after {
+    content: '';
+    position: absolute;
+    inset: -6px -4px;
+    border-radius: 999px;
   }
 
   .dock {
@@ -1638,10 +1667,14 @@ onBeforeUnmount(() => {
   }
 
   .cat-tab {
-    height: 44px;
+    height: 34px;
     gap: 5px;
     padding: 0 10px;
     font-size: 13px;
+  }
+
+  .cat-tab::after {
+    inset: -5px -2px;
   }
 
   .cat-tab__icon {

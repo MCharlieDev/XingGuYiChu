@@ -70,6 +70,7 @@ const inDisplay = computed(() => route.path.startsWith('/display'));
 }
 
 .brand {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -106,6 +107,7 @@ const inDisplay = computed(() => route.path.startsWith('/display'));
 }
 
 .site-nav__link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -135,6 +137,34 @@ const inDisplay = computed(() => route.path.startsWith('/display'));
   flex: 1 1 auto;
 }
 
+/*
+ * 手机/窄屏：视觉尺寸回到 V1.7（品牌名不做 44px 最小高度、导航胶囊 34px 高），
+ * 但点击热区用透明伪元素向外扩到约 44px，不改变控件本身的大小。
+ */
+@media (max-width: 859px) {
+  .brand {
+    min-height: 0;
+  }
+
+  .brand::after {
+    content: '';
+    position: absolute;
+    inset: -9px -4px;
+    border-radius: 12px;
+  }
+
+  .site-nav__link {
+    min-height: 34px;
+  }
+
+  .site-nav__link::after {
+    content: '';
+    position: absolute;
+    inset: -5px -2px;
+    border-radius: 999px;
+  }
+}
+
 @media (max-width: 560px) {
   .site-header__inner {
     gap: 6px;
@@ -160,10 +190,14 @@ const inDisplay = computed(() => route.path.startsWith('/display'));
   }
 
   .site-nav__link {
-    min-width: 44px;
+    min-width: 0;
     padding: 0 11px;
-    min-height: 44px;
+    min-height: 32px;
     font-size: 13px;
+  }
+
+  .site-nav__link::after {
+    inset: -6px -3px;
   }
 }
 
