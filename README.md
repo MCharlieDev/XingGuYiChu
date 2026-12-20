@@ -12,7 +12,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-7-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
 
-**v1.0.2 · 数据更新与流畅度提升**
+**v1.0.3 · 100% 缩放自适应与打包规格修正**
 
 </div>
 
@@ -113,7 +113,7 @@
 
 ## 发布与 GitHub Pages
 
-- **版本**：`package.json` 为 `1.0.2`；GitHub Release `v1.0.2` 附最新发布压缩包 [`xinggu-yichu-v1.0.2.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.0.2/xinggu-yichu-v1.0.2.zip)（约 0.24 MB，**只含构建产物**）与调试附件 `xinggu-yichu-v1.0.2-debug-vconsole.zip`（约 0.32 MB，同样只含构建产物，带悬浮 vConsole）；GitHub 自动带源码 zip / tar.gz。此前的 [v1.0.1](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.1) 与首个正式版 [v1.0.0](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.0) 保留旧格式附件。
+- **版本**：`package.json` 为 `1.0.3`；GitHub Release `v1.0.3` 附最新发布压缩包 [`xinggu-yichu-v1.0.3.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.0.3/xinggu-yichu-v1.0.3.zip)（**只含构建产物**，zip 根目录直接是 `index.html` + `assets/`）。v1.0.3 修复了 360dp 设备在 WebView 100% 缩放（内容区约 328px）时散件 / 图鉴网格掉成单列的问题：列数改为按容器宽度自适应（<520px 时最小卡宽按 148px 估算并保证 ≥280px 宽时至少 2 列，320px 宽也不溢出）。调试版同规格打包见 [v1.0.2 的调试附件](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.2)。
 - **打包规格（自 2026-12-20 起，只打构建产物）**：上传给 TapTap 等平台的 zip 根目录直接是 `dist/` 的内容——`index.html`、`assets/`、`manifest.webmanifest`、`sw.js`、图标等，**不再包含仓库源码**。仓库根的 `index.html` 是 Vite 开发入口（`<script type="module" src="/src/main.ts">`），被平台当作静态入口加载时会白屏并报「资源加载失败：…/src/main.ts」。历史那种「源码 + `dist/`」的整仓包已废弃。
   - 一键打包：`npm run build && npm run pack:dist` → `release/xinggu-yichu-<version>.zip`；可用 `npm run pack:dist -- --out release/<name>.zip` 指定文件名。脚本 `scripts/pack-dist.mjs` 使用 `fflate`，会校验 `dist/index.html` 不再引用 `/src/main.ts`，并拒绝打包空的 / 不完整的 `dist/`。
   - 调试版也按同样规格打包（`debug/vconsole` 分支的 `dist/` 根目录含 `debug/vconsole.min.js`），不并入主链。
@@ -504,6 +504,7 @@ XGYG2.<base64url(二进制载荷 + 4 字节 FNV-1a 校验，无填充)>
 
 ## 版本记录
 
-- 当前版本：**v1.0.2**（2026-12-20）—— 数据更新走 bwiki MediaWiki API（`npm run data:update` / `data:check`，每周一自动巡检）、列表滚动性能优化（估算校准、overscan、手机端去掉毛玻璃 / 流光）、试衣间舞台性能优化（舞台角标去 `backdrop-filter`、加载中显示线稿占位）；承接 v1.0.1 的自定义套装导出 / 导入、虚拟滚动与相对 base 部署，以及 v1.0.0 的 PWA 离线与 GitHub Pages 自动部署。
-- 上一版：**v1.0.1**（2026-12-20）—— 自定义套装 `XGYSUIT1` 导出 / 导入、衣橱候选虚拟滚动与图片加载缓存、相对 base、MIT 许可与署名。v1.0.0 为首个正式版（PWA + GitHub Pages + README / 9 张截图 / 首个发布包）。
+- 当前版本：**v1.0.3**（2026-12-20）—— 修复 WebView 100% 缩放（360dp 视口）下散件 / 图鉴网格掉成单列：`VirtualGrid` 改为按容器宽度自适应列数；同时把发布打包固化为「只含 `dist/` 构建产物」（`npm run pack:dist`，见 `scripts/pack-dist.mjs`），并替换 v1.0.2 的整仓附件为构建产物版。
+- 上一版：**v1.0.2**（2026-12-20）—— 数据更新走 bwiki MediaWiki API（`npm run data:update` / `data:check`，每周一自动巡检）、列表滚动性能优化（估算校准、overscan、手机端去掉毛玻璃 / 流光）、试衣间舞台性能优化（舞台角标去 `backdrop-filter`、加载中显示线稿占位）；承接 v1.0.1 的自定义套装导出 / 导入、虚拟滚动与相对 base 部署，以及 v1.0.0 的 PWA 离线与 GitHub Pages 自动部署。
+- 更早：**v1.0.1**（2026-12-20）—— 自定义套装 `XGYSUIT1` 导出 / 导入、衣橱候选虚拟滚动与图片加载缓存、相对 base、MIT 许可与署名。v1.0.0 为首个正式版（PWA + GitHub Pages + README / 9 张截图 / 首个发布包）。
 - 逐版本说明与历史验收档案见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。

@@ -1,8 +1,10 @@
 # 版本记录 · 星谷衣橱
 
-> 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.0.2 及更早的版本说明与历史验收档案，供追溯。
+> 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.0.3 及更早的版本说明与历史验收档案，供追溯。
 
-## 未发布 · 打包规格修正（2026-12-20）
+## V1.0.3 · 打包规格修正与 100% 缩放自适应（2026-12-20）
+
+- **100% 缩放适配（紧急修复）**：部分安卓 WebView / TapTap 内置浏览器的网页缩放为 100%，360dp 设备的 CSS 内容区约 328px。旧列数公式 `floor((宽 + gap) / (minColumnWidth + gap))` 在 328px 时得 1 列，散件与图鉴卡片被撑成整行。`VirtualGrid` 的列数计算改为**按容器宽度自适应**：容器 `<520px` 时最小卡宽按 148px 估算，并保证容器 ≥280px 时至少 2 列；`320px` 宽视口也能排 2 列（每列约 136px）且无文字溢出。宽容器沿用原算法，桌面 1440 宽仍为 5 列。列数不再依赖窗口媒体查询，90% / 100% 缩放、旋转屏幕、分屏都会随实际宽度自然增减。
 
 - **打包只含构建产物**：`xinggu-yichu-v1.0.2.zip` 与调试附件 `xinggu-yichu-v1.0.2-debug-vconsole.zip` 已替换为「zip 根目录 = `dist/` 内容」的包（`index.html`、`assets/`、`manifest.webmanifest`、`sw.js` 等），不再把仓库源码与根目录的开发版 `index.html` 打进包里。后者引用 `/src/main.ts`，被 TapTap 之类平台当静态入口加载时会白屏，并在 vConsole 中报「资源加载失败：…/src/main.ts」。
 - **新增 `npm run pack:dist`**：`scripts/pack-dist.mjs`（`fflate`，devDependency）在 `npm run build` 之后把 `dist/` 打成 `release/xinggu-yichu-<version>.zip`，带 `--out` 指定路径；会校验 `dist/index.html` 不含 `/src/main.ts`。README「发布与 GitHub Pages」「目录结构」已同步。

@@ -62,8 +62,18 @@ let suppressScrollAdjust = false;
 
 const columns = computed(() => {
   if (props.singleColumn) return 1;
-  if (containerWidth.value <= 0) return 1;
-  return Math.max(1, Math.floor((containerWidth.value + props.gap) / (props.minColumnWidth + props.gap)));
+  const width = containerWidth.value;
+  if (width <= 0) return 1;
+  /**
+   * 按容器宽度自适应列数（不依赖窗口媒体查询，100% 缩放的手机视口优先）：
+   * - 窄容器（<520px）：360dp 手机 100% 缩放时内容区约 328px，旧的 floor(344/184)=1 会把卡片撑成整行；
+   *   这里把窄屏卡宽按 148px 估算，并保证 320~430px 宽手机至少 2 列（320 宽时每列约 136px）。
+   * - 宽容器：沿用 minColumnWidth + gap 的向下取整算法，桌面列数不变（1440 宽时 5 列）。
+   */
+  if (width < 520) {
+    return Math.max(width >= 280 ? 2 : 1, Math.floor((width + props.gap) / (148 + props.gap)));
+  }
+  return Math.max(1, Math.floor((width + props.gap) / (props.minColumnWidth + props.gap)));
 });
 
 const rows = computed<GridRow[]>(() => {
