@@ -2,6 +2,13 @@
 
 > 当前版本与使用说明见 [README](../README.md)。本文件收纳 V1.8.2 及更早的版本说明、历史验收档案，供追溯。
 
+## 开发工具更新 · bwiki API 快速更新（2026-12-20，main，未另发 Release）
+
+- **新增 `scripts/update-wiki.mjs`**：`npm run data:update` 通过星布谷地 bwiki 的 MediaWiki API（`api.php?action=parse&page=服饰筛选|服饰套装&prop=text&format=json&formatversion=2&disablelimitreport=1`）取回两页渲染后的 HTML，校验 `xbgd-ftable` 标记与 `divsort` 行数（服饰筛选 ≥600，实测 708 行；服饰套装 ≥30，实测 37 行）后写入 `.cache/wiki/`，再调用 `scripts/build-data.mjs` 生成 `src/data/wardrobe.json`。请求带限流间隔（`BWIKI_DELAY_MS` 默认 2000ms）与 2 倍退避重试（`BWIKI_MAX_ATTEMPTS` 默认 4）；失败不会覆盖旧缓存；数据与旧版一致时保留旧 `generatedAt`，不产生 diff；有变化时打印增删改清单。
+- **`npm run data:check`**：只调 API 并校验两页数据是否完整、可解析，不写缓存、不重建。`data:fetch`（抓 HTML 列表页）+ `data:build` 保留为备用路径。
+- **自动巡检**：新增 `.github/workflows/update-data.yml` —— 手动 `workflow_dispatch` 或每周一 02:00 UTC（北京时间 10:00）自动执行 `data:update` → `typecheck` → `test`；仅当 `src/data/wardrobe.json` 变化时以 `github-actions[bot]` 提交（`chore(data): bwiki 数据更新 YYYY-MM-DD`）并推送，随后由 Pages 工作流自动重新部署。
+- **验证**：`npm run data:check` 通过（服饰筛选 708 行 / 1,369,281 字符；服饰套装 37 行 / 217,616 字符）；完整 `npm run data:update` 输出 `[same]`、`git diff` 为空（730 条不变，保留 generatedAt 2026-12-19）；`npm run typecheck` 通过；Vitest 7 文件 123 用例通过；`npm run build` 通过。
+
 ## V1.0.1 · 性能与套装分享更新（2026-12-20）
 
 - **自定义套装导出 / 导入**：套装页「自定义套装」新增「导出」「导入套装」。导出生成 `XGYSUIT1.<base64url(JSON{v,n,c})>.<8 位十六进制校验>` 套装码——`v` 为版本（1）、`n` 为套装名（默认「未命名套装」，最长 24 字）、`c` 为内层 `XGYG2` 搭配分享码，外层自带 FNV-1a 校验值；导入时依次校验格式、版本、校验值、载荷字段与物品数据，校验失败会给出中文原因，成功则只加入自定义套装列表（不改当前搭配），仍受本机 30 套上限约束。

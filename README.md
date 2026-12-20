@@ -91,10 +91,14 @@
 | `npm run test` | 运行 Vitest 单元测试（7 个文件，123 个用例） |
 | `npm run build` | 类型检查 + 生产构建，输出到 `dist/`（默认 `base = './'` 相对路径，任意静态子目录都能直接部署） |
 | `npm run preview` | 本地预览构建产物（从根路径提供，不按 base 前缀，见下方提示） |
-| `npm run data:fetch` | 抓取 bwiki「服饰筛选」「服饰套装」到 `.cache/wiki/`（已 git 忽略；需代理时先设 `HTTPS_PROXY`，`-- --force` 强制重抓） |
+| `npm run data:update` | **推荐**：走 bwiki MediaWiki API（`api.php`）一次完成「拉取 → 校验 → 重建 → 对比」；数据无变化时保留旧 `generatedAt`、不产生 diff，有变化时打印增删改清单 |
+| `npm run data:check` | 只调 API 校验两页数据是否完整、可解析，不写缓存、不重建（排错 / 巡检用） |
+| `npm run data:fetch` | 备用：抓取 bwiki「服饰筛选」「服饰套装」HTML 列表页到 `.cache/wiki/`（已 git 忽略；需代理时先设 `HTTPS_PROXY`，`-- --force` 强制重抓） |
 | `npm run data:build` | 解析 `.cache/wiki/*.html` 生成 `src/data/wardrobe.json` 并打印构建报告 |
 
-数据更新流程：`npm run data:fetch` → `npm run data:build` → `npm run test`。本机访问 bwiki 需要代理时：`$env:HTTPS_PROXY='http://127.0.0.1:7897'; $env:NODE_USE_ENV_PROXY='1'; npm run data:fetch`；已有 `.cache/wiki/` 缓存时可直接 `data:build`。bwiki 的 patchwiki 图片由浏览器直连加载。
+数据更新流程（V1.0.2 起）：`npm run data:update` → 有变化时 `npm run test` → 提交 `src/data/wardrobe.json`。脚本 `scripts/update-wiki.mjs` 使用 `https://wiki.biligame.com/xbgd/api.php?action=parse&page=服饰筛选|服饰套装&prop=text&format=json&formatversion=2&disablelimitreport=1` 取回**渲染后的 HTML**，再交给同一个 `scripts/build-data.mjs` 解析，所以产出的字段与旧的 HTML 抓取完全一致（`action=ask` 的语义化字段无法给出哈希图片路径、套装词条也不完整，故不采用）。取回后会校验 `xbgd-ftable` 标记与 `divsort` 行数（服饰筛选 ≥600 行，实测 708 行；服饰套装 ≥30 行，实测 37 行），失败按 2 倍退避重试，不覆盖旧缓存。可选环境变量：`BWIKI_DELAY_MS`（两次请求间隔，默认 2000ms，遇 WAF 限流可调大）、`BWIKI_MAX_ATTEMPTS`（默认 4）、`BWIKI_API_URL`（镜像）；本机需要代理时先设 `HTTPS_PROXY` + `NODE_USE_ENV_PROXY=1`。`data:fetch` / `data:build` 仍保留为备用（离线、API 临时不可用或需要重抓 HTML 时用）。bwiki 的 patchwiki 图片由浏览器直连加载。
+
+**自动更新**：`.github/workflows/update-data.yml` 可手动触发（Actions → Update bwiki data → Run workflow），也会每周一 02:00 UTC（北京时间 10:00）自动执行 `data:update` → `typecheck` → `test`；只有 `src/data/wardrobe.json` 发生变化时才以 `github-actions[bot]` 提交并推送（提交信息 `chore(data): bwiki 数据更新 YYYY-MM-DD`），随后由 Pages 工作流自动重新部署。数据没有变化时工作流只做巡检，不产生空提交。
 
 **构建与 base 路径**：`base` 在构建时默认取相对路径 `./`（资源、manifest、Service Worker 都相对 `index.html` 解析），开发时始终为 `/`；仍可用 `BASE_PATH` 环境变量显式覆盖（如 `BASE_PATH=/ npm run build`）。因此 GitHub Pages 项目页 `/XingGuYiChu/`、自定义域名根路径或本地任意子目录都无需改配置。注意 `vite preview` 会忽略 base、从根路径提供文件；要验证 GitHub Pages 的 `/XingGuYiChu/` 路径与 Service Worker，请把它部署到 Pages，或用一个把 `dist/` 挂在 `/XingGuYiChu/` 下的静态服务器（本次验收使用 `.research/serve-dist.mjs`，属于研究脚本、未入库）。
 
@@ -112,18 +116,22 @@
 - **版本**：`package.json` 为 `1.0.1`；GitHub Release `v1.0.1` 附最新发布压缩包 [`xinggu-yichu-v1.0.1.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.0.1/xinggu-yichu-v1.0.1.zip)（约 3.1 MB，源码 + 已构建好的 `dist/`；GitHub 附件名使用 ASCII 字符），并自动带源码 zip / tar.gz。首个正式版 `v1.0.0` 的 [发布页](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.0) 也保留。
 - **压缩包内容**：解压得到 `星谷衣橱-v1.0.1/`——源码（与 `main` 分支 `v1.0.1` 标签一致，含 `docs/` 截图、README 等；不含 `.git` / `node_modules` / `.research` / `.cache` 等）**外加 `dist/` 预构建站点**（base 为相对路径 `./`，含 `sw.js`、`manifest.webmanifest` 与图标），可直接部署到任意静态托管。
 - **GitHub Pages 部署**：`main` push → Actions 工作流 `.github/workflows/deploy-pages.yml`（Node 24、`npm ci`、typecheck、test、build、upload-pages-artifact、deploy-pages）；仓库 Pages 源已设为「GitHub Actions」。访问地址：<https://mcharliedev.github.io/XingGuYiChu/>。
+- **bwiki 数据自动更新**：`.github/workflows/update-data.yml` —— 手动 `workflow_dispatch` 或每周一 02:00 UTC 定时，`npm run data:update` 通过 MediaWiki API 拉最新两页数据，校验通过且数据有变化时自动提交并推送 `src/data/wardrobe.json`，再由 Pages 工作流重新部署。平时也可以在本地跑 `npm run data:update` 后自己提交。
 - **手动触发**：Actions 页可 `workflow_dispatch` 重新部署。
 
 ## 目录结构
 
 ```
 星谷衣橱/
-├─ .github/workflows/deploy-pages.yml  # GitHub Pages：typecheck → test → build → deploy
+├─ .github/workflows/
+│  ├─ deploy-pages.yml        # GitHub Pages：typecheck → test → build → deploy
+│  └─ update-data.yml         # bwiki 数据巡检/更新（手动 + 每周一 02:00 UTC）→ 有变化才提交
 ├─ index.html                # 挂载点 + 首屏前内联主题脚本 + PWA 元信息
 ├─ vite.config.ts            # Vue + VitePWA（manifest / Workbox）+ Vitest；base 取 BASE_PATH
 ├─ package.json / package-lock.json
 ├─ scripts/
-│  ├─ fetch-wiki.mjs        # 抓取 bwiki 列表页 → .cache/wiki/
+│  ├─ update-wiki.mjs       # 推荐：bwiki MediaWiki API（action=parse）→ 校验 → 重建 → 对比
+│  ├─ fetch-wiki.mjs        # 备用：抓取 bwiki HTML 列表页 → .cache/wiki/
 │  └─ build-data.mjs        # 解析缓存 → src/data/wardrobe.json
 ├─ public/                   # favicon.svg / pwa-192 / pwa-512 / maskable / apple-touch-icon
 ├─ docs/
@@ -246,7 +254,7 @@ interface ColorPalette { hair: HairColorOption[]; brow: ColorSwatch[]; eye: Colo
 
 ### 真实数据（store 默认加载）
 
-- 生成脚本：`npm run data:fetch`（`scripts/fetch-wiki.mjs`）抓取星布谷地 bwiki 的「服饰筛选」与「服饰套装」两个列表页存入 `.cache/wiki/`（已被 git 忽略；抓取时校验页面大小与标记，遇到 WAF 拦截不会覆盖旧缓存，`-- --force` 可强制重抓），再 `npm run data:build`（`scripts/build-data.mjs`）解析成 `src/data/wardrobe.json`。网络访问 bwiki 需要代理时：`$env:HTTPS_PROXY='http://127.0.0.1:7897'; $env:NODE_USE_ENV_PROXY='1'; npm run data:fetch`。
+- 生成脚本：**推荐 `npm run data:update`**（`scripts/update-wiki.mjs`）—— 通过星布谷地 bwiki 的 MediaWiki API（`api.php?action=parse&prop=text&formatversion=2&disablelimitreport=1`）取回「服饰筛选」与「服饰套装」两页渲染后的 HTML，校验 `xbgd-ftable` 与 `divsort` 行数后写入 `.cache/wiki/`（已 git 忽略），再调 `scripts/build-data.mjs` 解析成 `src/data/wardrobe.json`。API 请求自带限流间隔（`BWIKI_DELAY_MS` 默认 2000ms）与退避重试，失败不会覆盖旧缓存；数据与旧版一致时保留旧 `generatedAt`，不产生 diff。也可用 `npm run data:check` 只做校验。旧路径 `npm run data:fetch`（`scripts/fetch-wiki.mjs` 抓 HTML 列表页）+ `npm run data:build` 保留为备用。网络访问 bwiki 需要代理时：`$env:HTTPS_PROXY='http://127.0.0.1:7897'; $env:NODE_USE_ENV_PROXY='1'; npm run data:update`。GitHub 上由 `.github/workflows/update-data.yml` 每周自动巡检并在有变化时提交。
 - 规模：**730 条 = 服饰 670 + 妆发 60**。服饰：套装 37 / 连体衣 53 / 上装 135 / 下装 103 / 袜子 58 / 鞋子 79 / 饰品 205；饰品按槽位：头饰 112 / 面饰 33 / 耳饰 9 / 背饰 15 / **手饰（手套）18 / 手持物 18**；妆发：头发 29 / 眉毛 8 / 眼睛 23。抓到的「服饰筛选」表 708 行中 15 条「工具」被跳过；表上另有 17 条「未收录」的服饰（如活动预览）不予入库；与「服饰套装」页匹配到套组的服饰 171 件。
 - 字段：每条都有 `id`、`name`、`image`（bwiki patchwiki 缩略图 URL：非套装 192px，套装页只生成 220px 规格）、`rarity`、`source`（归类后的枚举）+ `sourceText`（原文）、`limited`、`activity`、`relatedNeighbors`；服饰另有 `colors` / `materials` / `styles` / `availableSizes`（447 件未标注尺码 → `[]`；仅「冬日雪宴鞋」未标注材质 → `[]`）、`subCategory`、`setName`；套装另有 `components`（组件名称列表，可展示所属套组）；妆发由 `availableColorIds` 指向占位色盘。
 - ID 规则（按各品类在 bwiki 页面里的出现顺序编号）：`suit-001…037`、`onepiece-001…053`、`top-001…135`、`bottom-001…103`、`socks-001…058`、`shoes-001…079`、`acc-head-001…112`、`acc-face-001…033`、`acc-ear-001…009`、`acc-back-001…015`、**`acc-hand-001…018`（手套）**、`acc-held-001…018`（其余手持物）、`hair-001…029`、`brow-001…008`、`eye-001…023`。例：`onepiece-001` 一筒空竹服、`top-001` 一起出发上衣、`acc-head-012` 千禧果帽子、`hair-004` 云摇晴空双马尾。
@@ -494,4 +502,5 @@ XGYG2.<base64url(二进制载荷 + 4 字节 FNV-1a 校验，无填充)>
 ## 版本记录
 
 - 当前版本：**v1.0.1**（2026-12-20）—— 自定义套装导出 / 导入（`XGYSUIT1`）、试衣间衣橱虚拟滚动与图片加载缓存、相对 base 静态部署、MIT 许可与署名；承接 v1.0.0 的 PWA 离线、GitHub Pages 自动部署、README 与 9 张介绍截图。
+- 开发工具更新（main，未另发 Release）：`scripts/update-wiki.mjs`（`npm run data:update` / `data:check`）通过 bwiki MediaWiki API 快速更新数据；`.github/workflows/update-data.yml` 每周自动巡检并在数据变化时提交部署。
 - 逐版本说明与历史验收档案见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。

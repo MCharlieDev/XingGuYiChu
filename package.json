@@ -11,6 +11,8 @@
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "data:update": "node scripts/update-wiki.mjs",
+    "data:check": "node scripts/update-wiki.mjs --check",
     "data:fetch": "node scripts/fetch-wiki.mjs",
     "data:build": "node scripts/build-data.mjs"
   },
