@@ -2,6 +2,13 @@
 
 > 当前版本与使用说明见 [README](../README.md)。本文件收纳 V1.8.2 及更早的版本说明、历史验收档案，供追溯。
 
+## 列表滚动性能优化（2026-12-20，main，未另发 Release）
+
+- **去掉全局平滑滚动**：移除 `html { scroll-behavior: smooth }`。虚拟网格在行高测量后修正滚动位置、切页签回顶时都要求「立即生效」，全局平滑会让补偿与手机惯性滚动互相拉扯；需要平滑效果的地方改为各自显式传 `behavior: 'smooth'`。
+- **行高估算校准 + 加大 overscan**：散件 / 图鉴的估算行高由 228 / 250 统一校准为 225（实测 224.5），套装游戏卡手机端估算 420 → 381（实测众数 380.9）、桌面端 230 → 280（实测加权均值 279.2）；`VirtualGrid` 的 overscan 按列数取 3~6（单列 4、双列 6、多列 3），滚出视口的行不会立刻被卸载又重挂。
+- **手机端减轻合成负担**：≤859px 时顶栏 `.site-header` 与底栏 `.dock` 取消 `backdrop-filter: blur(14px)`、改用实色背景；卡片角标（`item-card__cat` / `wiki-tile__badge` / `suit__badge` / `suit__art-count`）同样去掉毛玻璃；加载中的流光骨架在手机端不再播放动画（散件卡 / 图鉴卡 / 套装卡 / 衣橱缩略图），桌面端保留。
+- **缩略图缓存跨实例共享**：`ItemThumb` 把「已加载过的图片地址」记录移到模块作用域，虚拟列表回收后重新挂载不再重走一次占位与淡入。
+- **验证**：`npm run typecheck` 通过；Vitest 7 文件 123 用例通过；`npm run build` 通过（PWA 预缓存 42 个文件 / 817.71 KiB）；`.research/perf-check.mjs` 20/20（手机 390×844 与桌面 1440：滚动前后文档高度稳定、overscan 首屏 8 行、手机端无 blur / 无残留动画、切页回顶）；`.research/v181-check.mjs` 56/56、`.research/v17.mjs` 99/99、`.research/pwa-check.mjs` 30/30 通过。
 ## 开发工具更新 · bwiki API 快速更新（2026-12-20，main，未另发 Release）
 
 - **新增 `scripts/update-wiki.mjs`**：`npm run data:update` 通过星布谷地 bwiki 的 MediaWiki API（`api.php?action=parse&page=服饰筛选|服饰套装&prop=text&format=json&formatversion=2&disablelimitreport=1`）取回两页渲染后的 HTML，校验 `xbgd-ftable` 标记与 `divsort` 行数（服饰筛选 ≥600，实测 708 行；服饰套装 ≥30，实测 37 行）后写入 `.cache/wiki/`，再调用 `scripts/build-data.mjs` 生成 `src/data/wardrobe.json`。请求带限流间隔（`BWIKI_DELAY_MS` 默认 2000ms）与 2 倍退避重试（`BWIKI_MAX_ATTEMPTS` 默认 4）；失败不会覆盖旧缓存；数据与旧版一致时保留旧 `generatedAt`，不产生 diff；有变化时打印增删改清单。

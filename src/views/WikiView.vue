@@ -423,7 +423,7 @@ onMounted(() => {
             :min-column-width="168"
             :gap="16"
             :row-gap="24"
-            :estimate-size="250"
+            :estimate-size="225"
           >
             <template #default="{ item }">
               <ItemTile :item="item.item" />

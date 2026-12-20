@@ -1,3 +1,12 @@
+<script lang="ts">
+/**
+ * 已经加载完成的图片地址：放在模块作用域，跨组件实例共享。
+ * 虚拟列表会把滚出视口的卡片卸载、滚回来再重建（新实例），
+ * 记住「这张图之前已经加载好」就能直接显示，不再重走占位与淡入，避免来回滚动时闪。
+ */
+const loadedImages = new Set<string>();
+</script>
+
 <script setup lang="ts">
 /**
  * 物品小图缩略块（只负责“图”，旁边的文字由调用方排版）：
@@ -18,12 +27,6 @@ const props = withDefaults(
 const glyphKind = computed(() => glyphKindForItem(props.item));
 const tint = computed(() => tintForItem(props.item));
 const imageSrc = computed(() => (typeof props.item.image === 'string' ? props.item.image : ''));
-
-/**
- * 已经加载过的图片地址：虚拟列表会把滚出视口的卡片卸载、滚回来再重建，
- * 记住「这张图之前已经加载好」就能直接显示，不再重走一遍占位流光 + 淡入，避免来回滚动时闪。
- */
-const loadedImages = new Set<string>();
 
 /** 记录图片是否加载失败；换了一件物品就重置 */
 const imageFailed = ref(false);
@@ -103,6 +106,14 @@ function onImageLoad(): void {
 @media (prefers-reduced-motion: reduce) {
   .thumb.is-loading::after {
     animation: none;
+  }
+}
+
+/* 手机端缩略图加载占位只留静态底色：快速滚动时避免一屏十几个流光动画同时重绘 */
+@media (max-width: 859px) {
+  .thumb.is-loading::after {
+    animation: none;
+    background: none;
   }
 }
 

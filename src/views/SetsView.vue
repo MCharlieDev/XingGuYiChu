@@ -464,7 +464,7 @@ onMounted(() => {
             single-column
             :gap="12"
             :row-gap="24"
-            :estimate-size="narrow ? 420 : 230"
+            :estimate-size="narrow ? 381 : 280"
           >
             <template #default="{ item }">
               <SuitCard :suit="item" />
@@ -1321,9 +1321,8 @@ onMounted(() => {
     display: block;
     padding: 10px calc(14px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(14px + var(--safe-left));
     border-top: 1px solid var(--line);
-    background: color-mix(in srgb, var(--bg) 86%, transparent);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
+    /* 手机端底栏用不透明底色：滚动时避免整条底栏每帧重算模糊 */
+    background: var(--bg);
   }
 
   .dock__main {

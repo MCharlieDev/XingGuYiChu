@@ -286,12 +286,11 @@ function toggleSuit(): void {
   left: 9px;
   padding: 2px 9px;
   border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--bg-elevated) 82%, transparent);
+  background: var(--bg-elevated);
   color: var(--ink-soft);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  backdrop-filter: blur(4px);
   z-index: 2;
 }
 
@@ -333,12 +332,11 @@ function toggleSuit(): void {
   transform: translateX(-50%);
   padding: 2px 10px;
   border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--bg-elevated) 82%, transparent);
+  background: var(--bg-elevated);
   color: var(--ink-soft);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  backdrop-filter: blur(4px);
   z-index: 2;
 }
 
@@ -683,6 +681,11 @@ function toggleSuit(): void {
     position: absolute;
     inset: -2px -4px;
     border-radius: inherit;
+  }
+
+  /* 手机端图片加载占位用静态底色，不再让流光动画在快速滚动时占用合成线程 */
+  .suit__art.is-image-loading::after {
+    animation: none;
   }
 }
 </style>

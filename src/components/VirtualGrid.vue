@@ -78,12 +78,18 @@ const rows = computed<GridRow[]>(() => {
   return out;
 });
 
+/** 视口外多渲染几行：手机 2 列时给到 6 行（快滑也不容易出现空白/刚挂载就卸载），宽屏保持 3 行 */
+const overscanRows = computed(() => {
+  if (props.singleColumn) return 4;
+  return columns.value <= 2 ? 6 : 3;
+});
+
 const virtualizer = useWindowVirtualizer(computed(() => ({
   count: rows.value.length,
   estimateSize: () => props.estimateSize,
   // 行距交给虚拟器计算（每行实测高度 + gap），列距由 rowStyleOf 里的 columnGap 控制
   gap: rowGap.value,
-  overscan: 3,
+  overscan: overscanRows.value,
   scrollMargin: scrollMargin.value,
   // 默认修正规则（行完全在视口上方且非向上滚动时补高度差）；重置内容期间一律不修正
   shouldAdjustScrollPositionOnItemSizeChange: (

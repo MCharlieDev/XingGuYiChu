@@ -201,6 +201,15 @@ const inDisplay = computed(() => route.path.startsWith('/display'));
   }
 }
 
+/* 手机端用不透明底色替代 backdrop-filter：滚动时不用每帧重算模糊，顶栏视觉基本一致 */
+@media (max-width: 859px) {
+  .site-header {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* 360px 宽的小屏：三项导航下进一步收紧间距，保证整条顶栏不换行、不溢出 */
 @media (max-width: 420px) {
   .site-header__inner {

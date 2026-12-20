@@ -243,14 +243,13 @@ const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value
   z-index: 2;
   padding: 3px 9px;
   border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--card) 72%, transparent);
+  /* 不透明底：卡片很多，角标不再用 backdrop-filter，滚动时省掉大量模糊合成 */
+  background: var(--card);
   color: var(--tint-ink);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.5;
   letter-spacing: 0.04em;
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
 }
 
 .item-card__check {
@@ -378,6 +377,13 @@ const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value
     right: 7px;
     width: 23px;
     height: 23px;
+  }
+}
+
+/* 手机端图片加载占位用静态底色，不再让流光动画在快速滚动时持续重绘 */
+@media (max-width: 859px) {
+  .item-card__art.is-image-loading::after {
+    animation: none;
   }
 }
 </style>
