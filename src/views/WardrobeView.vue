@@ -20,6 +20,7 @@ import ClothingCard from '../components/ClothingCard.vue';
 import VirtualGrid from '../components/VirtualGrid.vue';
 import OutfitPanel from '../components/OutfitPanel.vue';
 import ShareCodeDialog from '../components/ShareCodeDialog.vue';
+import OwnedPanel from '../components/OwnedPanel.vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import ItemGlyph from '../components/ItemGlyph.vue';
 import { getClothingSlot, useWardrobeStore } from '../stores/wardrobe';
@@ -29,16 +30,21 @@ import {
   ACQUISITION_CHANNEL_LABEL,
   ACCESSORY_SLOT_LABEL,
   CLOTHING_CATEGORY_LABEL,
+  CLOTHING_COLOR_LABEL,
+  CLOTHING_COLOR_ORDER,
   CLOTHING_TAB_ORDER,
   MAKEUP_KINDS,
   STYLE_LABEL,
   type AcquisitionChannel,
   type AccessorySlot,
+  type ClothingColor,
   type ClothingSlot,
   type ClothingTab,
   type StyleTag,
   type WearableClothingItem,
 } from '../types';
+import { CLOTHING_COLOR_HEX } from '../lib/clothingColors';
+import type { OwnedFilterMode } from '../lib/ownedStorage';
 
 interface ActiveChip {
   key: string;
@@ -47,7 +53,7 @@ interface ActiveChip {
 }
 
 interface FilterRow {
-  key: 'styles' | 'sources';
+  key: 'styles' | 'sources' | 'owned';
   label: string;
   options: readonly { value: string; label: string }[];
   isActive: (value: string) => boolean;
@@ -63,6 +69,8 @@ const filterOpen = ref(false);
 const sheetOpen = ref(false);
 const shareOpen = ref(false);
 const clearOpen = ref(false);
+/** 「拥有清单」面板（复制 / 导入拥有码、重置已拥有） */
+const ownedOpen = ref(false);
 /** 桌面端筛选条里「获取途径」默认折叠，点「更多筛选」再展开 */
 const moreOpen = ref(false);
 
@@ -96,6 +104,17 @@ const currentTabLabel = computed(() => CLOTHING_CATEGORY_LABEL[store.categoryTab
 /** 网格上方常驻的筛选条：风格常驻，获取途径折叠；品类由外层页签决定，妆发不参与 */
 const styleOptions = Object.entries(STYLE_LABEL).map(([value, label]) => ({ value, label }));
 const sourceOptions = Object.entries(ACQUISITION_CHANNEL_LABEL).map(([value, label]) => ({ value, label }));
+/** 颜色筛选：标签原词、游戏数据原顺序；多色单品只要包含所选颜色就会显示 */
+const COLOR_OPTIONS: readonly { value: ClothingColor | 'all'; label: string }[] = [
+  { value: 'all', label: '全部' },
+  ...CLOTHING_COLOR_ORDER.map((color) => ({ value: color, label: CLOTHING_COLOR_LABEL[color] })),
+];
+/** 拥有状态筛选：全部 / 已拥有 / 未拥有（互斥单选） */
+const OWNED_OPTIONS: readonly { value: OwnedFilterMode; label: string }[] = [
+  { value: 'all', label: '全部' },
+  { value: 'owned', label: '已拥有' },
+  { value: 'unowned', label: '未拥有' },
+];
 
 const filterRows = computed<FilterRow[]>(() => [
   {
@@ -112,13 +131,28 @@ const filterRows = computed<FilterRow[]>(() => [
     isActive: (value) => store.filters.sources.includes(value as AcquisitionChannel),
     toggle: (value) => store.toggleFilterValue('sources', value as AcquisitionChannel),
   },
+  {
+    key: 'owned',
+    label: '拥有',
+    options: OWNED_OPTIONS,
+    isActive: (value) => store.ownedFilter === value,
+    toggle: (value) => store.setOwnedFilter(value as OwnedFilterMode),
+  },
 ]);
 
 /** 只数筛选维度（不含关键字）；用于「筛选」按钮上的小角标 */
-const filterCount = computed(() => store.filters.styles.length + store.filters.sources.length);
+const filterCount = computed(
+  () =>
+    store.filters.styles.length +
+    store.filters.sources.length +
+    (store.colorFilter !== null ? 1 : 0) +
+    (store.ownedFilter !== 'all' ? 1 : 0),
+);
 
-/** 折叠起来的「获取途径」里已经选了几个，收起时在按钮上提示 */
-const moreFilterCount = computed(() => store.filters.sources.length);
+/** 折叠起来的「获取途径」「拥有」里已经选了几个，收起时在按钮上提示 */
+const moreFilterCount = computed(
+  () => store.filters.sources.length + (store.ownedFilter !== 'all' ? 1 : 0),
+);
 
 /** 饰品页签下的细分部位：全部 + 六类（背饰 / 头饰 / 面饰 / 手饰 / 耳饰 / 手持物） */
 const ACC_SLOT_ORDER: readonly AccessorySlot[] = ['back', 'head', 'face', 'hand', 'ear', 'held'];
@@ -147,6 +181,22 @@ const activeChips = computed<ActiveChip[]>(() => {
       remove: () => store.toggleFilterValue('sources', value),
     });
   }
+  const selectedColor = store.colorFilter;
+  if (selectedColor !== null) {
+    chips.push({
+      key: `color:${selectedColor}`,
+      label: `颜色：${CLOTHING_COLOR_LABEL[selectedColor]}`,
+      remove: () => store.setColorFilter(null),
+    });
+  }
+  if (store.ownedFilter !== 'all') {
+    const ownedLabel = store.ownedFilter === 'owned' ? '已拥有' : '未拥有';
+    chips.push({
+      key: `owned:${store.ownedFilter}`,
+      label: `拥有：${ownedLabel}`,
+      remove: () => store.setOwnedFilter('all'),
+    });
+  }
   if (store.categoryTab === 'accessory' && store.accessoryFilter !== 'all') {
     const slot = store.accessoryFilter;
     chips.push({
@@ -171,11 +221,19 @@ const selectedSummary = computed(() => {
 
 const emptyTitle = computed(() => {
   if (store.tabItems.length === 0) return `「${currentTabLabel.value}」还没有收录单品`;
+  if (store.ownedFilter === 'owned' && store.ownedCount === 0) return '还没有已拥有的服饰';
+  if (store.ownedFilter === 'unowned' && store.unownedCount === 0) return '衣橱满员了';
   return '没有找到符合条件的散件';
 });
 
 const emptyText = computed(() => {
   if (store.tabItems.length === 0) return '换一个部位页签看看，或者稍后再来。';
+  if (store.ownedFilter === 'owned' && store.ownedCount === 0) {
+    return '把卡片翻到背面，点「标记已拥有」就能标。';
+  }
+  if (store.ownedFilter === 'unowned' && store.unownedCount === 0) {
+    return '633 件散件全部拥有，衣橱满员了。';
+  }
   return '把筛选放宽一点，或者换一个关键词试试。';
 });
 
@@ -186,6 +244,57 @@ function isSelected(item: WearableClothingItem): boolean {
 
 function onCardActivate(item: WearableClothingItem): void {
   store.toggleClothing(item.id);
+}
+
+/** 「查看详情」回到工作区时要恢复的滚动位置（sessionStorage，仅本次会话） */
+const WARDROBE_SCROLL_KEY = 'xgyc.wardrobe.scrollY';
+
+/** 颜色色点：彩色用彩虹环，其余用 UI 近似色 */
+function colorDot(value: ClothingColor): string {
+  return value === 'multi'
+    ? 'conic-gradient(from 45deg, #c95b54, #efd27a, #84ac8e, #5fb7c6, #a78cc4, #c95b54)'
+    : CLOTHING_COLOR_HEX[value];
+}
+
+/** 翻面后的「查看详情」：记住当前滚动位置，详情页据此提供「返回工作区」 */
+function viewDetail(item: WearableClothingItem): void {
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(WARDROBE_SCROLL_KEY, String(window.scrollY));
+    } catch {
+      /* 无痕模式下存储可能不可用：只是回不到原位置，不影响跳转 */
+    }
+  }
+  void router.push({ name: 'wiki-item', params: { id: item.id }, query: { from: 'wardrobe' } });
+}
+
+/** 翻面后的「标记已拥有 / 取消已拥有」：立即写入，保持翻面状态 */
+function onToggleOwned(item: WearableClothingItem): void {
+  const owned = store.toggleOwned(item.id);
+  toast.success(owned ? `已标记「${item.name}」为已拥有` : `已取消「${item.name}」的已拥有标记`);
+}
+
+/** 从详情返回时把工作区滚回离开前的位置 */
+function restoreScrollFromDetail(): void {
+  if (typeof window === 'undefined') return;
+  let raw: string | null = null;
+  try {
+    raw = window.sessionStorage.getItem(WARDROBE_SCROLL_KEY);
+    if (raw !== null) window.sessionStorage.removeItem(WARDROBE_SCROLL_KEY);
+  } catch {
+    return;
+  }
+  const target = Number(raw);
+  if (raw === null || !Number.isFinite(target) || target <= 0) return;
+  const restore = (): void => {
+    // 只在页面还停在顶部时恢复，避免用户已经自己滚动后被拉回去
+    if (window.scrollY < 20) window.scrollTo({ top: target, behavior: 'auto' });
+  };
+  void nextTick(() => {
+    restore();
+    window.setTimeout(restore, 80);
+    window.setTimeout(restore, 260);
+  });
 }
 
 function openShare(): void {
@@ -232,8 +341,13 @@ const catbarHasLeft = ref(false);
 const accbarEl = ref<HTMLElement | null>(null);
 const accbarHasMore = ref(false);
 const accbarHasLeft = ref(false);
+/** 颜色条在窄屏下同样单行横滑 + 两侧渐隐 */
+const colorbarEl = ref<HTMLElement | null>(null);
+const colorbarHasMore = ref(false);
+const colorbarHasLeft = ref(false);
 let catbarObserver: ResizeObserver | null = null;
 let accbarObserver: ResizeObserver | null = null;
+let colorbarObserver: ResizeObserver | null = null;
 
 function syncBarFade(el: HTMLElement | null, hasMore: Ref<boolean>, hasLeft: Ref<boolean>): void {
   if (el === null) {
@@ -253,9 +367,14 @@ function updateAccbarFade(): void {
   syncBarFade(accbarEl.value, accbarHasMore, accbarHasLeft);
 }
 
+function updateColorbarFade(): void {
+  syncBarFade(colorbarEl.value, colorbarHasMore, colorbarHasLeft);
+}
+
 function updateBarsFade(): void {
   updateCatbarFade();
   updateAccbarFade();
+  updateColorbarFade();
 }
 
 /** 鼠标滚轮 / 触控板纵向滚动落在横条上时，转成横向滚动；到两端后放行给页面 */
@@ -275,6 +394,43 @@ function onCatbarWheel(event: WheelEvent): void {
 
 function onAccbarWheel(event: WheelEvent): void {
   scrollBarByWheel(accbarEl.value, event);
+}
+
+function onColorbarWheel(event: WheelEvent): void {
+  scrollBarByWheel(colorbarEl.value, event);
+}
+
+/** 颜色条：单选；再点当前选中项会回到「全部」 */
+function toggleColorFilter(value: ClothingColor | 'all'): void {
+  if (value === 'all') {
+    store.setColorFilter(null);
+    return;
+  }
+  store.toggleColorFilter(value);
+}
+
+function onColorbarKeydown(event: KeyboardEvent): void {
+  const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+  if (!keys.includes(event.key)) return;
+  const options = COLOR_OPTIONS;
+  const currentValue = store.colorFilter ?? 'all';
+  const current = options.findIndex((item) => item.value === currentValue);
+  if (current === -1) return;
+  event.preventDefault();
+  let next = current;
+  if (event.key === 'ArrowLeft') next = (current - 1 + options.length) % options.length;
+  if (event.key === 'ArrowRight') next = (current + 1) % options.length;
+  if (event.key === 'Home') next = 0;
+  if (event.key === 'End') next = options.length - 1;
+  const target = options[next];
+  if (target === undefined) return;
+  toggleColorFilter(target.value);
+  void nextTick(() => {
+    const buttons = colorbarEl.value?.querySelectorAll<HTMLButtonElement>('.color-chip');
+    buttons?.[next]?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    buttons?.[next]?.focus({ preventScroll: true });
+    updateColorbarFade();
+  });
 }
 
 /** 键盘方向键 / Home / End 切换大类页签，并把焦点带到新页签 */
@@ -335,11 +491,30 @@ function observeAccbar(): void {
   updateAccbarFade();
 }
 
+function observeColorbar(): void {
+  colorbarObserver?.disconnect();
+  colorbarObserver = null;
+  if (typeof ResizeObserver !== 'undefined' && colorbarEl.value !== null) {
+    colorbarObserver = new ResizeObserver(() => updateColorbarFade());
+    colorbarObserver.observe(colorbarEl.value);
+  }
+  updateColorbarFade();
+}
+
 watch(
   () => store.categoryTab,
   async () => {
     await nextTick();
     observeAccbar();
+  },
+);
+
+watch(
+  () => store.status,
+  async () => {
+    await nextTick();
+    observeColorbar();
+    updateColorbarFade();
   },
 );
 
@@ -352,6 +527,8 @@ onMounted(() => {
     catbarObserver.observe(catbarEl.value);
   }
   observeAccbar();
+  observeColorbar();
+  restoreScrollFromDetail();
   if (typeof document !== 'undefined' && document.fonts) {
     void document.fonts.ready.then(() => updateBarsFade());
   }
@@ -363,6 +540,8 @@ onBeforeUnmount(() => {
   catbarObserver = null;
   accbarObserver?.disconnect();
   accbarObserver = null;
+  colorbarObserver?.disconnect();
+  colorbarObserver = null;
 });
 </script>
 
@@ -525,7 +704,7 @@ onBeforeUnmount(() => {
               :aria-expanded="moreOpen"
               @click="moreOpen = !moreOpen"
             >
-              <span class="fbar__toggle-text">{{ moreOpen ? '收起获取途径' : '更多筛选 · 获取途径' }}</span>
+              <span class="fbar__toggle-text">{{ moreOpen ? '收起更多筛选' : '更多筛选 · 途径 / 拥有' }}</span>
               <span v-if="!moreOpen && moreFilterCount > 0" class="fbar__toggle-count">已选 {{ moreFilterCount }}</span>
               <svg
                 viewBox="0 0 24 24"
@@ -542,6 +721,37 @@ onBeforeUnmount(() => {
                 <path d="M6 9l6 6 6-6" />
               </svg>
             </button>
+          </div>
+
+          <!-- 颜色筛选：一行横向滑动（标签原词、游戏数据顺序），开头是「全部」 -->
+          <div class="accbar-wrap colorbar-wrap" :class="{ 'has-more': colorbarHasMore, 'has-left': colorbarHasLeft }">
+            <div
+              ref="colorbarEl"
+              class="accbar colorbar"
+              role="group"
+              aria-label="按颜色筛选"
+              @scroll.passive="updateColorbarFade"
+              @wheel="onColorbarWheel"
+              @keydown="onColorbarKeydown"
+            >
+              <span class="accbar__label">颜色</span>
+              <div class="accbar__opts colorbar__opts">
+                <button
+                  v-for="option in COLOR_OPTIONS"
+                  :key="option.value"
+                  type="button"
+                  class="acc-chip color-chip"
+                  :class="{ 'is-active': (store.colorFilter ?? 'all') === option.value }"
+                  :aria-pressed="(store.colorFilter ?? 'all') === option.value"
+                  :style="option.value === 'all' ? undefined : { '--dot': colorDot(option.value) }"
+                  @click="toggleColorFilter(option.value)"
+                >
+                  <span v-if="option.value !== 'all'" class="color-chip__dot" aria-hidden="true"></span>{{ option.label }}
+                </button>
+              </div>
+            </div>
+            <span class="accbar__fade accbar__fade--left" aria-hidden="true"></span>
+            <span class="accbar__fade" aria-hidden="true"></span>
           </div>
 
           <!-- 结果概览 -->
@@ -573,12 +783,26 @@ onBeforeUnmount(() => {
               </p>
             </div>
 
-            <button
-              v-if="store.hasActiveFilters"
-              type="button"
-              class="workspace__reset"
-              @click="store.resetFilters()"
-            >重置全部</button>
+            <div class="workspace__summary-actions">
+              <button
+                type="button"
+                class="workspace__owned-entry"
+                @click="ownedOpen = true"
+              >
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4.5 8.5 12 4l7.5 4.5v8L12 20l-7.5-3.5v-8Z" />
+                  <path d="M4.5 8.5 12 12l7.5-3.5M12 12v8" />
+                </svg>
+                拥有清单
+                <span class="workspace__owned-count">已拥有 {{ store.ownedCount }}</span>
+              </button>
+              <button
+                v-if="store.hasActiveFilters"
+                type="button"
+                class="workspace__reset"
+                @click="store.resetFilters()"
+              >重置全部</button>
+            </div>
           </div>
 
           <!-- 已选条件胶囊 -->
@@ -610,7 +834,10 @@ onBeforeUnmount(() => {
               <ClothingCard
                 :item="item"
                 :selected="isSelected(item)"
+                :owned="store.isOwned(item.id)"
                 @activate="onCardActivate(item)"
+                @open-detail="viewDetail(item)"
+                @toggle-owned="onToggleOwned(item)"
               />
             </template>
           </VirtualGrid>
@@ -624,12 +851,19 @@ onBeforeUnmount(() => {
             </span>
             <p class="workspace__empty-title">{{ emptyTitle }}</p>
             <p class="workspace__empty-text">{{ emptyText }}</p>
-            <button
-              v-if="store.hasActiveFilters"
-              type="button"
-              class="btn btn-soft workspace__empty-btn"
-              @click="store.resetFilters()"
-            >清空筛选条件</button>
+            <div v-if="store.hasActiveFilters" class="workspace__empty-actions">
+              <button
+                v-if="store.colorFilter !== null"
+                type="button"
+                class="btn btn-soft workspace__empty-btn"
+                @click="store.setColorFilter(null)"
+              >清除颜色筛选</button>
+              <button
+                type="button"
+                class="btn btn-soft workspace__empty-btn"
+                @click="store.resetFilters()"
+              >清空筛选条件</button>
+            </div>
           </div>
         </section>
 
@@ -687,6 +921,9 @@ onBeforeUnmount(() => {
 
     <!-- 分享码 -->
     <ShareCodeDialog v-if="shareOpen" @close="shareOpen = false" />
+
+    <!-- 拥有清单（复制 / 导入拥有码、重置已拥有） -->
+    <OwnedPanel v-if="ownedOpen" @close="ownedOpen = false" />
 
     <!-- 清空确认 -->
     <ModalDialog v-if="clearOpen" title="清空当前搭配？" @close="clearOpen = false">
@@ -1080,6 +1317,58 @@ onBeforeUnmount(() => {
   font-weight: 700;
 }
 
+/* ---------- 颜色筛选条（与饰品细分条同款） ---------- */
+.colorbar-wrap {
+  margin-top: -2px;
+}
+
+/* 颜色行在所有宽度下都只占一行、横向滑动（16 个标签不换行撑高页面） */
+.colorbar {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 36px 8px 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.colorbar::-webkit-scrollbar {
+  display: none;
+}
+
+.colorbar .accbar__label {
+  width: auto;
+  padding-top: 0;
+}
+
+.colorbar__opts {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+.colorbar .acc-chip {
+  flex: 0 0 auto;
+  position: relative;
+}
+
+.color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 11px;
+}
+
+.color-chip__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
 :global(html[data-theme='night'] .cat-tab) {
   color: #e6e0f7;
 }
@@ -1201,9 +1490,10 @@ onBeforeUnmount(() => {
 /* ---------- 结果概览 ---------- */
 .workspace__summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   min-height: 36px;
   margin-bottom: 10px;
 }
@@ -1241,6 +1531,63 @@ onBeforeUnmount(() => {
   color: var(--primary);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.workspace__summary-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+/* 「拥有清单」小按钮：筛选条右侧，打开复制 / 导入拥有码与重置面板 */
+.workspace__owned-entry {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  box-shadow: var(--shadow-xs);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    border-color 0.18s ease,
+    color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.workspace__owned-entry:hover {
+  border-color: var(--line-strong);
+  background: var(--bg-elevated);
+  color: var(--ink);
+}
+
+.workspace__owned-entry:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.workspace__owned-entry svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.workspace__owned-count {
+  padding-left: 6px;
+  border-left: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
 }
 
 .workspace__filter-trigger {
@@ -1408,6 +1755,18 @@ onBeforeUnmount(() => {
   font-size: 13px;
 }
 
+.workspace__empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.workspace__empty-actions .workspace__empty-btn {
+  margin-top: 0;
+}
+
 /* ---------- 手机 dock ---------- */
 .dock {
   display: none;
@@ -1559,6 +1918,14 @@ onBeforeUnmount(() => {
     border-radius: 999px;
   }
 
+  /* 「拥有清单」视觉高度 34px，同样用透明伪元素把热区扩到 44px */
+  .workspace__owned-entry::after {
+    content: '';
+    position: absolute;
+    inset: -6px -4px;
+    border-radius: 999px;
+  }
+
   .dock {
     position: fixed;
     right: 0;
@@ -1683,6 +2050,10 @@ onBeforeUnmount(() => {
 
   .accbar {
     padding: 7px 34px 7px 10px;
+  }
+
+  .workspace__owned-count {
+    display: none;
   }
 }
 </style>

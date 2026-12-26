@@ -19,6 +19,7 @@ import {
   type WikiKindFilter,
 } from '../stores/wiki';
 import { CLOTHING_COLOR_HEX } from '../lib/clothingColors';
+import type { OwnedFilterMode } from '../lib/ownedStorage';
 import {
   ACQUISITION_CHANNEL_LABEL,
   CLOTHING_CATEGORY_LABEL,
@@ -139,21 +140,36 @@ function isOptionActive(dimension: WikiFilterDimension, value: string): boolean 
 }
 
 const activeChips = computed<ActiveChip[]>(() => {
-  if (!showClothingFilters.value) return [];
   const chips: ActiveChip[] = [];
-  for (const group of filterGroups) {
-    for (const option of group.options) {
-      if (isOptionActive(group.dimension, option.value)) {
-        chips.push({
-          key: `${group.dimension}:${option.value}`,
-          label: `${group.label}：${option.label}`,
-          remove: () => toggleOption(group.dimension, option.value),
-        });
+  if (showClothingFilters.value) {
+    for (const group of filterGroups) {
+      for (const option of group.options) {
+        if (isOptionActive(group.dimension, option.value)) {
+          chips.push({
+            key: `${group.dimension}:${option.value}`,
+            label: `${group.label}：${option.label}`,
+            remove: () => toggleOption(group.dimension, option.value),
+          });
+        }
       }
     }
   }
+  if (wiki.ownedFilter !== 'all') {
+    chips.push({
+      key: 'owned',
+      label: wiki.ownedFilter === 'owned' ? '拥有：已拥有' : '拥有：未拥有',
+      remove: () => wiki.setOwnedFilter('all'),
+    });
+  }
   return chips;
 });
+
+/** 拥有状态一行常驻（全部 / 已拥有 / 未拥有）：与类型页签、关键词、散件筛选同时生效 */
+const ownedOptions = computed<{ value: OwnedFilterMode; label: string; count: number }[]>(() => [
+  { value: 'all', label: '全部', count: wardrobe.ownableIdSet.size },
+  { value: 'owned', label: '已拥有', count: wardrobe.ownedCount },
+  { value: 'unowned', label: '未拥有', count: wardrobe.unownedCount },
+]);
 
 const resultCount = computed(() => wiki.entries.length);
 
@@ -165,13 +181,23 @@ const scopeLabel = computed(() => {
 });
 
 const emptyTitle = computed(() =>
-  wiki.totalCount === 0 ? '图鉴里还没有数据' : '没有找到符合条件的条目',
+  wiki.totalCount === 0
+    ? '图鉴里还没有数据'
+    : wiki.ownedFilter === 'owned' && wardrobe.ownedCount === 0
+      ? '还没有已拥有的服饰'
+      : wiki.ownedFilter === 'unowned' && wardrobe.unownedCount === 0
+        ? '衣橱满员了'
+        : '没有找到符合条件的条目',
 );
 
 const emptyText = computed(() =>
   wiki.totalCount === 0
     ? '导入服饰数据后，这里会自动列出全部条目。'
-    : '换个关键词，或者把筛选条件放宽一点试试。',
+    : wiki.ownedFilter === 'owned' && wardrobe.ownedCount === 0
+      ? '在散件卡片背面点「标记已拥有」，或在详情页标记，就能在这里看到。'
+      : wiki.ownedFilter === 'unowned' && wardrobe.unownedCount === 0
+        ? '633 件散件全部拥有，衣橱满员了。'
+        : '换个关键词，或者把筛选条件放宽一点试试。',
 );
 
 /** 全部 tab 下选了服饰维度时，提示妆发为何消失 */
@@ -335,6 +361,28 @@ onMounted(() => {
 
             <button v-if="wiki.hasAnyCondition" type="button" class="wiki__reset" @click="resetAll">重置全部</button>
           </div>
+        </div>
+
+        <div class="wiki__owned-row" role="group" aria-label="按拥有状态筛选">
+          <span class="wiki__owned-label">拥有</span>
+          <button
+            v-for="option in ownedOptions"
+            :key="option.value"
+            type="button"
+            class="wiki__owned-btn"
+            :class="{ 'is-active': wiki.ownedFilter === option.value }"
+            :aria-pressed="wiki.ownedFilter === option.value"
+            @click="wiki.setOwnedFilter(option.value)"
+          >
+            {{ option.label }}
+            <span class="wiki__owned-count">{{ option.count }}</span>
+          </button>
+          <span v-if="wiki.ownedFilter === 'owned' && wardrobe.ownedCount === 0" class="wiki__owned-hint">
+            还没有已拥有的服饰，点卡片翻面就能标记。
+          </span>
+          <span v-else-if="wiki.ownedFilter === 'unowned' && wardrobe.unownedCount === 0" class="wiki__owned-hint">
+            633 件散件全部拥有，衣橱满员了。
+          </span>
         </div>
 
         <!-- 已选条件胶囊 -->
@@ -732,6 +780,71 @@ onMounted(() => {
   color: var(--primary);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* ---------- 拥有状态常驻行 ---------- */
+.wiki__owned-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.wiki__owned-label {
+  margin-right: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
+.wiki__owned-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--bg-elevated);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.wiki__owned-btn:hover {
+  border-color: var(--line-strong);
+}
+
+.wiki__owned-btn.is-active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+
+.wiki__owned-count {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.65;
+}
+
+.wiki__owned-btn.is-active .wiki__owned-count {
+  opacity: 0.9;
+}
+
+.wiki__owned-hint {
+  flex-basis: 100%;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
 }
 
 /* ---------- 胶囊 ---------- */

@@ -10,10 +10,11 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import SiteHeader from '../components/SiteHeader.vue';
 import ItemGlyph from '../components/ItemGlyph.vue';
+import ModalDialog from '../components/ModalDialog.vue';
 import { getClothingSlot, useWardrobeStore } from '../stores/wardrobe';
 import { useToast } from '../composables/useToast';
 import { CLOTHING_COLOR_HEX } from '../lib/clothingColors';
-import { tintForStyle, type GlyphKind, type TintName } from '../lib/tints';
+import { glyphKindForItem, tintForStyle, type GlyphKind, type TintName } from '../lib/tints';
 import {
   ACCESSORY_SLOT_LABEL,
   ACQUISITION_CHANNEL_LABEL,
@@ -83,7 +84,71 @@ const suit = computed<SuitItem | null>(() => {
 });
 const isSuit = computed(() => suit.value !== null);
 const suitInfo = computed(() => (suit.value ? store.suitPartInfo(suit.value) : null));
+const suitOwned = computed(() => (suit.value ? store.suitOwnedInfo(suit.value) : null));
 const item = computed<ClothingItem | MakeupItem | null>(() => clothing.value ?? makeup.value);
+
+/** 是否从工作区翻面进来（返回时回工作区并恢复滚动位置） */
+const fromWardrobe = computed(() => route.query.from === 'wardrobe');
+const backTo = computed(() =>
+  fromWardrobe.value ? { name: 'wardrobe' } : { name: 'wiki' },
+);
+const backLabel = computed(() => (fromWardrobe.value ? '返回工作区' : '返回图鉴'));
+
+/** 详情页内翻页 / 组件跳转都保留 from=wardrobe，方便一路返回工作区 */
+function detailLink(itemId: string): { name: string; params: { id: string }; query?: { from: string } } {
+  return {
+    name: 'wiki-item',
+    params: { id: itemId },
+    ...(fromWardrobe.value ? { query: { from: 'wardrobe' } } : {}),
+  };
+}
+
+/** 当前条目（非套装）是否已拥有 */
+const owned = computed(() => (item.value ? store.isOwned(item.value.id) : false));
+
+/** 非套装：已拥有 / 标记已拥有 */
+const ownedLabel = computed(() => (owned.value ? '已拥有 · 点击取消' : '标记已拥有'));
+
+/** 套装三态按钮文案 */
+const suitOwnedLabel = computed(() => {
+  const info = suitOwned.value;
+  if (info === null) return '';
+  if (info.complete) return '整套已拥有';
+  if (info.owned > 0) return `已拥有 ${info.owned}/${info.total} · 标记整套`;
+  return '标记整套已拥有';
+});
+
+/** 取消整套已拥有确认弹窗 */
+const cancelOwnedOpen = ref(false);
+
+function toggleOwned(): void {
+  const current = item.value;
+  if (!current) return;
+  const next = store.toggleOwned(current.id);
+  toast.success(next ? `已标记「${current.name}」为已拥有` : `已取消「${current.name}」的已拥有标记`);
+}
+
+/** 套装拥有按钮：未全拥有 → 一键补齐；全拥有 → 弹确认再整套取消 */
+function onSuitOwnedClick(): void {
+  const s = suit.value;
+  const info = suitOwned.value;
+  if (!s || !info) return;
+  if (info.complete) {
+    cancelOwnedOpen.value = true;
+    return;
+  }
+  store.setOwnedMany(store.suitOwnedIds(s), true);
+  toast.success(`已把「${s.name}」的 ${info.total} 件组件标为已拥有`);
+}
+
+function confirmCancelSuitOwned(): void {
+  const s = suit.value;
+  const info = suitOwned.value;
+  if (!s || !info) return;
+  store.setOwnedMany(store.suitOwnedIds(s), false);
+  cancelOwnedOpen.value = false;
+  toast.success(`已取消「${s.name}」的整套已拥有标记`);
+}
 
 /** 左上角小标签 / 部位文案 */
 const kindPill = computed(() => {
@@ -182,9 +247,6 @@ const clothingFields = computed<FieldView[]>(() => {
   } else {
     fields.push({ label: '风格标签', text: '未标注' });
   }
-  if (c.category === 'suit' && c.components && c.components.length > 0) {
-    fields.push({ label: '套装组件', text: c.components.join('、') });
-  }
   // 套装本身不是一个可穿的尺码单位（尺码属于里面的每件散件），所以套装不显示尺码行
   if (c.category !== 'suit') {
     const missing = ALL_SIZES.filter((size) => !c.availableSizes.includes(size));
@@ -205,6 +267,41 @@ const clothingFields = computed<FieldView[]>(() => {
   fields.push(...metaFieldsOf(c));
   return fields;
 });
+
+interface SuitPartCard {
+  key: string;
+  id: string | null;
+  name: string;
+  image: string | null;
+  label: string;
+  overridden: boolean;
+  worn: boolean;
+}
+
+/** 套装组件卡片：缩略图 + 名称 + 槽位；可点击 / 回车进入该组件的图鉴详情 */
+const suitPartCards = computed<SuitPartCard[]>(() => {
+  const info = suitInfo.value;
+  if (!info) return [];
+  return info.parts.map((part, index) => ({
+    key: `${part.item?.id ?? 'missing'}-${index}`,
+    id: part.item?.id ?? null,
+    name: part.item?.name ?? part.component,
+    image: part.item?.image ?? null,
+    label: part.label || '未识别',
+    overridden: part.overridden,
+    worn: part.worn,
+  }));
+});
+
+/** 组件缩略图加载失败时回退到线稿字形（记住失败的 key，避免反复请求） */
+const failedPartImages = ref<string[]>([]);
+
+function partGlyphKind(card: SuitPartCard): GlyphKind {
+  const part = suitInfo.value?.parts.find(
+    (entry, index) => `${entry.item?.id ?? 'missing'}-${index}` === card.key,
+  );
+  return part?.item ? glyphKindForItem(part.item) : 'suit';
+}
 
 /** 妆发的补充词条（与服饰共用的 metaFieldsOf） */
 const makeupMetaFields = computed<FieldView[]>(() =>
@@ -293,14 +390,14 @@ onMounted(() => {
 
     <main class="detail">
       <div class="detail__top">
-        <RouterLink class="detail__back" :to="{ name: 'wiki' }">
+        <RouterLink class="detail__back" :to="backTo">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M14.5 6 8.5 12l6 6" />
           </svg>
-          返回图鉴
+          {{ backLabel }}
         </RouterLink>
         <nav class="detail__crumbs" aria-label="面包屑">
-          <RouterLink :to="{ name: 'wiki' }">图鉴</RouterLink>
+          <RouterLink :to="backTo">{{ fromWardrobe ? '工作区' : '图鉴' }}</RouterLink>
           <span aria-hidden="true">/</span>
           <span aria-current="page">{{ item?.name ?? '条目详情' }}</span>
         </nav>
@@ -393,6 +490,70 @@ onMounted(() => {
                   </dd>
                 </div>
               </dl>
+
+              <!-- 套装：组件卡片（可点进对应组件的图鉴详情） -->
+              <section v-if="isSuit && suitPartCards.length > 0" class="suit-parts" aria-label="套装组件">
+                <header class="suit-parts__head">
+                  <h2 class="suit-parts__title">套装组件 <span>{{ suitPartCards.length }} 件</span></h2>
+                  <p class="suit-parts__hint">点一张卡片看它的固定词条；标「已穿」的是你当前正穿着的那件。</p>
+                </header>
+                <ul class="suit-parts__grid">
+                  <li v-for="card in suitPartCards" :key="card.key">
+                    <component
+                      :is="card.id ? RouterLink : 'div'"
+                      class="suit-part"
+                      :class="{
+                        'is-worn': card.worn,
+                        'is-overridden': card.overridden,
+                        'suit-part--static': !card.id,
+                      }"
+                      :to="card.id ? detailLink(card.id) : undefined"
+                      :aria-label="card.id ? `查看「${card.name}」的图鉴详情` : undefined"
+                    >
+                      <span class="suit-part__thumb">
+                        <img
+                          v-if="card.image && !failedPartImages.includes(card.key)"
+                          :src="card.image"
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          draggable="false"
+                          @error="failedPartImages = [...failedPartImages, card.key]"
+                        />
+                        <ItemGlyph v-else :kind="partGlyphKind(card)" />
+                      </span>
+                      <span class="suit-part__text">
+                        <span class="suit-part__name">{{ card.name }}</span>
+                        <span class="suit-part__meta">
+                          <span class="suit-part__slot">{{ card.label }}</span>
+                          <span v-if="card.worn" class="suit-part__flag">已穿</span>
+                          <span v-if="card.overridden" class="suit-part__flag suit-part__flag--muted">重复部位</span>
+                          <span
+                            v-if="card.id && store.isOwned(card.id)"
+                            class="suit-part__flag suit-part__flag--owned"
+                          >已拥有</span>
+                        </span>
+                      </span>
+                      <svg
+                        v-if="card.id"
+                        class="suit-part__arrow"
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.3"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M9 6l6 6-6 6" />
+                      </svg>
+                    </component>
+                  </li>
+                </ul>
+              </section>
+
               <p class="detail__note">
                 以上词条都是物品自带的固定属性，不能在本工具里修改；组搭配时只会按它们筛选和展示。
               </p>
@@ -441,6 +602,38 @@ onMounted(() => {
                   <path d="M5 12h13M13 6.5l5.5 5.5L13 17.5" />
                 </svg>
               </button>
+              <button
+                v-if="!isSuit"
+                type="button"
+                class="btn detail__owned"
+                :class="{ 'is-owned': owned }"
+                :aria-pressed="owned"
+                @click="toggleOwned"
+              >
+                <svg v-if="owned" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12.5 10 17.5 19 7" />
+                </svg>
+                <svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                {{ ownedLabel }}
+              </button>
+              <button
+                v-else
+                type="button"
+                class="btn detail__owned"
+                :class="{ 'is-owned': suitOwned?.complete }"
+                :aria-pressed="suitOwned?.complete ?? false"
+                @click="onSuitOwnedClick"
+              >
+                <svg v-if="suitOwned?.complete" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12.5 10 17.5 19 7" />
+                </svg>
+                <svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                {{ suitOwnedLabel }}
+              </button>
             </div>
             <p class="detail__hint">
               <template v-if="isSuit">
@@ -458,7 +651,7 @@ onMounted(() => {
           <RouterLink
             v-if="prevItem"
             class="pager__link pager__link--prev"
-            :to="{ name: 'wiki-item', params: { id: prevItem.id } }"
+            :to="detailLink(prevItem.id)"
           >
             <small>上一件</small>
             <span>{{ prevItem.name }}</span>
@@ -467,13 +660,28 @@ onMounted(() => {
           <RouterLink
             v-if="nextItem"
             class="pager__link pager__link--next"
-            :to="{ name: 'wiki-item', params: { id: nextItem.id } }"
+            :to="detailLink(nextItem.id)"
           >
             <small>下一件</small>
             <span>{{ nextItem.name }}</span>
           </RouterLink>
         </nav>
       </template>
+
+      <!-- 取消整套已拥有：二次确认 -->
+      <ModalDialog
+        v-if="cancelOwnedOpen && suit"
+        title="取消整套已拥有？"
+        @close="cancelOwnedOpen = false"
+      >
+        <p class="confirm-owned__text">
+          会把「{{ suit.name }}」的 {{ suitOwned?.total ?? 0 }} 件组件都改为未拥有，包括你单独标过的。
+        </p>
+        <template #footer>
+          <button type="button" class="btn btn-soft confirm-owned__btn" @click="cancelOwnedOpen = false">取消</button>
+          <button type="button" class="btn btn-danger confirm-owned__btn" @click="confirmCancelSuitOwned">确认取消</button>
+        </template>
+      </ModalDialog>
 
       <!-- 没找到 -->
       <div v-else class="detail__state card">
@@ -874,6 +1082,223 @@ onMounted(() => {
   font-size: 14px;
 }
 
+.detail__owned {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 48px;
+  padding: 0 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.detail__owned:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.detail__owned.is-owned {
+  border-color: color-mix(in srgb, var(--primary) 42%, transparent);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.detail__owned:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ---------- 套装组件卡片 ---------- */
+.suit-parts {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+
+.suit-parts__head {
+  margin-bottom: 10px;
+}
+
+.suit-parts__title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.suit-parts__title span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.suit-parts__hint {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.suit-parts__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suit-part {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  height: 100%;
+  padding: 8px 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s var(--ease-out);
+}
+
+a.suit-part:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-xs);
+  transform: translateY(-2px);
+}
+
+a.suit-part:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.suit-part.is-worn {
+  border-color: color-mix(in srgb, var(--primary) 42%, transparent);
+}
+
+.suit-part.is-overridden {
+  opacity: 0.72;
+}
+
+.suit-part--static {
+  cursor: default;
+}
+
+.suit-part__thumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1 / 0.8;
+  padding: 4px;
+  overflow: hidden;
+  border-radius: 11px;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+}
+
+.suit-part__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.suit-part__thumb :deep(svg) {
+  width: 58%;
+  height: auto;
+}
+
+.suit-part__text {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.suit-part__name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.suit-part__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.suit-part__slot {
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
+.suit-part__flag {
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.suit-part__flag--muted {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.suit-part__flag--owned {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.suit-part__arrow {
+  position: absolute;
+  top: 13px;
+  right: 11px;
+  color: var(--muted);
+}
+
+/* ---------- 取消整套已拥有确认 ---------- */
+.confirm-owned__text {
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--ink-soft);
+}
+
+.confirm-owned__btn {
+  min-width: 96px;
+}
+
 .detail__hint {
   margin-top: 10px;
   font-size: 12px;
@@ -1039,6 +1464,10 @@ onMounted(() => {
   }
 
   .detail__use {
+    width: 100%;
+  }
+
+  .detail__owned {
     width: 100%;
   }
 

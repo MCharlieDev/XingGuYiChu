@@ -29,6 +29,9 @@ const store = useWardrobeStore();
 
 const isClothing = computed(() => 'category' in props.item);
 
+/** 已拥有标记：直接读共享 store，任何地方切换拥有状态都会即时反映到卡片角标 */
+const owned = computed(() => store.isOwned(props.item.id));
+
 const clothing = computed<ClothingItem | null>(() => (isClothing.value ? (props.item as ClothingItem) : null));
 const makeup = computed<MakeupItem | null>(() => (isClothing.value ? null : (props.item as MakeupItem)));
 
@@ -110,7 +113,7 @@ const swatchAria = computed(() => {
       '--dot': colorDot,
     }"
   >
-    <span class="wiki-tile__art" :class="{ 'is-image-loading': showImage && !imageLoaded }">
+    <span class="wiki-tile__art" :class="{ 'is-image-loading': showImage && !imageLoaded, 'has-owned': owned }">
       <span class="wiki-tile__cat">{{ kindLabel }}</span>
       <span class="wiki-tile__ring" aria-hidden="true"></span>
       <span class="wiki-tile__glyph" :class="{ 'has-image': showImage }">
@@ -130,6 +133,7 @@ const swatchAria = computed(() => {
       </span>
       <span v-if="suitPartCount > 0" class="wiki-tile__badge">{{ suitPartCount }} 件套</span>
       <span v-else-if="!isClothing" class="wiki-tile__badge">可换色</span>
+      <span v-if="owned" class="wiki-tile__owned">已拥有</span>
     </span>
 
     <span class="wiki-tile__info">
@@ -307,6 +311,25 @@ const swatchAria = computed(() => {
   border-radius: var(--r-pill);
   background: var(--card);
   color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  box-shadow: var(--shadow-xs);
+}
+
+.wiki-tile__art.has-owned .wiki-tile__badge {
+  top: 40px;
+}
+
+.wiki-tile__owned {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  color: var(--on-primary);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.5;

@@ -10,18 +10,25 @@
  * 卡头右侧还能把当前展示卡直接导出成 PNG 图片（html-to-image 按需加载，失败有 Toast 提示）。
  * 图片统一交给 ItemThumb：数据里填了 image 就显示真实图片，没有则显示占位插画。
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import SiteHeader from '../components/SiteHeader.vue';
 import ItemThumb from '../components/ItemThumb.vue';
 import ItemGlyph from '../components/ItemGlyph.vue';
 import WardrobeRail from '../components/WardrobeRail.vue';
+import ModalDialog from '../components/ModalDialog.vue';
 import { useWardrobeStore } from '../stores/wardrobe';
 import { useTheme } from '../composables/useTheme';
 import { useToast } from '../composables/useToast';
 import { useMediaQuery } from '../composables/useMediaQuery';
 import { copyText } from '../lib/clipboard';
 import { encodeShareCode } from '../lib/shareCode';
+import {
+  buildPosterFileName,
+  canShareImageFile,
+  decideDownloadOutcome,
+  supportsDownloadAttribute,
+} from '../lib/posterExport';
 import { DEMO_CODE, DEMO_SNAPSHOT } from '../lib/demoLook';
 import type { LookSlotKey } from '../lib/lookStage';
 import {
@@ -252,6 +259,28 @@ const savingImage = ref(false);
 /** 海报底部的搭配码平时折叠；展开可查看，保存图片时会临时展开并拍进图片 */
 const posterCodeOpen = ref(false);
 
+/** 生成好的 PNG 预览：blob URL 只在预览层打开期间有效 */
+interface PosterPreview {
+  url: string;
+  fileName: string;
+  /** 用于系统分享的文件；个别环境没有 File 构造器时为 null */
+  file: File | null;
+  /** 是否显示「分享」按钮（Web Share 能分享文件时才显示） */
+  shareSupported: boolean;
+  /** 下载 / 分享都不可用时的截图兜底态 */
+  fallback: boolean;
+}
+
+const preview = shallowRef<PosterPreview | null>(null);
+
+/** 关掉预览层并释放 blob URL（点遮罩、点 ✕、按 Esc 都走这里） */
+function closePreview(): void {
+  if (preview.value !== null) {
+    URL.revokeObjectURL(preview.value.url);
+    preview.value = null;
+  }
+}
+
 async function copyCode(): Promise<void> {
   if (!hasOutfit.value) return;
   const ok = await copyText(shareCode.value);
@@ -269,10 +298,12 @@ async function copyCode(): Promise<void> {
 }
 
 /**
- * 把展示卡保存成 PNG：
+ * 把展示卡导出成 PNG 并打开预览层（V1.1 起不再直接触发下载）：
  * - 截图前给卡片加 is-exporting，临时隐藏模式切换、操作提示、选中描边，成品更干净；
  * - html-to-image 按需动态加载，不拖慢首屏；外链图片（patchwiki 带 CORS *）会被内联进 SVG；
- * - 失败时清掉临时类并给出可操作的提示，不让按钮卡在「生成中」。
+ * - 用 toBlob 生成 Blob（底层是 canvas.toBlob），再在预览层里用真实 <img> 展示，
+ *   这样手机上才能长按复制 / 保存到相册；「分享」「下载」都作用于同一份 Blob；
+ * - 失败时清掉临时类并提示「导出失败，请刷新后重试」，不让按钮卡在「生成中」。
  */
 async function savePosterImage(): Promise<void> {
   if (!hasOutfit.value || savingImage.value) return;
@@ -285,23 +316,93 @@ async function savePosterImage(): Promise<void> {
   try {
     await nextTick();
     if (document.fonts !== undefined) await document.fonts.ready;
-    const { toPng } = await import('html-to-image');
-    const dataUrl = await toPng(poster, { pixelRatio: 2, cacheBust: true });
-    const link = document.createElement('a');
-    link.href = dataUrl;
-    link.download = '星谷衣橱-搭配卡.png';
-    link.rel = 'noopener';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    toast.success('展示卡已保存为图片');
+    const { toBlob } = await import('html-to-image');
+    const blob = await toBlob(poster, { pixelRatio: 2, cacheBust: true });
+    if (blob === null) throw new Error('图片生成失败');
+    const fileName = buildPosterFileName(new Date());
+    const file = typeof File === 'undefined' ? null : new File([blob], fileName, { type: 'image/png' });
+    closePreview();
+    preview.value = {
+      url: URL.createObjectURL(blob),
+      fileName,
+      file,
+      shareSupported: canShareImageFile(file),
+      fallback: false,
+    };
   } catch {
-    toast.error('保存失败，可能是图片加载异常或浏览器不支持，请稍后再试');
+    toast.error('导出失败，请刷新后重试');
   } finally {
     posterCodeOpen.value = wasCodeOpen;
     poster.classList.remove('is-exporting');
     savingImage.value = false;
   }
+}
+
+/** 系统分享：把生成好的 PNG 作为文件分享出去；取消分享不算失败 */
+async function sharePreview(): Promise<void> {
+  const current = preview.value;
+  if (current === null || current.file === null) return;
+  try {
+    await navigator.share({
+      files: [current.file],
+      title: '星谷衣橱 · 搭配卡',
+      text: '今天的搭配，这样穿。',
+    });
+  } catch (caught) {
+    if (caught instanceof DOMException && caught.name === 'AbortError') return;
+    toast.error('分享没有完成，可以先下载图片再发送');
+  }
+}
+
+/**
+ * 下载：支持 a[download] 就直接保存；否则依次尝试新窗口看图 / 系统分享，
+ * 都不行时把预览层切到「截图保存」兜底提示。
+ */
+function downloadPreview(): void {
+  const current = preview.value;
+  if (current === null) return;
+  const canDownload = supportsDownloadAttribute();
+
+  let popupOpened = false;
+  if (!canDownload) {
+    try {
+      // 不能传 noopener：带 noopener 时 window.open 恒返回 null，无法判断是否被拦截
+      const opened = window.open(current.url, '_blank');
+      if (opened !== null) {
+        opened.opener = null;
+        popupOpened = true;
+      }
+    } catch {
+      popupOpened = false;
+    }
+  }
+
+  const outcome = decideDownloadOutcome({
+    canDownload,
+    popupOpened,
+    canShare: current.shareSupported,
+  });
+
+  if (outcome === 'download') {
+    const link = document.createElement('a');
+    link.href = current.url;
+    link.download = current.fileName;
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast.success('图片已开始下载');
+    return;
+  }
+  if (outcome === 'popup') {
+    toast.success('已在新窗口打开图片，长按图片就能保存');
+    return;
+  }
+  if (outcome === 'share') {
+    void sharePreview();
+    return;
+  }
+  preview.value = { ...current, fallback: true };
 }
 
 onMounted(() => {
@@ -312,6 +413,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (copyTimer !== null) clearTimeout(copyTimer);
   if (peekTimer !== null) clearTimeout(peekTimer);
+  closePreview();
 });
 </script>
 
@@ -518,6 +620,56 @@ onBeforeUnmount(() => {
         回台上看看
       </button>
     </Transition>
+
+    <!-- V1.1 搭配卡预览层：先看图，再让玩家自己选择分享 / 下载 / 长按保存 -->
+    <ModalDialog v-if="preview !== null" title="搭配卡预览" wide sticky-foot @close="closePreview">
+      <div class="preview">
+        <p v-if="preview.fallback" class="preview__fallback" role="status">
+          当前浏览器不支持下载或分享图片，请直接截屏保存下面这张搭配卡。
+        </p>
+        <div class="preview__frame">
+          <img
+            :src="preview.url"
+            :alt="`星谷衣橱搭配卡预览：${styleLabels.join('、') || '今日搭配'}`"
+            class="preview__img"
+          />
+        </div>
+        <p class="preview__hint">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 11V6.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V10m0-1a1.5 1.5 0 0 1 3 0v5.2c0 3.2-2.2 5.8-5.6 5.8H12c-2 0-3.3-.8-4.4-2.6L5 13.2a1.5 1.5 0 0 1 2.4-1.8L9 13" />
+          </svg>
+          长按图片可复制或保存到相册
+        </p>
+      </div>
+
+      <template #footer>
+        <template v-if="!preview.fallback">
+          <button
+            v-if="preview.shareSupported"
+            type="button"
+            class="btn btn-primary preview__share"
+            @click="sharePreview"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="2.5" />
+              <circle cx="6" cy="12" r="2.5" />
+              <circle cx="18" cy="19" r="2.5" />
+              <path d="M8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6" />
+            </svg>
+            分享
+          </button>
+          <button type="button" class="btn btn-soft preview__download" @click="downloadPreview">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14" />
+            </svg>
+            下载
+          </button>
+        </template>
+        <button v-else type="button" class="btn btn-primary preview__fallback-close" @click="closePreview">
+          知道了，关闭预览
+        </button>
+      </template>
+    </ModalDialog>
   </div>
 </template>
 
@@ -1398,5 +1550,55 @@ onBeforeUnmount(() => {
     inset: -8px -2px;
     border-radius: 999px;
   }
+}
+
+/* ---------- 搭配卡预览层（V1.1）：真实 <img> 才能长按保存 ---------- */
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.preview__frame {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.preview__img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.preview__hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
+}
+
+.preview__fallback {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.preview__share,
+.preview__download,
+.preview__fallback-close {
+  flex: 1 1 140px;
+  min-height: 44px;
 }
 </style>

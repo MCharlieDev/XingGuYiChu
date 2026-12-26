@@ -10,8 +10,10 @@ import { storeToRefs } from 'pinia';
 import WindowScene from '../components/WindowScene.vue';
 import ThemeToggle from '../components/ThemeToggle.vue';
 import PwaInstall from '../components/PwaInstall.vue';
+import OwnedImportDialog from '../components/OwnedImportDialog.vue';
 import { useWardrobeStore } from '../stores/wardrobe';
 import { ShareCodeError, decodeShareCode } from '../lib/shareCode';
+import { decodeOwnedCode, ownedCodeErrorMessage } from '../lib/ownedCode';
 import { useToast } from '../composables/useToast';
 
 const router = useRouter();
@@ -21,6 +23,8 @@ const toast = useToast();
 
 const code = ref('');
 const importError = ref<string | null>(null);
+/** 首页粘贴拥有码后，等待确认合并 / 替换的 ID（null 表示不显示确认框） */
+const ownedImportIds = ref<string[] | null>(null);
 
 /** 已收录的散件 / 套装数量（都只数服饰：妆发不算服装，也不显示在这行里） */
 const clothingCount = computed(() => allWearableClothing.value.length);
@@ -48,15 +52,51 @@ function onCodeInput(): void {
   if (importError.value !== null) importError.value = null;
 }
 
+/** 粘贴的是拥有码：只解码不写入，交给确认框选「合并 / 替换」 */
+function submitOwnedCode(text: string): void {
+  try {
+    const ids = decodeOwnedCode(text);
+    if (!ids.some((id) => store.ownableIdSet.has(id))) {
+      importError.value = '这个拥有码里没有当前衣橱可识别的物品';
+      return;
+    }
+    ownedImportIds.value = ids;
+  } catch (caught) {
+    importError.value = ownedCodeErrorMessage(caught);
+  }
+}
+
+/** 拥有清单确认导入完成：清空输入并去工作区看结果（计数与筛选已即时更新） */
+function onOwnedImported(): void {
+  ownedImportIds.value = null;
+  code.value = '';
+  void router.push({ name: 'wardrobe' });
+}
+
 /**
- * 导入：先按协议解码（格式 / 版本 / 校验值），再让 store 对照当前衣橱数据做严格校验。
- * 成功后整份替换当前搭配、跳转工作区；任何一步失败都只在输入框下方显示原因，不改动现有搭配。
+ * 导入：按码的容器前缀自动分流。
+ * - XGYG3：拥有清单 → 先解码，再打开确认框走「合并 / 替换」；
+ * - XGYSUIT1：自定义套装码，首页不处理，提示去「套装」页导入；
+ * - 其余（XGYG2 / 旧版 XGYG1）：搭配码 → 解出快照后整份替换当前搭配并跳转工作区。
+ * 任何一步失败都只在输入框下方显示原因，不改动现有数据。
  */
 function submitImport(): void {
   if (!canSubmitImport.value) return;
   importError.value = null;
+  const text = code.value.trim();
+  const head = text.split('.')[0];
+
+  if (head === 'XGYG3') {
+    submitOwnedCode(text);
+    return;
+  }
+  if (head === 'XGYSUIT1') {
+    importError.value = '这是自定义套装码，请到「套装」页的「导入套装」里使用';
+    return;
+  }
+
   try {
-    const snapshot = decodeShareCode(code.value);
+    const snapshot = decodeShareCode(text);
     store.applySnapshot(snapshot);
     code.value = '';
     toast.success('已还原这套搭配，继续调整吧');
@@ -117,11 +157,11 @@ function retryLoad(): void {
             v-model="code"
             class="home__import-input"
             type="text"
-            aria-label="导入搭配码"
+            aria-label="导入搭配码或拥有码"
             autocomplete="off"
             autocapitalize="characters"
             spellcheck="false"
-            placeholder="粘贴搭配码，还原一套搭配"
+            placeholder="粘贴搭配码或拥有码"
             :aria-invalid="importError !== null"
             :aria-describedby="importError !== null ? 'home-import-error' : undefined"
             @input="onCodeInput"
@@ -155,6 +195,14 @@ function retryLoad(): void {
       <span>星谷衣橱 · 玩家自制非官方工具</span>
       <span class="home__credit">数据来自星布谷地 WIKI（CC BY-SA 4.0）· 美术版权归米哈游所有</span>
     </footer>
+
+    <!-- 首页粘贴拥有码后的导入确认（合并 / 替换 / 取消） -->
+    <OwnedImportDialog
+      v-if="ownedImportIds !== null"
+      :ids="ownedImportIds"
+      @close="ownedImportIds = null"
+      @imported="onOwnedImported"
+    />
   </main>
 </template>
 

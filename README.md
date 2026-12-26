@@ -12,12 +12,12 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-7-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
 
-**v1.0.3 · 100% 缩放自适应与打包规格修正**
+**v1.1.0 · 已拥有清单、颜色筛选与搭配卡预览层**
 
 </div>
 
 > [!IMPORTANT]
-> 星谷衣橱是**玩家自制的非官方工具**，与《星布谷地》官方无关。站内「分享码」是本工具自己的约定格式（`XGYG2`），**不是游戏内官方星空码**；服饰数据与图片来自 bwiki，版权归原作与 bwiki 所有。
+> 星谷衣橱是**玩家自制的非官方工具**，与《星布谷地》官方无关。站内「分享码」「套装码」「拥有码」都是本工具自己的约定格式（`XGYG2` / `XGYSUIT1` / `XGYG3`），**不是游戏内官方星空码**；服饰数据与图片来自 bwiki，版权归原作与 bwiki 所有。
 
 ## 目录
 
@@ -30,7 +30,7 @@
 | 首页 · 从一句话开始 | 搭配工作区 · 挑一挑 |
 | :---: | :---: |
 | ![首页](docs/screenshots/01-home.png) | ![搭配工作区](docs/screenshots/02-wardrobe.png) |
-| 点开就能开始；输入分享码还能一秒还原一套搭配 | 六个部位页签 + 风格 / 获取途径 / 饰品细分筛选，右边是实时「当前搭配」 |
+| 点开就能开始；输入搭配码或拥有码还能一秒还原 | 六个部位页签 + 风格 / 获取途径 / 拥有 / 颜色筛选，右边是实时「当前搭配」 |
 
 | 换妆发 · 色盘与款式同屏 | 套装 · 游戏 / 自定义 |
 | :---: | :---: |
@@ -40,7 +40,7 @@
 | 图鉴 · 730 条全收录 | 试衣间 · 今天这样穿 |
 | :---: | :---: |
 | ![图鉴](docs/screenshots/05-wiki.png) | ![试衣间](docs/screenshots/06-dressing-room.png) |
-| 按颜色 / 风格 / 材质 / 获取途径 / 尺码查个明白 | 整套穿搭穿在台上，可随时换装、复制分享码或保存成 PNG 搭配卡 |
+| 按颜色 / 风格 / 材质 / 获取途径 / 尺码 / 拥有查个明白 | 整套穿搭穿在台上，可随时换装、复制分享码或导出 PNG 搭配卡 |
 
 <p align="center">
   <img src="docs/screenshots/07-mobile-wardrobe.png" width="240" alt="手机 · 搭配工作区" />
@@ -55,10 +55,13 @@
 - **散件与套装分开逛** — 散件有六个部位页签（上装 135 · 下装 103 · 连体衣 53 · 袜子 58 · 鞋子 79 · 饰品 205）；套装分「游戏 / 社区 / 自定义」三组，支持整套穿上、补全、脱下，也能把当前搭配存成自定义套装。
 - **自定义套装可导出 / 导入** — 套装页「自定义套装」新增「导出」「导入套装」：导出得到带校验值的 `XGYSUIT1` 套装码（只含这一套的名称与内层 `XGYG2` 搭配码，不包含账号信息）；导入会先校验版本、校验值与物品数据，只加入自定义套装列表，不会替换当前搭配。
 - **多维筛选 + 饰品细分** — 风格、获取途径；饰品页签下再按头饰 / 面饰 / 耳饰 / 背饰 / 手饰 / 手持物细分。筛选规则是「同维度 OR、跨维度 AND」，每张卡片完整列出该服饰的全部固定颜色。
+- **已拥有清单（V1.1）** — 在散件卡背面点「标记已拥有」，或在任意图鉴详情页标记；工作区与图鉴都能按「已拥有 / 未拥有」筛选（693 件可标：633 散件 + 60 妆发，套装按组件计算）。拥有清单存本机 `localStorage`（`xgyc.wardrobe.owned.v1`），可生成 / 导入 `XGYG3` 拥有码备份，也可「备份并清空」。
+- **颜色筛选（V1.1）** — 工作区新增 15 个颜色标签的横向色条（全部 / 白色 / 黑色 / 灰色 / 棕色 / 红色 / 粉色 / 橙色 / 黄色 / 绿色 / 青色 / 蓝色 / 紫色 / 银色 / 金色 / 多色）；单选、再点一次回到全部，与部位、拥有状态等条件取 AND；多色单品含所选颜色即命中。
+- **翻面看详情** — 工作区散件卡右下角有翻面按钮：翻到背面只放「查看详情」「标记已拥有 / 取消已拥有」两个动作，正面右上角在已拥有时显示墨绿「已拥有」布标；翻面状态随卡片回收复位。
 - **妆发固定色盘** — 发色 7 种、眉色 4 种、瞳色 5 种；只有妆发能换色，服饰的颜色和材质由游戏固定。当前搭配里只显示在用的妆发，点「更换」在弹窗里先挑色、再挑款；试衣间衣橱同样把色盘放在款式清单之前。
 - **当前搭配** — 只列已经选上的服饰与妆发；带「随机一套」；桌面端右栏固定高度独立滚动，手机端收进底部抽屉。
 - **图鉴查询** — 全部 / 散件 / 套装 / 妆发四个入口，支持品类、风格、材质、颜色、获取途径、友邻尺码六维筛选 + 关键词；详情页列出固定词条、可选色盘、套装组件与相关友邻。
-- **试衣间 & 搭配卡** — 2D 拍立得拼贴舞台（3D 建模位已预留），点台上单品或衣橱即可换装；示例搭配 `/#/display?demo=1`。一键复制短分享码，或用 `html-to-image` 导出 2x PNG 搭配卡（含完整分享码）。
+- **试衣间 & 搭配卡** — 2D 拍立得拼贴舞台（3D 建模位已预留），点台上单品或衣橱即可换装；示例搭配 `/#/display?demo=1`。一键复制短分享码；「保存图片」用 `canvas.toBlob` 导出 2x PNG（含完整搭配码）后先进入**搭配卡预览层**（真实 `<img>`，可长按保存）：支持 Web Share 时显示「分享」，否则隐藏；「下载」用 `a[download]` + Blob（文件名 `星谷衣橱-搭配卡-MMDD-HHmm.png`），不支持时新窗口打开图片，下载与分享都不支持时改为全屏展示并提示截图。
 - **分享码 XGYG2** — 自研二进制短码：6 件服饰 37 个字符、8 件服饰 + 3 项妆发约 34 个字符；旧版 `XGYG1` 仍可导入还原。
 - **PWA 渐进式应用** — 可安装到桌面 / 主屏幕；Service Worker 预缓存全部页面与数据，**断网也能筛选、搭配、看图鉴**（已加载过的物品图同时走 CacheFirst 缓存）；版本更新时应用内提示「立即更新」。
 - **更仔细的体验** — 晨光 / 星夜双主题；手机安全区避让（刘海、手势条、横屏缺口）；窗口化虚拟滚动（散件 / 套装 / 图鉴三处共 730 条不再分页）；图片加载占位与淡入，已加载过的物品图会记住加载状态、不再重复闪烁；试衣间衣橱在窄屏下同样只渲染视口附近的候选；键盘可操作的横滑页签与搭配码开关；`prefers-reduced-motion` 降级；核心控件触控热区 ≥ 44px。
@@ -88,7 +91,7 @@
 | `npm install` | 安装依赖 |
 | `npm run dev` | 启动 Vite 开发服务器（默认 <http://localhost:5173>，地址始终在根路径 `/`，不注册 Service Worker） |
 | `npm run typecheck` | `vue-tsc --noEmit` 全量类型检查（含 `.vue` 模板） |
-| `npm run test` | 运行 Vitest 单元测试（7 个文件，123 个用例） |
+| `npm run test` | 运行 Vitest 单元测试（8 个文件，150 个用例） |
 | `npm run build` | 类型检查 + 生产构建，输出到 `dist/`（默认 `base = './'` 相对路径，任意静态子目录都能直接部署） |
 | `npm run preview` | 本地预览构建产物（从根路径提供，不按 base 前缀，见下方提示） |
 | `npm run data:update` | **推荐**：走 bwiki MediaWiki API（`api.php`）一次完成「拉取 → 校验 → 重建 → 对比」；数据无变化时保留旧 `generatedAt`、不产生 diff，有变化时打印增删改清单 |
@@ -106,14 +109,14 @@
 
 - **插件**：`vite-plugin-pwa@2`（Workbox `generateSW`），配置在 `vite.config.ts`。
 - **Web App Manifest**（构建时生成 `manifest.webmanifest`）：`name = 星谷衣橱 · 星布谷地搭配手帐`、`short_name = 星谷衣橱`、`display = standalone`、`start_url / scope = ./`、`theme_color / background_color = #fbf5ea`；图标 `pwa-192x192.png`、`pwa-512x512.png` 与可裁切的 `pwa-maskable-512x512.png`（外加 `apple-touch-icon.png` 180、`favicon.svg`）；`shortcuts` 三项直达搭配工作区 / 图鉴查询 / 试衣间。
-- **Service Worker**（`dist/sw.js` + `dist/workbox-*.js`）：`registerType: 'prompt'`，预缓存 `js / css / html / svg / png / ico / webmanifest / json` 共 42 个独立文件（约 0.8 MB，含 730 条数据的 `wardrobe` JSON）；`navigateFallback: 'index.html'`；`cleanupOutdatedCaches`；bwiki 物品图走 `CacheFirst` 运行时缓存（`xgyc-bwiki-images`，最多 400 张 / 30 天，状态 0 与 200 可缓存）。
+- **Service Worker**（`dist/sw.js` + `dist/workbox-*.js`）：`registerType: 'prompt'`，预缓存 `js / css / html / svg / png / ico / webmanifest / json` 共 46 个独立文件（约 870 KiB，含 730 条数据的 `wardrobe` JSON；V1.0.x 时为 42 个）；`navigateFallback: 'index.html'`；`cleanupOutdatedCaches`；bwiki 物品图走 `CacheFirst` 运行时缓存（`xgyc-bwiki-images`，最多 400 张 / 30 天，状态 0 与 200 可缓存）。
 - **更新与安装 UI**：`PwaUpdateToast.vue` 使用 `virtual:pwa-register/vue` 的 `useRegisterSW`——`offlineReady` 时提示「已缓存全部内容，断网也能用」；`needRefresh` 时显示「发现新版本 · 立即更新」；定时（1 小时）向 SW 检查更新。`PwaInstall.vue` 监听 `beforeinstallprompt` / `appinstalled`，在首页显示「安装到桌面」按钮；iOS Safari 无法监听安装事件时改为显示「分享 → 添加到主屏幕」的文字提示；已以 standalone 方式运行时不显示。
 - **主题色联动**：`useTheme.ts` 在切换晨光 / 星夜时同步 `<meta name="theme-color">`（`#fbf5ea` ↔ `#14122b`），并保留首屏前内联脚本防闪屏。
 - **离线能力验收**（`.research/pwa-check.mjs`，30/30）：在把 `dist/` 挂到 `/XingGuYiChu/` 的本地静态服务器上，真实 Chrome 检查 manifest 与图标、SW 注册 / scope / 激活、预缓存、刷新后接管、**断网刷新仍能打开首页并读取 730 条数据**、离线进入工作区与试衣间、安装按钮出现与 `prompt()` 调用、可安装性诊断（持久化 profile 下 0 错误）；并已在线上 <https://mcharliedev.github.io/XingGuYiChu/> 实测 SW 激活、离线刷新与工作区加载。`pwa-check.mjs` 与 `pwa-install-test.mjs` 属于 `.research/` 验收脚本，未入库。
 
 ## 发布与 GitHub Pages
 
-- **版本**：`package.json` 为 `1.0.3`；GitHub Release `v1.0.3` 附最新发布压缩包 [`xinggu-yichu-v1.0.3.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.0.3/xinggu-yichu-v1.0.3.zip)（**只含构建产物**，zip 根目录直接是 `index.html` + `assets/`）。v1.0.3 修复了 360dp 设备在 WebView 100% 缩放（内容区约 328px）时散件 / 图鉴网格掉成单列的问题：列数改为按容器宽度自适应（<520px 时最小卡宽按 148px 估算并保证 ≥280px 宽时至少 2 列，320px 宽也不溢出）。调试版同规格打包见 [v1.0.2 的调试附件](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.2)。
+- **版本**：`package.json` 为 `1.1.0`；GitHub Release `v1.1.0` 附最新发布压缩包 [`xinggu-yichu-v1.1.0.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.1.0/xinggu-yichu-v1.1.0.zip)（**只含构建产物**，zip 根目录直接是 `index.html` + `assets/`）。v1.1.0 新增已拥有清单 / `XGYG3` 拥有码 / 颜色筛选 / 翻面卡片 / 搭配卡预览层（见上）。历史：v1.0.3 修复了 360dp 设备在 WebView 100% 缩放（内容区约 328px）时散件 / 图鉴网格掉成单列的问题：列数改为按容器宽度自适应（<520px 时最小卡宽按 148px 估算并保证 ≥280px 宽时至少 2 列，320px 宽也不溢出）。调试版同规格打包见 [v1.0.2 的调试附件](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.2)。
 - **打包规格（自 2026-12-20 起，只打构建产物）**：上传给 TapTap 等平台的 zip 根目录直接是 `dist/` 的内容——`index.html`、`assets/`、`manifest.webmanifest`、`sw.js`、图标等，**不再包含仓库源码**。仓库根的 `index.html` 是 Vite 开发入口（`<script type="module" src="/src/main.ts">`），被平台当作静态入口加载时会白屏并报「资源加载失败：…/src/main.ts」。历史那种「源码 + `dist/`」的整仓包已废弃。
   - 一键打包：`npm run build && npm run pack:dist` → `release/xinggu-yichu-<version>.zip`；可用 `npm run pack:dist -- --out release/<name>.zip` 指定文件名。脚本 `scripts/pack-dist.mjs` 使用 `fflate`，会校验 `dist/index.html` 不再引用 `/src/main.ts`，并拒绝打包空的 / 不完整的 `dist/`。
   - 调试版也按同样规格打包（`debug/vconsole` 分支的 `dist/` 根目录含 `debug/vconsole.min.js`），不并入主链。
@@ -150,13 +153,14 @@
    │  └─ wiki.ts             # 图鉴只读查询状态
    ├─ views/                 # HomeView / WardrobeView / SetsView / WikiView / WikiDetailView / DisplayView
    ├─ components/            # SiteHeader、ThemeToggle、WindowScene、FilterPanel、WardrobeTabs、ClothingCard、SuitCard、
-   │                         # MakeupPicker、OutfitPanel、ShareCodeDialog、ModalDialog、ToastHost、ItemGlyph、ItemTile、
-   │                         # ItemThumb、WardrobeRail、VirtualGrid、PwaInstall、PwaUpdateToast
+   │                         # MakeupPicker、OutfitPanel、ShareCodeDialog、OwnedPanel、OwnedImportDialog、ModalDialog、
+   │                         # ToastHost、ItemGlyph、ItemTile、ItemThumb、WardrobeRail、VirtualGrid、PwaInstall、PwaUpdateToast
    ├─ composables/           # useTheme、useToast、useMediaQuery
-   ├─ lib/                   # wardrobeData / shareCode / outfitStorage / clothingColors / tints / lookStage / demoLook / clipboard / appMeta
+   ├─ lib/                   # wardrobeData / shareCode / suitCode / ownedCode / ownedStorage / outfitStorage / clothingColors /
+   │                         # tints / lookStage / demoLook / clipboard / posterExport / appMeta
    ├─ styles/global.css      # 设计令牌（日 / 夜）+ 通用按钮 / 卡片 / 动效
-   └─ __tests__/             # 7 个 spec：wardrobe(51)、interfaceState(20)、itemVisuals(11)、lookStage(6)、
-                             # wikiData(6)、suitFlow(7)、v17(15) —— 共 116 个用例
+   └─ __tests__/             # 8 个 spec：wardrobe(51)、interfaceState(20)、owned(27)、itemVisuals(11)、lookStage(6)、
+                             # wikiData(6)、suitFlow(7)、v17(22) —— 共 150 个用例
 ```
 
 更细的模块说明见下方技术文档。
@@ -296,6 +300,9 @@ interface ColorPalette { hair: HairColorOption[]; brow: ColorSwatch[]; eye: Colo
 | `keyword` | `string` | 服饰搜索关键字（名称或编号，忽略大小写包含匹配） |
 | `categoryTab` | `ClothingTab` | 散件页当前部位页签（默认 `'top'`；属于视图状态，不计入筛选条件、不持久化） |
 | `accessoryFilter` | `AccessorySlot \| 'all'` | 散件「饰品」页签内的细分部位过滤（默认 `'all'`；只在饰品页签生效、不持久化；切页签 / 重置筛选时回到 `'all'`） |
+| `colorFilter` | `ClothingColor \| null` | **V1.1** 颜色筛选（15 个固定标签之一或 `null`=全部；单选，与其它条件 AND） |
+| `ownedFilter` | `'all' \| 'owned' \| 'unowned'` | **V1.1** 拥有状态筛选（默认 `'all'`） |
+| `ownedIds` | `Set<string>` | **V1.1** 已拥有物品 ID 集合（可标 633 散件 + 60 妆发；本机持久化 `xgyc.wardrobe.owned.v1`） |
 | `selectedClothing` | `Record<ClothingSlot, string \| null>` | 每个槽位当前选中的服饰 ID |
 | `makeupSelection` | `Record<MakeupKind, MakeupChoice \| null>` | 头发/眉毛/眼睛各自的 `{ itemId, colorId }` |
 | `customSuits` | `CustomSuit[]` | **V1.7** 自定义套装列表（`{ id, name, snapshot: OutfitSnapshot, createdAt }`，来自本机 `localStorage` 的 `xgyc.customsuits.v1`，最多 `MAX_CUSTOM_SUITS = 30` 套；与主题 / 搭配存档相互独立） |
@@ -309,8 +316,12 @@ interface ColorPalette { hair: HairColorOption[]; brow: ColorSwatch[]; eye: Colo
 | `categoryCounts` / `tabItems` | 六个部位页签的计数（`{ top, bottom, onepiece, socks, shoes, accessory }`）/ 当前页签的散件列表（饰品页签含六个饰品子槽：头 / 面 / 耳 / 背 / 手 / 手持物） |
 | `palette` / `hairItems` / `browItems` / `eyeItems` / `allMakeupItems` | 色盘与妆发列表 |
 | `isLoading` / `isReady` | 加载状态派生 |
-| `filteredClothing` | `tabItems` 再应用 `filters`、**饰品页签的 `accessoryFilter`** 与 `keyword` 后的网格数据源（只含当前页签的散件；切页签/切散件套装自动重置分页） |
-| `hasActiveFilters` | 是否存在任何激活的筛选条件（`filters` 任一维度或饰品细分非 `'all'`）或非空关键字 |
+| `filteredClothing` | `tabItems` 再应用 `filters`、**饰品页签的 `accessoryFilter`**、`colorFilter`、`ownedFilter` 与 `keyword` 后的网格数据源（颜色多色单品含所选色即命中；无颜色词条的物品不参与颜色筛选） |
+| `hasActiveFilters` | 是否存在任何激活的筛选条件（`filters` 任一维度、饰品细分、颜色、拥有状态或非空关键字） |
+| `ownedCount` / `unownedCount` / `ownableIdSet` | **V1.1** 已拥有数 / 未拥有数（总 693）/ 可标 ID 集合（套装不计入总数） |
+| `ownedIdSet` / `validOwnedIds` | **V1.1** 仅保留当前数据仍存在的已拥有 ID（加载 / 导入时清洗） |
+| `suitOwnedInfo(suit)` | **V1.1** 套装拥有进度 `{ total, owned, complete }`（全部组件拥有 = 整套已拥有） |
+| `isOwned(id)` / `suitOwnedIds(suit)` | **V1.1** 单件是否已拥有 / 套装组件 ID 列表 |
 | `hasAnySelection` | 当前是否选了任意服饰或妆发（用于首页「开始搭配 / 继续搭配」文案） |
 | `selectedClothingIds` | 按 `CLOTHING_SLOT_ORDER` 固定顺序输出已选服饰 ID（与点击顺序无关，保证快照/分享码确定性） |
 | `selectedClothingItems` | 对应的服饰对象（按同样顺序） |
@@ -325,7 +336,14 @@ interface ColorPalette { hair: HairColorOption[]; brow: ColorSwatch[]; eye: Colo
 | `loadWardrobe(loader = defaultLoader): Promise<void>` | 加载并校验数据。`loader` 可注入（默认用 `fetch` 取 `src/data/wardrobe.json`）；内置请求序号防竞态，后发请求的结果覆盖先发请求，过期请求的错误被忽略。**失败不向外抛出**，而是置 `status='error'`、写 `error` 并清空当前数据/所选搭配/筛选条件。加载期间保留旧数据直到新数据就绪。成功后调用 `reconcileSelections()`，把数据里已不存在的已选项剔除（例如热更新数据后）。 |
 | `toggleFilterValue(dimension, value)` | 在指定维度里切换一个筛选值（有则移除、无则加入）。维度与值类型由 `FilterValueMap` 泛型约束。 |
 | `setKeyword(value: string)` | 设置搜索关键字（去首尾空白；计入 `hasActiveFilters`）。 |
-| `resetFilters()` | 清空全部筛选项（含饰品细分回 `'all'`）**与关键字**。 |
+| `resetFilters()` | 清空全部筛选项（含饰品细分回 `'all'`、颜色回 `null`、拥有状态回 `'all'`）**与关键字**。 |
+| `setColorFilter(color)` / `toggleColorFilter(color)` | **V1.1** 设置颜色筛选；`toggle` 再点已选颜色会回到 `null`（全部）。 |
+| `setOwnedFilter(filter)` | **V1.1** 切换拥有状态筛选（`'all' \| 'owned' \| 'unowned'`）。 |
+| `setOwned(id, owned)` / `toggleOwned(id)` | **V1.1** 标记 / 取消单件已拥有，立即写入 localStorage，返回最新状态；写入失败不阻断（界面提示无法保存）。 |
+| `setOwnedMany(ids, owned)` | **V1.1** 批量标记 / 取消（套装整套写入 / 移除用；会过滤掉不可拥有的 ID）。 |
+| `importOwned(ids, mode)` | **V1.1** 导入拥有清单：`mode = 'merge'`（并入）或 `'replace'`（整体替换），只保留当前数据存在的 ID，持久化并返回导入后数量。 |
+| `clearOwned()` | **V1.1** 清空全部已拥有标记（只动 `xgyc.wardrobe.owned.v1`，不动搭配 / 自定义套装 / 主题）。 |
+| `generateOwnedCode()` | **V1.1** 返回当前清单的 `XGYG3` 拥有码。 |
 | `setCategoryTab(tab)` | 切换散件页的部位页签（上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 饰品）；同时把 `accessoryFilter` 复位为 `'all'`。 |
 | `setAccessoryFilter(slot)` | 设置饰品页签的细分部位（`'all' \| 'head' \| 'face' \| 'ear' \| 'back' \| 'hand' \| 'held'`）；计入 `hasActiveFilters`，`resetFilters` 会复位。 |
 | `selectClothing(id)` | 选中一件**散件**：ID 不存在抛错；传套装 ID 会抛错提示改用套装操作（`applySuit`）；先清掉互斥槽位（见下），再写入该服饰所在槽位。 |
@@ -375,7 +393,47 @@ XGYG2.<base64url(二进制载荷 + 4 字节 FNV-1a 校验，无填充)>
 - 解码严格：校验和不符、空位、重复物品、同类别多件、颜色不属于该妆发、编号与 ID 不对应等都会抛 `ShareCodeError`（`INVALID_FORMAT` / `UNSUPPORTED_VERSION` / `CHECKSUM_MISMATCH` / `INVALID_PAYLOAD`）；协议层通过后再由 `store.applySnapshot` 对照当前数据校验物品 / 颜色 / 槽位。
 - 编解码是确定性的：同一组合无论点击顺序如何都得到同一个分享码；`decodeShareCode` 不信任旧数据，伪造的码不会破坏当前搭配。
 - ⚠️ 这是「星谷衣橱」自己的分享码（工具内闭环），**不是《星布谷地》游戏内真实星穹码 / 跳转链接格式**；接入官方方案时替换 `encodeShareCode` / `decodeShareCode`（或 `generateShareCode` 内部实现）即可，store 的其余部分与界面不受影响。
-## 界面详解（V1.0.0）
+## 拥有清单与 XGYG3 拥有码（V1.1）
+
+拥有清单只记录「这台设备上标了哪些物品为已拥有」，与搭配 / 自定义套装 / 主题分开存储；不参与搭配，也不会上传到任何地方。
+
+- **可标物品**：633 件散件 + 60 项妆发 = **693 件**；37 套套装不单独计入总数，套装拥有一律由其组件的拥有情况派生（`suitOwnedInfo(suit)`：`owned === total` 才算整套已拥有）。
+- **存储**：`localStorage` 键 `xgyc.wardrobe.owned.v1`，内容 `{ version: 1, ids: string[], updatedAt: number }`。加载时剔掉当前数据里已不存在的 ID；`localStorage` 不可用或写入抛错时不影响本次会话，界面 toast 提示「当前浏览器无法保存，已拥有标记不会保存」。重置 / 导入只动这一个键。
+- **拥有码 `XGYG3`**：
+
+```
+XGYG3.<base64url(type:1 字节 + bitset:447 字节 + fnv1a32:4 字节，无填充)>
+```
+
+  - `type = 3` 表示拥有清单（搭配码是 `XGYG2`、套装码是 `XGYSUIT1`，三者互不混用）。
+  - 位图按 14 个 ID 前缀各 255 位排布，顺序固定：`onepiece, top, bottom, socks, shoes, acc-head, acc-face, acc-ear, acc-back, acc-hand, acc-held, hair, brow, eye`；共 **14 × 255 = 3570 位 = 447 字节**，位号 = 前缀序号 × 255 + (物品三位编号 − 1)。完整拥有码约 **609 字符**（空清单也固定长度）。
+  - 末尾 4 字节 FNV-1a 32 位校验（对 type + bitset 计算）。解码严格：格式 / 版本 / type（非 3 →「暂不支持此码，请更新工具」）/ 校验不符 / 载荷长度不对都会抛 `OwnedCodeError`；界面统一提示「这不是有效的拥有码」（`ownedCodeErrorMessage`）。编解码都在 `src/lib/ownedCode.ts`，读写封装在 `src/lib/ownedStorage.ts`。
+  - 旧的搭配码 `XGYG2` 与套装码 `XGYSUIT1` 的生成 / 导入完全不受影响；拥有码不含账号、ID 之外的信息，也不是游戏内数据。
+- **入口：拥有清单面板**（工作区筛选条右侧 `拥有清单` 按钮 → `OwnedPanel.vue`）：
+  - 顶部数字：已拥有 N / 未拥有 M + 进度条；说明「标记你已拥有的服饰与妆发：在工作区或图鉴里按已拥有 / 未拥有筛选，套装按整套组件计算。标记只保存在这台设备。」
+  - 我的拥有码（只读 `textarea`，`.owned__code`）+「复制拥有码」+「导入拥有码」；
+  - 面板最底部是警告色的文字按钮「重置已拥有」（无拥有时禁用，覆盖为「暂无可重置的拥有」）。
+- **导入拥有码**（`OwnedImportDialog.vue`，也可从首页输入框粘贴拥有码触发）：
+  - 粘贴拥有码 → 识别后展示对比：「识别到 N 件，本机当前 M 件（重叠 K 件）」；
+  - 「合并」= 把识别到的物品并入本机清单；「替换」= 以识别到的清单整体替换本机清单（会先进入二次确认「替换本机拥有清单？」）；取消不改动；非法 / 不支持的码只显示错误提示，不写入。
+  - 导入成功 toast「已导入拥有清单，共 N 件」；若本机正在看已拥有 / 未拥有筛选，计数即时刷新（当前筛选下无结果时显示对应空态）。
+- **重置已拥有 = 只提供「备份并清空」**：没有直接清空的按钮。确认弹窗写明「将清除 N 件已拥有标记；搭配、自定义套装和设置不受影响」；确认后按顺序执行：生成当前 `XGYG3` 拥有码 → 尝试写剪贴板 → 清空本机拥有标记 → 显示「已清空 · 共清除 N 件」的结果弹窗（附拥有码文本与复制按钮，即使剪贴板失败也能手动抄下）；toast「已清空，原清单已复制到剪贴板，可用拥有码恢复」。清空后若正在看「已拥有 / 未拥有」会回到「全部」——否则界面只会是一片空，像是数据丢了。
+- **首页输入**：输入框现在同时接受 `XGYG2`（还原一套搭配）与 `XGYG3`（打开拥有清单导入确认）；`XGYSUIT1` 不在这里处理；其它文本按搭配码报错（无效拥有码会提示对应文案）。
+- **空态**：已拥有 0 时图鉴 / 工作区提示「还没有标记已拥有的服饰，翻到卡片背面点『标记已拥有』就能标」；未拥有 0 时提示「633 件全部拥有，衣橱满员了」；组合筛选无结果时沿用空态并可一键清除筛选。
+
+## 搭配卡预览层（V1.1）
+
+试衣间「保存图片」不再直接下载，而是先生成并预览（`DisplayView.vue` + `src/lib/posterExport.ts`）：
+
+- 点「保存图片」→ 按钮变成「正在生成…」并禁用 → 把 `.poster` 用 `html-to-image` 的 `toBlob(..., { pixelRatio: 2, width, height })` 生成 PNG（不透明度 / 图片仍来自已缓存的 bwiki 外链；生成前会临时展开搭配码、加 `is-exporting`）→ 成功后用 `URL.createObjectURL(file)` 得到预览图，打开 `ModalDialog`「搭配卡预览」（宽弹窗、吸底操作栏）。
+- 预览层里是一张真实的 `<img class="preview__img">`，下方提示「长按图片可复制或保存到相册」；没有给图片加 `-webkit-touch-callout: none` 之类样式，iOS / Android 上可直接长按。
+- 操作按钮（`.preview__foot`）：
+  - **分享**：`navigator.canShare({ files: [file] })` 为真时显示；点击调 `navigator.share({ files, title })`。不支持 Web Share 的环境不渲染该按钮。生成的文件名 `星谷衣橱-搭配卡-MMDD-HHmm.png`（`buildPosterFileName`）。
+  - **下载**：`<a download>` + Blob URL 触发；浏览器不支持 `download` 属性却成功新开窗口 → 在新窗口展示图片（提示长按保存）；新窗口也打不开（或下载与分享都不支持）→ 预览层切到全屏展示模式（提示「当前浏览器不支持下载或分享图片，请直接截屏保存下面这张搭配卡。」+ 底部「知道了，关闭预览」按钮）。
+  - 右上角 ✕ / 点遮罩 / Esc 关闭预览并释放 object URL；关闭后搭配、当前页面滚动位置不变。
+- 生成失败（图片跨域 / 网络等）→ toast「导出失败，请刷新后重试」，不进入预览层；导出期间不影响任务。
+
+## 界面详解（V1.1）
 
 路由使用 **hash 模式**（`createWebHashHistory`），静态托管无需服务端重写规则：`/#/` 首页、`/#/wardrobe` 散件工作区、`/#/wardrobe/sets` 套装页、`/#/wiki` 图鉴查询、`/#/wiki/:id` 图鉴详情、`/#/display` 试衣间（示例展示：`/#/display?demo=1`）。内页顶栏导航为「搭配 / 图鉴 / 展示」三项；进入「搭配」后在工作区顶部用 **散件 / 套装** 两个页签切换，不需要另加顶栏入口。
 
@@ -400,21 +458,23 @@ XGYG2.<base64url(二进制载荷 + 4 字节 FNV-1a 校验，无填充)>
 
 - 收录数量由衣橱数据动态计算：`已收录 633 件散件 · 37 套套装`（只数可穿的散件 `allWearableClothing` 与 `allSuits`，当前真实数据为 633 + 37；**妆发 60 项不算服装，不计入这行**）；加载中显示「正在清点衣橱…」，失败显示「重新加载」。
 - 首页不写「无需登录」等字样。
-- 输入搭配码点「导入」：先 `decodeShareCode` 解码，再 `store.applySnapshot` 严格校验并整体替换当前搭配，成功后跳转工作区并提示；失败只在输入框下方显示原因（格式 / 校验值 / 物品不存在 / 颜色不支持…），不改动现有搭配。
+- 输入「粘贴搭配码或拥有码」点「导入」：`XGYG2` 先 `decodeShareCode` 解码，再 `store.applySnapshot` 严格校验并整体替换当前搭配，成功后跳转工作区并提示；`XGYG3` 则识别拥有码并弹出拥有清单导入确认（合并 / 替换 / 取消）；失败只在输入框下方显示原因（格式 / 校验值 / 物品不存在 / 颜色不支持 / 这不是有效的拥有码…），不改动现有搭配。
 - 右上角有晨光 / 星夜主题切换开关。
 
 ### 搭配工作区（`/wardrobe`）
 
 - **页面头**：eyebrow「WARDROBE」、标题「搭配工作区」、说明「先挑散件：上装、下装、袜子、鞋子、饰品都在外面的页签里，点一下就看；套装单独在另一页整套穿。」+ 搜索框（「搜索散件名称或 ID」）。
 - **两级页签**：顶部 `WardrobeTabs` 是 **散件 633 · 一件一件挑 / 套装 37 · 整套穿上**（两个路由 `/wardrobe` 与 `/wardrobe/sets`，不是筛选条件）；散件页下面一条参考 bwiki 排版的深色分类条（`.catbar`）：**上装 135 · 下装 103 · 连体衣 53 · 袜子 58 · 鞋子 79 · 饰品 205** 六个部位页签直接摆在外面，当前页签用主题主色胶囊高亮，带小图标与数量。**妆发不在这些页签里，也不算服装**。桌面宽度下自动换行；**手机 / 窄屏（<860px）只保留一行**，原生横向滑动，两端用渐隐提示还有内容——初态只有右侧渐隐，滚动中两侧都有，滚到最右只剩左侧，内容放得下时两侧都不显示（`.catbar__fade--left / .catbar__fade`，由 `catbarHasMore / catbarHasLeft` 按真实 `scrollLeft` 与 `scrollWidth` 计算，`ResizeObserver` 跟随容器尺寸变化，星夜主题下渐隐颜色同步换成深紫）。**V1.7 起**在页签条上滚动鼠标滚轮 / 触控板（`@wheel`）会把纵向位移换算成横向滚动，到左右两端后不再拦截、放行给页面纵向滚动；聚焦页签时支持 ← / → 切换（到头循环）、Home / End 跳到首尾，并把目标页签用 `scrollIntoView({ inline: 'center' })` 滚到中间，保证渐隐状态跟着更新。切换部位页签只会把饰品细分复位为「全部」、结果区回到列表顶部；风格 / 获取途径 / 搜索关键字跨页签保留。**V1.8 起**分类条与下方饰品细分条的间距为 16px（`.catbar-wrap { margin-bottom: 16px }`）；**V1.8.1 起**手机端大类页签可见高还原为 34px（单行条约 50px），透明 `::after` 把热区上下撑到 44px。
-- **页签内筛选条（`.fbar`）**：在网格上方、分类条下面，白底卡片里是多选芯片——常显一行 **风格**（趣味 / 青春 / 浪漫 / 帅气 / 职业 / 古典 / 运动 / 艺术）；**获取途径**（格连商店 / 络米电视购 / 星海唤舟 / 奇物商城 / 星空街市 / 万礼馆 / 友邻 / 活动 / 任务 / 初始解锁 / 其他）默认折叠，点下方「更多筛选 · 获取途径」/「收起获取途径」展开或收起（`moreOpen`，`aria-expanded`）。规则同 store：同维度 OR、跨维度 AND；**品类不再是筛选项**（由上方的部位页签决定）。**V1.6 起工作区不再出现「友邻尺码」筛选**（store 仍保留该维度供图鉴与旧用例），切页签也不会清空已选的风格 / 获取途径 / 搜索。
+- **页签内筛选条（`.fbar`）**：在网格上方、分类条下面，白底卡片里是多选芯片——常显一行 **风格**（趣味 / 青春 / 浪漫 / 帅气 / 职业 / 古典 / 运动 / 艺术）；**V1.1 起**折叠区（「更多筛选 · 途径 / 拥有」/「收起更多筛选」）里放 **获取途径** 单选组与 **拥有**（全部 693 / 已拥有 N / 未拥有 M）单选组；规则同 store：同维度 OR、跨维度 AND；**品类不再是筛选项**（由上方的部位页签决定）。**V1.6 起工作区不再出现「友邻尺码」筛选**（store 仍保留该维度供图鉴与旧用例），切页签也不会清空已选的风格 / 获取途径 / 拥有状态 / 颜色 / 搜索。
+- **颜色筛选条（V1.1，`.colorbar`）**：筛选条下方多了一条横向单行色条——**全部** 后接 15 个固定颜色标签（白色 / 黑色 / 灰色 / 棕色 / 红色 / 粉色 / 橙色 / 黄色 / 绿色 / 青色 / 蓝色 / 紫色 / 银色 / 金色 / 多色），每个标签前带对应色点（`CLOTHING_COLOR_HEX`，多色用混合色点）。单选：点已选中的颜色 = 取消回到「全部」。手机上同样原生横滑 + 左右渐隐（滚轮可横滚、←/→/Home/End 可切换）、芯片热区 ≥44px；桌面 1440 宽一行放得下。结果区计数变为「找到 N 件 / 共 M 件上装」，条件胶囊里多一枚「颜色：绿色 ×」，无结果空态提供「清除颜色筛选」；切换部位页签保留颜色，重置全部会清空颜色。
 - **饰品细分条（`.accbar`）**：只有选中「饰品」页签时，分类条与筛选条之间才出现一条「细分」条——**全部 / 背饰 / 头饰 / 面饰 / 手饰 / 耳饰 / 手持物**（`.acc-chip`，对应 store 的 `accessoryFilter`，默认「全部」；选中的细分会同时作为一枚「饰品：手饰」条件胶囊出现在结果区，可单独移除）。**手饰 = 手套（18 件）**，**手持物 = 雨伞 / 扇子 / 手杖 / 提灯等（18 件）**——V1.6 之前两者合在「手持」36 件里。**V1.8 起**这条细分条在手机上同样只占一行：原生横滑 + 左右渐隐（`.accbar-wrap` / `.accbar__fade--left` / `.accbar__fade`，由 `accbarHasMore / accbarHasLeft` 计算，`ResizeObserver` 跟随；单行高约 46px，芯片可见高 30px、透明 `::after` 热区 ≥44px）；条上滚轮可横向滚动、←/→/Home/End 可切换并移动焦点；桌面 1440 宽下 7 项一行放得下，不出现渐隐。
-- **桌面（≥1100px）两栏**：左侧大结果区（分类条 + 饰品细分条 + 筛选条 + 结果计数 + 已选条件胶囊 + 卡片网格 + 空态）；右侧 300px 的「当前搭配」卡片**固定为视口高度**（`height: calc(100dvh - var(--header-total) - 32px)`，min-height 360px），`position: sticky; top: calc(var(--header-total) + 16px)`；卡片自身是 flex 列——面板头与底部操作区固定，中间的 `.outfit__body` **独立滚动**（`overflow-y: auto; overscroll-behavior: contain`），滚轮滚面板时主页面不动、滚主页面时面板内部位置不动，生成 / 清空按钮始终留在面板底部可见。套装页的右栏复用同一套固定高度 + 独立滚动。原来桌面独立的三栏筛选侧栏已移除，筛选条件直接展开在网格上方。
-- **结果区**：计数为「全部 135 件上装」或叠加条件后的「找到 16 件 / 共 103 件下装」（饰品细分后为「找到 18 件 / 共 205 件饰品」）；已选条件 chips 可单独移除（如「风格：浪漫」「饰品：手饰」「搜索：乌有雨」），右侧有「重置全部」（同时清空风格 / 获取途径 / 关键词 / 饰品细分）；搜索只匹配当前页签内的散件名称 / ID；网格 `ClothingCard` 由 **`VirtualGrid.vue` 窗口虚拟滚动** 渲染（`@tanstack/vue-virtual` 的 `useWindowVirtualizer`，整页滚动、行高动态测量，按容器宽度算列数，手机 2 列 / 桌面 3～5 列，行列距统一 24px）：DOM 里始终只有视口附近的行（几十张卡），滚动条按全部结果计算，**不再有「加载更多」按钮**；筛选、搜索、切页签后回到列表开头，从图鉴详情返回时保留之前滚动位置。每张卡 = 部位胶囊（如「饰品 · 头饰」）+ 真图（加载中显示柔光骨架占位、完成后淡入，失败回退风格着色占位插画）+ 名称 + 风格标签 + **该服饰的全部固定颜色**（逐项用「 / 」分隔，完整列出、允许换行，不再「主色 +N」）；**卡片上不再渲染 S/M/L 尺码**。点卡片选中 / 取消，选中态有勾标与主色描边。
+- **桌面（≥1100px）两栏**：左侧大结果区（分类条 + 饰品细分条 + 筛选条 + 颜色条 + 结果计数 / 拥有清单 + 已选条件胶囊 + 卡片网格 + 空态）；右侧 300px 的「当前搭配」卡片**固定为视口高度**（`height: calc(100dvh - var(--header-total) - 32px)`，min-height 360px），`position: sticky; top: calc(var(--header-total) + 16px)`；卡片自身是 flex 列——面板头与底部操作区固定，中间的 `.outfit__body` **独立滚动**（`overflow-y: auto; overscroll-behavior: contain`），滚轮滚面板时主页面不动、滚主页面时面板内部位置不动，生成 / 清空按钮始终留在面板底部可见。套装页的右栏复用同一套固定高度 + 独立滚动。原来桌面独立的三栏筛选侧栏已移除，筛选条件直接展开在网格上方。
+- **结果区（V1.1 更新）**：计数行右侧新增「拥有清单」入口按钮（带「已拥有 N」小标，手机端只留图标式入口 + 数量）。计数为「全部 135 件上装」或叠加条件后的「找到 16 件 / 共 103 件下装」（饰品细分后为「找到 18 件 / 共 205 件饰品」）；已选条件 chips 可单独移除（如「风格：浪漫」「饰品：手饰」「搜索：乌有雨」「颜色：绿色」「拥有：已拥有」），右侧有「重置全部」（同时清空风格 / 获取途径 / 拥有状态 / 颜色 / 关键词 / 饰品细分）；搜索只匹配当前页签内的散件名称 / ID；网格 `ClothingCard` 由 **`VirtualGrid.vue` 窗口虚拟滚动** 渲染（`@tanstack/vue-virtual` 的 `useWindowVirtualizer`，整页滚动、行高动态测量，按容器宽度算列数，手机 2 列 / 桌面 3～5 列，行列距统一 24px）：DOM 里始终只有视口附近的行（几十张卡），滚动条按全部结果计算，**不再有「加载更多」按钮**；筛选、搜索、切页签后回到列表开头，从图鉴详情返回时保留之前滚动位置（`sessionStorage` 记录）并回到原位置。每张卡 = 部位胶囊（如「饰品 · 头饰」）+ 真图（加载中显示柔光骨架占位、完成后淡入，失败回退风格着色占位插画）+ 名称 + 风格标签 + **该服饰的全部固定颜色**（逐项用「 / 」分隔，完整列出、允许换行，不再「主色 +N」）；**卡片上不再渲染 S/M/L 尺码**。点卡片选中 / 取消，选中态有勾标与主色描边。
+  - **翻面（V1.1）**：卡片右下角有圆形的翻面按钮（`.item-card__flip`，44×44 命中区，`aria-label="翻面"`，`aria-pressed` 表示是否在背面），点它把卡片翻到背面（`.item-card.is-flipped`，正面 `inert` + `aria-hidden`）；背面只展示部位 + 名称 + 「已拥有 / 未拥有」状态胶囊 + 两个动作：**查看详情**（→ `/wiki/:id?from=wardrobe`）与 **标记已拥有 / 取消已拥有**（立即写入拥有清单，不翻回正面，按钮与状态胶囊即时更新）。背面不展示词条表格。翻面状态是 `ClothingCard` 的本地状态，虚拟列表回收 / 换页即复位为正脸。已拥有的正面在右上角显示墨绿实底「已拥有」布标（`.item-card__owned`，与选中勾并排，卡片其他角标仍按原位置）。点正面卡身仍是选中 / 取消选中。
 - **饰品页签**：一个「饰品」页签里混排头饰 / 面饰 / 耳饰 / 背饰 / 手饰 / 手持物六个子槽（卡片胶囊会写明「饰品 · 头饰」「饰品 · 手饰」「饰品 · 手持物」等），按 bwiki 原顺序交错；一个饰品子槽同时只能戴一件。
 - **我的搭配（`OutfitPanel`，桌面右栏与手机底部「当前搭配」抽屉共用）**：**只显示已经选上的分类**。服饰区按 `CLOTHING_SLOT_ORDER`（11 个槽位：上装 / 下装 / 连体衣 / 袜子 / 鞋子 / 头饰 / 面饰 / 耳饰 / 背饰 / 手饰 / 手持物）**只列出有已选服饰的行**——每行 = 部位名 + `ItemThumb` 小图（34px）+ 名称 + 取下按钮；**未选的槽位不再占位**（没有任何一行的空态是一句「还没有选上服饰，去左侧挑一件吧。」）。**妆发区同样只显示「当前正在使用的妆发」**：已选的类别显示 `ItemThumb` 小图 + 当前妆发名 + 右上角当前颜色小胶囊 + 行内「更换」按钮（**V1.7 起面板内不再展开色盘**，换色与换款都收进「更换」弹窗）；未选的类别不显示占位行，只在「添加」后面**保留**一枚虚线小按钮「＋ 头发 / ＋ 眉毛 / ＋ 眼睛」（仅当该类别有候选且未选时才出现；数据缺失的类别不显示）。**不再把 29 款头发 / 8 款眉毛 / 23 款眼睛全铺在面板里**。右上角「已选 N 项」= 已选服饰件数 + 已选妆发件数。**底部操作区（V1.7）**：**去试衣间**（主按钮 `btn-primary`，整行，位于最上，空搭配时置灰；点击路由到 `/display`）→ **生成搭配码**（次级 `btn-soft`）→ 一行两枚：**随机一套**（`btn-paper`，`store.randomizeOutfit()` 按部位权重抽一整套：上装 / 下装（或连体衣）必出其一、袜鞋与六类饰品都会尝试、头发 / 眉毛 / 眼睛各 75% 概率出现、颜色在候选色内随机，写入同一份 `selectedClothing` / `makeupSelection` 并存档，提示「随机换了一套新搭配」）与 **清空搭配**（危险描边）。
 - **切换当前妆发（`MakeupPicker`）**：点「更换」或未选类别的「＋ 头发 / ＋ 眉毛 / ＋ 眼睛」小按钮打开 `ModalDialog`「切换头发 / 切换眉毛 / 切换眼睛」。**V1.7 起弹窗是「色盘在前、款式在后」**：顶部是当前款式的固定色盘（可用颜色实心、当前物品不支持的置灰禁用、选中打勾），并显示当前款式名与当前颜色，这一区块在弹窗滚动时吸顶；下面才是候选款式列表（`ItemThumb` 44px + 名称 + 可选色数 + 选中圆标，29 款头发滚动查看）。**点一款候选立即生效（写入 store 并存档）但不关闭弹窗**，顶部色盘立刻切到新款式支持的色号——旧颜色新款式不支持时回退到新款的默认色；改完点底部**吸底**的「选好了」（`ModalDialog` 的 `stickyFoot` 属性）或右上角关闭才收起。还没穿过该类妆发时（从「＋」进入）色盘先禁用并提示先选款式，点候选后色盘解禁。底部左侧保留「取下当前头发 / 眉毛 / 眼睛」按钮。只有妆发能换色（服饰颜色 / 材质固定）。
-- **手机 / 平板（<1100px）**：`.catbar` 与搜索框仍在外层（分类条单行横滑 + 左右渐隐）；`.fbar` 隐藏，筛选收进「筛选」按钮 → `ModalDialog` 底部抽屉「筛选散件」（内部复用 `FilterPanel`，只剩 风格 / 获取途径 两组 + 底部「重置 / 查看 N 件结果」）；饰品页签的细分条 `.accbar` 仍在外面可直接点；右侧搭配面板改为固定在底部的「我的搭配」操作条（显示已选摘要），点开「当前搭配」抽屉，内容与桌面右栏同组件（同样只列已选分类 + 妆发添加按钮）。
+- **手机 / 平板（<1100px）**：`.catbar` 与搜索框仍在外层（分类条单行横滑 + 左右渐隐）；`.fbar` 隐藏，筛选收进「筛选」按钮 → `ModalDialog` 底部抽屉「筛选散件」（内部复用 `FilterPanel`，含 风格 / 获取途径 / 已拥有 / 颜色 四组 + 底部「重置 / 查看 N 件结果」）；**V1.1** 颜色色条 `.colorbar` 与拥有清单入口仍在外部（可直接点）。饰品页签的细分条 `.accbar` 仍在外面可直接点；右侧搭配面板改为固定在底部的「我的搭配」操作条（显示已选摘要），点开「当前搭配」抽屉，内容与桌面右栏同组件（同样只列已选分类 + 妆发添加按钮）。
 - **生成搭配码 / 分享码**：弹出对话框展示 `XGYG2` 分享码（如 `XGYG2.BgEBAgEDAQQBCQEKAQAAAAAAALOivk4`，校验值内置在数据段里），可一键复制（`copyText`：Clipboard API，失败时退回 `execCommand`；都失败会提示手动长按复制），并说明「星谷衣橱专用分享码，仅在本工具内导入还原，并非游戏内星空码。」；弹窗里的**「去试衣间看看」**入口仍保留，点了直接跳到 `/display`（V1.7 起当前搭配面板底部另有一枚主按钮「去试衣间」，不用先打开分享码弹窗）。
 - **清空搭配**：先弹确认框（取消 / 确认清空），确认后清空全部服饰与妆发、移除存档并提示，不影响筛选、搜索、主题与图鉴。
 - 空搭配时「去试衣间」「生成搭配码」「清空搭配」置灰，「随机一套」只要数据加载完成即可点；加载中 / 加载失败（带重新加载按钮）都有对应状态页；网格无结果时为空态并给「清空筛选条件」。
@@ -427,14 +487,14 @@ XGYG2.<base64url(二进制载荷 + 4 字节 FNV-1a 校验，无填充)>
 - **整套穿上**：`store.applySuit(id)` 把套装解析出的散件逐件穿上：上装 / 下装会替换掉连体衣（反之亦然），饰品各自占子槽，套装里的头发 / 眉毛 / 眼睛会作为独立妆发部件出现（不改已有发色）；完成后右侧「当前搭配」立刻同步，卡片进入 `is-worn` 状态，5 件组件的 `suit-part__state` 全部变成「已穿」。同套里落在同一部位的两件（如少数套装里的两顶头饰或两件同槽配件）后出现者生效，并在 store 返回值的 `conflicts` 里记录。**V1.6 起手套归「手饰」、手杖 / 伞等归「手持物」，所以一筒空竹这类「手套 + 手持」的套装不再有槽位冲突，5 件可以同时穿上**。
 - **补全与脱下**：手动取下套装里的任意一件后，卡片进度变为「已穿 4 / 5 件」，主按钮变成「补全整套」，点击只补上缺的那件（不会覆盖用户另外搭配的其它槽位）；整套齐时点「整套脱下」只取下确实来自这套的部件（`removeSuit` 逻辑），不影响手动穿的其他单品。
 - **虚拟滚动（V1.7）**：`SetsView` 用共用组件 `VirtualGrid` 窗口化渲染，不再有「加载更多」按钮；游戏套装 37 套可直接滚到底，手机端卡片展开 / 折叠导致行高变化时虚拟网格会重新测量；搜索 / 切分组后回到列表开头。
-- 套装详情页（`/wiki/suit-001` 等）：「套装图鉴」、部位 / 风格 / 稀有度 / 获取途径 / 所属套装等字段、**套装组件**一行列出全部组件名（可点）；主按钮「穿上整套」→ 调 `applySuit` 并跳到工作区；套装条目不再显示「用它去搭配」的单件按钮。
+- 套装详情页（`/wiki/suit-001` 等）：「套装图鉴」、部位 / 风格 / 稀有度 / 获取途径 / 所属套装等字段；**V1.1 起「套装组件」从文字列表改为缩略图卡片网格**（`ItemThumb` + 名称 + 槽位标签，手机 2 列、桌面 3~4 列，键盘可达；点击或 Enter → 对应 `/wiki/:id`）；拥有按钮三态——未拥有显示「标记整套已拥有」，部分拥有显示「已拥有 x/y · 标记整套」，全部拥有显示「整套已拥有」（再点进入确认弹窗「取消整套已拥有？」——「取消」或「确认取消」）；主按钮「穿上整套」→ 调 `applySuit` 并跳到工作区；套装条目不再显示「用它去搭配」的单件按钮。
 - 套装的「整套穿上 / 补全 / 脱下 / 存为自定义套装」都沿用同一份当前搭配，右侧当前搭配面板在三组下都显示（画面与散件页共用 `OutfitPanel`）。
 
 ### 试衣间（`/display`，顶栏「展示」）
 
 - 定位：工作区负责「挑」，试衣间（展示页）负责「穿」——在 `/wardrobe` 一件件选好的搭配会穿戴在这里；这一页本身也能随时看、随时换：舞台在变，衣橱就在旁边，点一件立刻上身，刷新后仍保留。页面同时预留了 **2D 图片拼搭 / 3D 建模展示** 两种展示方式。
 - 页头：eyebrow「DRESSING ROOM」、标题「试衣间」、说明「点选衣橱里的单品，台上立刻换装。」；右侧按钮：**返回搭配工作区**、**复制搭配码**（复制当前搭配的 `XGYG2` 分享码，成功提示并把按钮字改成「已复制」2 秒，空搭配时置灰）、**保存图片**（V1.7 新增）；示例模式下多一个「看我的搭配」回到真实搭配。
-- **保存图片（V1.7）**：点「保存图片」调 `html-to-image` 的 `toPng(poster, { pixelRatio: 2, cacheBust: true })`，并给舞台根节点临时加 `is-exporting` 类：隐藏模式切换 / 舞台提示 / 「查看搭配码」按钮、去掉选中描边与旋转，让成品更干净；生成 PNG 后以 `星谷衣橱-搭配卡.png` 触发下载（真实导出约 1624×1534、1MB）。patchwiki 图片响应带 `access-control-allow-origin: *`，能画进 canvas；离线或对方改 CORS 时导出失败会 toast 提示。**V1.8 起**：点「保存图片」会先把折叠的搭配码临时展开（导出的 PNG 始终带完整搭配码），下载结束后恢复导出前的折叠 / 展开状态。**V1.8.2**：`.poster__tags` 加 `align-self: stretch`、`.poster__heading-wrap` 加 `flex: 1 1 auto`，修掉 html-to-image 克隆时第 3 个风格标签折行被舞台盖住的问题（实测导出 PNG 中 3 个标签同排可见）。
+- **保存图片 → 搭配卡预览层（V1.1 起）**：点「保存图片」→ 按钮「正在生成…」禁用 → `html-to-image` 的 `toBlob(poster, { pixelRatio: 2, cacheBust: true })`（生成前临时展开搭配码并加 `is-exporting` 隐藏模式切换 / 舞台提示 / 查看搭配码按钮、去掉选中描边）→ 得到 PNG `File` 并用真实 `<img>` 预览（`ModalDialog`「搭配卡预览」）。预览下提示「长按图片可复制或保存到相册」；有 Web Share 能力时显示「分享」（不可用则隐藏），「下载」走 `a[download]` + Blob；都不可用时显示全屏图片 + 截图提示；详情见上节「搭配卡预览层」。导出文件名 `星谷衣橱-搭配卡-MMDD-HHmm.png`。patchwiki 图片响应带 `access-control-allow-origin: *`，能画进 canvas；离线或对方改 CORS 时导出失败会 toast「导出失败，请刷新后重试」。**V1.8.2 保留**：`.poster__tags` 加 `align-self: stretch`、`.poster__heading-wrap` 加 `flex: 1 1 auto`，修掉导出 PNG 第 3 个风格标签被舞台盖住的问题。
 - 布局：桌面（≥1100px）两栏——左边舞台卡（约 860px），右边 **344px 衣橱栏**（sticky、内部可滚动，舞台滚动时衣橱一直在）；平板 / 手机（<1100px）单列——舞台在上，衣橱整张卡片排在下面；390 与 360 宽无横向溢出。
 - 舞台卡（`article.poster`，aria-label「试衣台」）：卡头左侧 `TODAY'S OUTFIT` / 「今天，这样穿。」/ 已选服饰的风格标签（去重）；右侧是衣帽间印章（晨光衣帽间 / 星夜衣橱；示例模式显示「示例搭配」）与 **展示方式切换**：`2D 拼搭`（当前可用，`aria-pressed="true"`）、`3D 建模`（禁用，带「即将开放」小标与 title，说明这是规划中的建模展示位）。
 - 2D 舞台（`.poster__stage`）：圆角渐变底 + 中央虚线拱窗 + 顶部和纸胶带 + 四角星；每件已选单品是一张「拍立得」小卡——`ItemThumb` 方形图（有 `image` 显示 bwiki 真图，缺省或失败用 `ItemGlyph` 占位插画）+ 左上角部位/类别胶囊 + 下方名称（妆发再带色点与色名）。顺序：头发 → 眉毛 → 眼睛 → 头饰 → 面饰 → 耳饰 → 上装 → 下装 → 连体衣 → 袜子 → 鞋子 → 背饰 → **手饰 → 手持物**（`DisplayView.vue` 的 `LOOK_SLOT_ORDER` 已含 `accessory:hand`，手饰按「次件」尺寸排布）；上装/下装/连体衣最大，头发与饰品次之，眉眼袜鞋最小；≤3 件时 `is-sparse` 再放大一档。**套装不会出现在舞台上**——它已被拆成散件穿好，舞台只展示真正穿戴在身上的散件与妆发。
@@ -448,11 +508,11 @@ XGYG2.<base64url(二进制载荷 + 4 字节 FNV-1a 校验，无填充)>
 
 ### 图鉴（`/wiki`、`/wiki/:id`）
 
-- 图鉴是**只读查询**，不改动当前搭配；搜索与筛选状态放在独立的 `useWikiStore` 中，不污染工作区的筛选条件。
+- 图鉴是**只读查询**，不改动当前搭配；搜索与筛选状态放在独立的 `useWikiStore` 中，不污染工作区的筛选条件。**V1.1 起**图鉴新增常驻的「拥有」筛选行（全部 693 / 已拥有 N / 未拥有 M，`.wiki__owned-row`）：与类型页签、关键词及其它筛选 AND；选「已拥有 / 未拥有」时只统计拥有状态（不限制服饰维度）；配合空态提示可清空。图鉴读取的是与工作区同一份拥有清单（`store.ownedIdSet`），在详情页标记后列表即时更新。
 - 入口 tab：**全部 730 / 散件 633 / 套装 37 / 妆发 60**（带数量）。`散件` 与 `全部` 入口可叠加六维筛选（品类 / 风格 / 材质 / 颜色 / 获取途径 / 友邻尺码；品类只含 `CLOTHING_TAB_ORDER` 六个散件部位，**不含「套装」**）；`套装` 入口只按关键词查套装名 / 编号，不出服饰筛选；`妆发` 入口只按关键词查找且不受服饰维度筛选影响；在「全部」入口下只要选了任一服饰维度，妆发条目就不出现在结果里（并有提示说明）。顶部统计卡分开写「散件 633 · 套装 37 · 妆发 60」。
-- 搜索框同时匹配服饰与妆发的名称 / 编号（如 `top-001`）；筛选条件以可移除的 chips 展示，支持「重置全部」；空结果有空态。
-- 卡片（`ItemTile`）展示部位 / 类别胶囊、真实物品图（bwiki 缩略图，失败回退内联 SVG 图标）、名称、风格标签、**该物品的全部固定颜色**（逐项用「 / 」分隔，完整列出、允许换行，不再「主色 +N」）；**V1.6 起图鉴列表卡片上也不再显示友邻尺码小方块**（尺码只保留在图鉴详情页与图鉴的「友邻尺码」筛选中）；**套装卡**的角标显示「N 件套」（不显示尺码 / 色盘，图标回退用套装字形）；妆发展示「可换色」徽标与可选色点；点整张卡片进入详情。**V1.7 起图鉴列表也改用 `VirtualGrid` 窗口虚拟滚动**：730 条不再分页，没有「加载更多」按钮，DOM 只保留视口附近的行，筛选 / 搜索 / 切 tab 后回到顶部；真实图片加载中同样显示柔光骨架占位、完成后淡入。
-- 详情页：面包屑 + 返回；左侧 tint 插画底 + 真实物品大图（失败回退占位字形），右侧名称 / 编号 / 说明与字段表——散件：部位、细分类别（如 连体裤）、固定颜色、固定材质（未标注显示「未标注」）、风格标签、友邻尺码（`S、M 码可穿 · L 码不可穿` 或「暂未标注尺码」）、稀有度（★）、获取途径原文、活动、相关友邻、所属套装（可点进套装详情）；**套装**：标题旁「套装图鉴」、部位「套装」、固定颜色 / 材质 / 风格 / 稀有度 / 获取途径、**套装组件**（列出全部组件名称）、所属套装等，不显示尺码；妆发：类别、可选颜色 + 固定色盘色号卡（发色带色系）、稀有度、获取途径、活动、相关友邻；散件与妆发的按钮是「用它去搭配 / 已带入搭配 · 去工作区」，会把物品带入当前搭配并跳转工作区（带入妆发时如果已经是同一件，不会重置用户挑好的颜色；带入服饰只替换冲突部位）；**套装的按钮是「穿上整套 / 已整套穿上 · 去工作区」**，走 `applySuit` 把全部组件逐件穿上后跳工作区；底部有上一件 / 下一件（套装只在套装列表内翻页，散件 / 妆发各自在自己的列表内翻页）；找不到条目有兜底页。
+- 搜索框同时匹配服饰与妆发的名称 / 编号（如 `top-001`）；筛选条件以可移除的 chips 展示（含「拥有：已拥有」），支持「重置全部」；空结果有空态（已拥有 0 / 未拥有 0 各有专属文案，组合无结果给「清除筛选」）。
+- 卡片（`ItemTile`）展示部位 / 类别胶囊、真实物品图（bwiki 缩略图，失败回退内联 SVG 图标）、名称、风格标签、**该物品的全部固定颜色**（逐项用「 / 」分隔，完整列出、允许换行，不再「主色 +N」）；**V1.6 起图鉴列表卡片上也不再显示友邻尺码小方块**（尺码只保留在图鉴详情页与图鉴的「友邻尺码」筛选中）；**套装卡**的角标显示「N 件套」（不显示尺码 / 色盘，图标回退用套装字形）；妆发展示「可换色」徽标与可选色点；**V1.1 起已拥有的卡片在角标右上角加墨绿实底「已拥有」布标**；点整张卡片进入详情。**V1.7 起图鉴列表也改用 `VirtualGrid` 窗口虚拟滚动**：730 条不再分页，没有「加载更多」按钮，DOM 只保留视口附近的行，筛选 / 搜索 / 切 tab 后回到顶部；真实图片加载中同样显示柔光骨架占位、完成后淡入。
+- 详情页：面包屑 + 返回；左侧 tint 插画底 + 真实物品大图（失败回退占位字形），右侧名称 / 编号 / 说明与字段表——散件：部位、细分类别（如 连体裤）、固定颜色、固定材质（未标注显示「未标注」）、风格标签、友邻尺码（`S、M 码可穿 · L 码不可穿` 或「暂未标注尺码」）、稀有度（★）、获取途径原文、活动、相关友邻、所属套装（可点进套装详情）；**套装**：标题旁「套装图鉴」、部位「套装」、固定颜色 / 材质 / 风格 / 稀有度 / 获取途径、**套装组件卡片网格**、所属套装等，不显示尺码；妆发：类别、可选颜色 + 固定色盘色号卡（发色带色系）、稀有度、获取途径、活动、相关友邻；散件与妆发的按钮是「用它去搭配 / 已带入搭配 · 去工作区」，会把物品带入当前搭配并跳转工作区（带入妆发时如果已经是同一件，不会重置用户挑好的颜色；带入服饰只替换冲突部位）；**套装的按钮是「穿上整套 / 已整套穿上 · 去工作区」**，走 `applySuit` 把全部组件逐件穿上后跳工作区；底部有上一件 / 下一件（套装只在套装列表内翻页，散件 / 妆发各自在自己的列表内翻页）；找不到条目有兜底页。**V1.1 起所有详情页都有拥有标记按钮**（散件 / 妆发为「标记已拥有 / 已拥有 · 点击取消」，套装为三态按钮 + 取消整套确认）；从工作区翻面进入的详情会带 `?from=wardrobe`，返回按钮变成「‹ 返回工作区」并恢复之前的滚动位置；上一件 / 下一件也会带上 `from`。
 - 说明文案强调：服饰颜色 / 材质是固定词条；妆发颜色来自固定色盘，不是连续调色盘。
 
 ### 主题与视觉
@@ -473,13 +533,13 @@ XGYG2.<base64url(二进制载荷 + 4 字节 FNV-1a 校验，无填充)>
 
 ## 测试与验证
 
-| 检查 | 结果（V1.0.2） |
+| 检查 | 结果（V1.1.0） |
 | --- | --- |
 | `npm run typecheck` | 通过（`vue-tsc --noEmit` 无输出） |
-| `npm run test` | **7 个测试文件，123 个用例全部通过**（`wardrobe.spec.ts` 51 + `interfaceState.spec.ts` 20 + `itemVisuals.spec.ts` 11 + `lookStage.spec.ts` 6 + `wikiData.spec.ts` 6 + `suitFlow.spec.ts` 7 + `v17.spec.ts` 22） |
-| `npm run build` | 通过；VitePWA `generateSW` 生成 `sw.js` + `workbox-*.js`，预缓存 42 个独立文件（约 0.8 MB，含 730 条数据 JSON） |
-| 单元测试覆盖 | 类型与数据校验、Pinia 筛选 / 选择 / 存档 / 分享码编解码（XGYG2 + 旧 XGYG1）、套装拆件穿戴、图鉴查询、随机一套与自定义套装、`XGYSUIT1` 套装码导出 / 导入校验、图层顺序 |
-| 浏览器验收（`.research/`） | `display-check.mjs` 21/21（试衣间舞台：11 件整身搭配、角标无 blur、滚动 0 帧 >20ms、慢网线稿占位、桌面晨光 / 星夜）；`perf-check.mjs` 20/20（列表高度稳定、overscan、手机端合成开销）；`v181-check.mjs` 56/56（手机尺寸 / 热区 / 行距 / 底部遮挡）；`share-check.mjs` 27/27（XGYG2 短码 / 文案 / 导出）；`suitcode-check.mjs` 14/14（套装码导出 / 导入 / 错误提示）；`pwa-check.mjs` 30/30（base 路径 / manifest / SW / 离线 / 安装）；`v17.mjs` 99/99 回归 |
+| `npm run test` | **8 个测试文件，150 个用例全部通过**（`wardrobe.spec.ts` 51 + `interfaceState.spec.ts` 20 + `owned.spec.ts` 27 + `itemVisuals.spec.ts` 11 + `lookStage.spec.ts` 6 + `wikiData.spec.ts` 6 + `suitFlow.spec.ts` 7 + `v17.spec.ts` 22） |
+| `npm run build` | 通过；VitePWA `generateSW` 生成 `sw.js` + `workbox-*.js`，预缓存 46 个独立文件（870.25 KiB，含 730 条数据 JSON） |
+| 单元测试覆盖 | 类型与数据校验、Pinia 筛选 / 选择 / 存档 / 分享码编解码（XGYG2 + 旧 XGYG1）、套装拆件穿戴、图鉴查询、随机一套与自定义套装、`XGYSUIT1` 套装码导出 / 导入校验、图层顺序；**V1.1 新增** `XGYG3` 拥有码编解码与校验（空清单固定长 / 单件与 693 件全集往返 / 被篡改或错 type 拒绝）、`ownedStorage` 读写容错、拥有状态筛选（工作区 + 图鉴、套装只算整套拥有）、颜色筛选（单选 / 再点取消 / 多色命中 / 与其它条件 AND / 空态）、`posterExport` 文件名 / 下载能力判定 |
+| 浏览器验收（`.research/`） | **V1.1 `v11.mjs` 118/118**（拥有码 / 拥有清单面板 / 合并替换 / 备份并清空 / 首页拥有码导入 / 翻面与已拥有徽标 / 颜色筛选与手机筛选抽屉 / 套装三态与取消整套确认 / 套装组件卡片 / 从工作区进详情并恢复滚动 / 搭配卡预览层：真实 img、长按提示、Web Share 可用 / 不可用、下载 fallback、全屏兜底、文件名校验）；回归仍全绿：`display-check.mjs` 21/21（试衣间舞台）、`perf-check.mjs` 20/20（列表高度稳定、overscan、手机端合成开销）、`v181-check.mjs` 56/56（手机尺寸 / 热区 / 行距 / 底部遮挡）、`share-check.mjs` 27/27（XGYG2 短码 / 文案 / 导出）、`suitcode-check.mjs` 14/14（套装码导出 / 导入 / 错误提示）、`pwa-check.mjs` 30/30（base 路径 / manifest / SW / 离线 / 安装）；`v17.mjs` 99/99 回归（其中一处自定义套装保存按钮选择器需带 `:has-text("存为自定义套装")`，因 V1.1 新增了「导入套装」按钮） |
 | 线上验证 | <https://mcharliedev.github.io/XingGuYiChu/>：首页渲染、730 条数据加载、manifest 可访问、Service Worker 激活并接管、断网刷新首页与工作区均可打开、无页面报错 |
 
 > `.research/` 是本地验收与研究脚本目录（未纳入版本库，`.gitignore` 已忽略）；`.github/workflows/deploy-pages.yml` 在 CI 中执行 typecheck、单元测试与生产构建。历次版本（V1.5 → V1.8.2）的详细验收记录、旧版行为与历史脚本见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
@@ -493,7 +553,8 @@ XGYG2.<base64url(二进制载荷 + 4 字节 FNV-1a 校验，无填充)>
 - **分享码是工具内协议**：`XGYG2` 是「星谷衣橱」自己的短分享码，只能在星谷衣橱内往返，不是《星布谷地》游戏内官方星空码，也没有真实游戏跳转链接；旧版 `XGYG1` 仍可只读导入。接入官方协议时替换 `encodeShareCode` / `decodeShareCode` 即可（`OutfitSnapshot` 与物品 ID 不变）。
 - **试衣间舞台还不是真正的 2D 叠图或 3D 模型**：现在是按真实物品图做的「拍立得拼贴」，2D 部件图（按身体部位分层、按 `LOOK_LAYER_Z` 叠）与 3D 模型尚未接入，「3D 建模」按钮是禁用占位。接入点：把舞台区域换成按槽位叠图的 `<img>` 层 / 3D 渲染器并启用模式切换——衣橱、store、分享码都不需要改；头发目前按整头一层占位。
 - **没有账号与云同步**：当前搭配、主题与自定义套装（V1.7，最多 30 套）存在浏览器 `localStorage`，示例预览模式记在 `sessionStorage`；没有登录 / 云端收藏 / 搭配历史。V1.7 起试衣间可以把展示卡保存为 PNG（`html-to-image`，2x）并下载，但图片画进 canvas 依赖 patchwiki 的 CORS（当前为 `*`）；自定义套装与分享码都只在本机生效，社区套装入口目前只是占位，没有分享后端。
-- **筛选条件、关键字与图鉴条件不持久化**（刷新后重置）；只有当前搭配、主题与开发预览的 `safe` 模式会被记住。分享码是纯前端可逆编码 + FNV-1a 校验，不是加密，也没有分享后端。
+- **已拥有清单（V1.1）也只存本机**：`xgyc.wardrobe.owned.v1` 只记录这台设备的拥有标记，不随账号同步；换了浏览器 / 设备要自己用 `XGYG3` 拥有码迁移（约 609 字符，请整段复制）。拥有码是二进制位图 + FNV 校验，不是加密；`XGYG3` / `XGYG2` / `XGYSUIT1` 都不是游戏内官方数据格式。清空拥有只支持「备份并清空」（先给出可恢复的拥有码）；若浏览器写入 `localStorage` 失败（隐私模式 / 配额满），本次会话的标记有效但刷新后会丢，会有 toast 说明。
+- **筛选条件、关键字与图鉴条件不持久化**（刷新后重置）；只有当前搭配、主题、拥有清单（V1.1）与开发预览的 `safe` 模式会被记住。分享码是纯前端可逆编码 + FNV-1a 校验，不是加密，也没有分享后端。
 - **静态性能**：V1.7 起散件 / 套装 / 图鉴三处都用 `VirtualGrid` 窗口虚拟滚动（`@tanstack/vue-virtual`，不再有「加载更多」按钮），DOM 只保留视口附近的行；但 730 条数据与 JSON 仍一次性加载进内存（约 336KB / gzip 50KB），图片仍是外链，仅加载过的由 PWA 运行时缓存；未加载过时离线回退占位插画（另见上一条「图片为 bwiki 外链」）。
 - **PWA / 托管相关**：Service Worker 与离线缓存只在 HTTPS 或 localhost 下生效（GitHub Pages 是 HTTPS）；首次使用需要联网加载一次。预缓存的是应用代码与 730 条数据，物品图是 bwiki 外链，只有**浏览过**的图片才会进入运行时缓存，所以完全离线时没看过的物品图会显示占位插画。`npm run dev` 不启用 Service Worker；`npm run preview` 会从根路径提供文件（不会按 `base=/XingGuYiChu/` 前缀），本地验证生产构建的 PWA 请用静态服务器挂到 `/XingGuYiChu/` 或直接访问线上。iOS 上 PWA 的安装入口需要手动「分享 → 添加到主屏幕」，项目未使用推送 / 后台同步等原生能力。
 
@@ -504,7 +565,8 @@ XGYG2.<base64url(二进制载荷 + 4 字节 FNV-1a 校验，无填充)>
 
 ## 版本记录
 
-- 当前版本：**v1.0.3**（2026-12-20）—— 修复 WebView 100% 缩放（360dp 视口）下散件 / 图鉴网格掉成单列：`VirtualGrid` 改为按容器宽度自适应列数；同时把发布打包固化为「只含 `dist/` 构建产物」（`npm run pack:dist`，见 `scripts/pack-dist.mjs`），并替换 v1.0.2 的整仓附件为构建产物版。
+- 当前版本：**v1.1.0**（2026-12-26）—— 已拥有清单（693 件可标、工作区与图鉴按拥有状态筛选、翻面卡片标记、全部图鉴详情页拥有入口、套装组件卡片与整套三态 / 取消确认、`XGYG3` 拥有码导入导出、拥有清单面板的「合并 / 替换」导入与「备份并清空」重置、首页拥有码分流）；工作区颜色筛选条（15 个固定标签、Android / iOS 横滑渐隐、多色命中与空态）；试衣间「保存图片」改为 2x PNG 预览层（真实 `<img>`、长按提示、Web Share 可用时显示分享、下载 / 新窗口 / 全屏截图三级兜底、带时间的文件名）。
+- 上一版：**v1.0.3**（2026-12-20）—— 修复 WebView 100% 缩放（360dp 视口）下散件 / 图鉴网格掉成单列：`VirtualGrid` 改为按容器宽度自适应列数；同时把发布打包固化为「只含 `dist/` 构建产物」（`npm run pack:dist`，见 `scripts/pack-dist.mjs`），并替换 v1.0.2 的整仓附件为构建产物版。
 - 上一版：**v1.0.2**（2026-12-20）—— 数据更新走 bwiki MediaWiki API（`npm run data:update` / `data:check`，每周一自动巡检）、列表滚动性能优化（估算校准、overscan、手机端去掉毛玻璃 / 流光）、试衣间舞台性能优化（舞台角标去 `backdrop-filter`、加载中显示线稿占位）；承接 v1.0.1 的自定义套装导出 / 导入、虚拟滚动与相对 base 部署，以及 v1.0.0 的 PWA 离线与 GitHub Pages 自动部署。
 - 更早：**v1.0.1**（2026-12-20）—— 自定义套装 `XGYSUIT1` 导出 / 导入、衣橱候选虚拟滚动与图片加载缓存、相对 base、MIT 许可与署名。v1.0.0 为首个正式版（PWA + GitHub Pages + README / 9 张截图 / 首个发布包）。
 - 逐版本说明与历史验收档案见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。

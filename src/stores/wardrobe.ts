@@ -16,7 +16,10 @@ import { defineStore } from 'pinia';
 import wardrobeDataUrl from '../data/wardrobe.json?url';
 import { encodeShareCode } from '../lib/shareCode';
 import { decodeSuitCode, encodeSuitCode } from '../lib/suitCode';
+import { encodeOwnedCode } from '../lib/ownedCode';
+import { readOwnedIds, writeOwnedIds, type OwnedFilterMode } from '../lib/ownedStorage';
 import { parseWardrobeData } from '../lib/wardrobeData';
+import { useToast } from '../composables/useToast';
 import {
   getBrowserStorage,
   isOutfitSnapshotShape,
@@ -30,6 +33,7 @@ import {
   MAKEUP_KIND_LABEL,
   type BrowItem,
   type AccessorySlot,
+  type ClothingColor,
   type ClothingItem,
   type ClothingSlot,
   type ClothingTab,
@@ -79,6 +83,13 @@ export interface SuitInfo {
   readonly complete: boolean;
   /** 同一部位出现多件时的说明，例如 { label: '手持', count: 2 } */
   readonly conflicts: readonly { label: string; count: number }[];
+}
+
+/** 一套套装的「已拥有」进度（按组件去重统计，含妆发） */
+export interface SuitOwnedInfo {
+  readonly total: number;
+  readonly owned: number;
+  readonly complete: boolean;
 }
 
 /** 判断一件服饰条目是不是套装定义 */
@@ -218,6 +229,8 @@ function randomIndex(length: number, random: () => number): number {
 }
 
 export const useWardrobeStore = defineStore('wardrobe', () => {
+  const toast = useToast();
+
   // =========================================================================
   // state
   // =========================================================================
@@ -238,6 +251,15 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
 
   /** 饰品页签下的细分部位（头饰 / 面饰 / 耳饰 / 背饰 / 手饰 / 手持物）；'all' 表示不限，仅界面状态 */
   const accessoryFilter = ref<AccessorySlot | 'all'>('all');
+
+  /** 颜色筛选（单选；null = 全部）。与部位分类、拥有状态为 AND 关系；切换部位时保留 */
+  const colorFilter = ref<ClothingColor | null>(null);
+
+  /** 拥有状态筛选（全部 / 已拥有 / 未拥有）：工作区与图鉴共用同一份状态 */
+  const ownedFilter = ref<OwnedFilterMode>('all');
+
+  /** 已拥有物品 ID 列表（持久化在 localStorage，独立于搭配存档） */
+  const ownedIds = ref<string[]>(readOwnedIds());
 
   /** 当前服饰选择：槽位 -> 物品 ID */
   const selectedClothing = ref<Record<ClothingSlot, string | null>>(createEmptyClothingSelection());
@@ -305,6 +327,24 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
   // getters：筛选
   // =========================================================================
 
+  /** 可标记「已拥有」的单品全量：633 散件 + 60 妆发（套装不单独计） */
+  const ownableIdSet = computed<ReadonlySet<string>>(() => {
+    const set = new Set<string>();
+    for (const item of allWearableClothing.value) set.add(item.id);
+    for (const item of allMakeupItems.value) set.add(item.id);
+    return set;
+  });
+
+  /** 去重、且只保留当前数据里还存在物品的已拥有 ID —— 计数、筛选、编码都以它为准 */
+  const validOwnedIds = computed<readonly string[]>(() => {
+    const valid = ownableIdSet.value;
+    return [...new Set(ownedIds.value)].filter((id) => valid.has(id));
+  });
+
+  const ownedIdSet = computed<ReadonlySet<string>>(() => new Set(validOwnedIds.value));
+  const ownedCount = computed(() => validOwnedIds.value.length);
+  const unownedCount = computed(() => Math.max(0, ownableIdSet.value.size - ownedCount.value));
+
   const filteredClothing = computed<readonly WearableClothingItem[]>(() =>
     tabItems.value.filter((item) => {
       if (
@@ -315,6 +355,13 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
         return false;
       }
       if (!matchesClothingFilters(item, filters.value)) return false;
+      // 颜色筛选：包含所选颜色标签即显示（无颜色标签的单品不参与颜色筛选）
+      if (colorFilter.value !== null && !item.colors.includes(colorFilter.value)) return false;
+      // 拥有状态：与部位、颜色、其他维度均为 AND 关系
+      if (ownedFilter.value !== 'all') {
+        const isOwned = ownedIdSet.value.has(item.id);
+        if (ownedFilter.value === 'owned' ? !isOwned : isOwned) return false;
+      }
       const kw = keyword.value.trim().toLowerCase();
       if (kw === '') return true;
       return item.name.toLowerCase().includes(kw) || item.id.toLowerCase().includes(kw);
@@ -327,6 +374,8 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
       filters.value.sources.length > 0 ||
       filters.value.sizes.length > 0 ||
       accessoryFilter.value !== 'all' ||
+      colorFilter.value !== null ||
+      ownedFilter.value !== 'all' ||
       keyword.value.trim() !== '',
   );
 
@@ -594,6 +643,7 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
       data.value = parsed;
       reconcileSelections();
       hydrateOutfitFromStorage();
+      hydrateOwned();
       status.value = 'ready';
     } catch (caught) {
       if (token !== loadSeq) return;
@@ -634,6 +684,8 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     filters.value = createInitialFilters();
     keyword.value = '';
     accessoryFilter.value = 'all';
+    colorFilter.value = null;
+    ownedFilter.value = 'all';
   }
 
   /** 设置列表搜索关键字（服饰名称 / 编号） */
@@ -650,6 +702,120 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
   /** 切换饰品页签下的细分部位过滤；传 'all' 表示不限 */
   function setAccessoryFilter(slot: AccessorySlot | 'all'): void {
     accessoryFilter.value = slot;
+  }
+
+  /** 设置颜色筛选；传 null 回到「全部」 */
+  function setColorFilter(color: ClothingColor | null): void {
+    colorFilter.value = color;
+  }
+
+  /** 点当前选中的颜色 = 取消，回到「全部」 */
+  function toggleColorFilter(color: ClothingColor): void {
+    colorFilter.value = colorFilter.value === color ? null : color;
+  }
+
+  /** 切换拥有状态筛选（全部 / 已拥有 / 未拥有） */
+  function setOwnedFilter(filter: OwnedFilterMode): void {
+    ownedFilter.value = filter;
+  }
+
+  // =========================================================================
+  // actions：已拥有（标记 / 拥有码 / 重置）
+  // =========================================================================
+
+  /** 写入已拥有存档；失败时提示但不阻断当前会话的标记 */
+  function persistOwned(): void {
+    const ok = writeOwnedIds(getBrowserStorage(), ownedIds.value);
+    if (!ok) toast.error('当前浏览器无法保存，已拥有标记不会保存');
+  }
+
+  /** 数据加载完成后调用：丢弃当前数据里已经不存在的旧 ID */
+  function hydrateOwned(): void {
+    const valid = ownableIdSet.value;
+    const pruned = [...new Set(ownedIds.value)].filter((id) => valid.has(id));
+    if (pruned.length !== ownedIds.value.length) {
+      ownedIds.value = pruned;
+      persistOwned();
+    }
+  }
+
+  function isOwned(id: string): boolean {
+    return ownedIdSet.value.has(id);
+  }
+
+  /** 标记 / 取消一件单品；只接受当前数据里存在的单品 ID */
+  function setOwned(id: string, owned: boolean): void {
+    if (!ownableIdSet.value.has(id)) return;
+    const has = ownedIdSet.value.has(id);
+    if (owned === has) return;
+    ownedIds.value = owned
+      ? [...validOwnedIds.value, id]
+      : validOwnedIds.value.filter((candidate) => candidate !== id);
+    persistOwned();
+  }
+
+  /** 切换一件单品的拥有状态，返回切换后的状态 */
+  function toggleOwned(id: string): boolean {
+    const next = !ownedIdSet.value.has(id);
+    setOwned(id, next);
+    return ownedIdSet.value.has(id);
+  }
+
+  /** 批量标记 / 取消（套装整套）：只处理当前数据里存在且可拥有的部件 */
+  function setOwnedMany(ids: readonly string[], owned: boolean): void {
+    const valid = ownableIdSet.value;
+    const current = new Set(validOwnedIds.value);
+    let changed = false;
+    for (const id of ids) {
+      if (!valid.has(id)) continue;
+      if (owned && !current.has(id)) {
+        current.add(id);
+        changed = true;
+      } else if (!owned && current.has(id)) {
+        current.delete(id);
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    ownedIds.value = [...current];
+    persistOwned();
+  }
+
+  /** 一套套装里所有能解析到的组件的唯一 ID（含妆发） */
+  function suitOwnedIds(suit: SuitItem): string[] {
+    const ids = new Set<string>();
+    for (const part of resolveSuitParts(suit)) {
+      if (part.item !== null) ids.add(part.item.id);
+    }
+    return [...ids];
+  }
+
+  /** 套装的拥有进度：全部组件（含妆发）都拥有才算「已拥有」 */
+  function suitOwnedInfo(suit: SuitItem): SuitOwnedInfo {
+    const ids = suitOwnedIds(suit);
+    const owned = ids.filter((id) => ownedIdSet.value.has(id)).length;
+    return { total: ids.length, owned, complete: ids.length > 0 && owned === ids.length };
+  }
+
+  /** 生成当前「已拥有清单」的拥有码（XGYG3 容器，bitset） */
+  function generateOwnedCode(): string {
+    return encodeOwnedCode(validOwnedIds.value);
+  }
+
+  /** 导入拥有清单：merge = 并集写入；replace = 用导入的清单替换本机 */
+  function importOwned(ids: readonly string[], mode: 'merge' | 'replace'): void {
+    const valid = ownableIdSet.value;
+    const incoming = [...new Set(ids)].filter((id) => valid.has(id));
+    ownedIds.value =
+      mode === 'replace' ? incoming : [...new Set([...validOwnedIds.value, ...incoming])];
+    persistOwned();
+  }
+
+  /** 清空全部已拥有（调用方负责先备份拥有码）；若筛选停在已拥有 / 未拥有则回到全部 */
+  function clearOwned(): void {
+    ownedIds.value = [];
+    persistOwned();
+    if (ownedFilter.value !== 'all') ownedFilter.value = 'all';
   }
 
   // =========================================================================
@@ -1152,6 +1318,9 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     keyword,
     categoryTab,
     accessoryFilter,
+    colorFilter,
+    ownedFilter,
+    ownedIds,
     selectedClothing,
     makeupSelection,
     customSuits,
@@ -1171,6 +1340,11 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     isReady,
     filteredClothing,
     hasActiveFilters,
+    ownableIdSet,
+    validOwnedIds,
+    ownedIdSet,
+    ownedCount,
+    unownedCount,
     selectedClothingIds,
     selectedClothingItems,
     selectedHair,
@@ -1188,6 +1362,18 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     setKeyword,
     setCategoryTab,
     setAccessoryFilter,
+    setColorFilter,
+    toggleColorFilter,
+    setOwnedFilter,
+    isOwned,
+    setOwned,
+    toggleOwned,
+    setOwnedMany,
+    suitOwnedIds,
+    suitOwnedInfo,
+    generateOwnedCode,
+    importOwned,
+    clearOwned,
     selectClothing,
     toggleClothing,
     clearClothingSlot,

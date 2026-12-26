@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * 服饰卡片：
- * - 展示部位、名称、固定风格标签与全部固定颜色（多色时换行全部列出，不做「主色 +N」折叠）；
- *   友邻尺码不在这张卡片上展示，只在图鉴详情页里给出；
- * - 可选中模式下是一个切换按钮（aria-pressed），选中时高亮并出现对勾；
+ * 搭配工作区的服饰卡片：
+ * - 正面：部位、名称、固定风格标签与全部固定颜色；已拥有时右上角加「已拥有」布标；
+ * - 点右下角的翻面图标翻到背面：背面只有「查看详情」「标记已拥有 / 取消已拥有」两个动作，
+ *   不展示任何词条字段；翻面状态只存在组件本地，虚拟滚动回收 / 出屏后会回到正面；
+ * - 可选中模式下正面是切换按钮（aria-pressed），选中时高亮并出现对勾；
  * - 图鉴等浏览场景把 selectable 设为 false，仅作为「查看详情」按钮。
  */
 import { computed, ref, watch } from 'vue';
@@ -27,11 +28,24 @@ const props = withDefaults(
     selectable?: boolean;
     /** 可选的顶部配色主题；不传则按第一个风格标签自动取色 */
     tint?: TintName;
+    /** 这件散件是否已标记为已拥有 */
+    owned?: boolean;
   }>(),
-  { selected: false, selectable: true, tint: undefined },
+  { selected: false, selectable: true, tint: undefined, owned: false },
 );
 
-const emit = defineEmits<{ activate: [] }>();
+const emit = defineEmits<{ activate: []; openDetail: []; toggleOwned: [] }>();
+
+/** 卡片是否翻到了背面（组件本地状态；卸载 / 回收后自动回到正面） */
+const flipped = ref(false);
+
+// 虚拟列表复用同一个组件实例渲染不同物品时，把翻面状态收回来
+watch(
+  () => props.item.id,
+  () => {
+    flipped.value = false;
+  },
+);
 
 const tintName = computed<TintName>(() => props.tint ?? tintForStyle(props.item.styles[0]));
 
@@ -62,59 +76,123 @@ watch(
   },
 );
 const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value);
+
+function toggleFlip(): void {
+  flipped.value = !flipped.value;
+}
 </script>
 
 <template>
-  <button
-    type="button"
+  <div
     class="item-card"
-    :class="{ 'is-selected': selected, 'is-browse': !selectable }"
+    :class="{
+      'is-selected': selected && !flipped,
+      'is-browse': !selectable,
+      'is-owned': owned,
+      'is-flipped': flipped,
+    }"
     :style="{
       '--tint-bg': `var(--tint-${tintName}-bg)`,
       '--tint-ink': `var(--tint-${tintName}-ink)`,
       '--dot': colorDot,
     }"
-    :aria-pressed="selectable ? selected : undefined"
-    @click="emit('activate')"
   >
-    <span class="item-card__art" :class="{ 'is-image-loading': showImage && !imageLoaded }">
-      <span class="item-card__cat">{{ categoryLabel }}</span>
-      <span class="item-card__ring" aria-hidden="true"></span>
-      <span class="item-card__glyph" :class="{ 'has-image': showImage }">
-        <img
-          v-if="showImage"
-          class="item-card__img"
-          :class="{ 'is-loaded': imageLoaded }"
-          :src="item.image"
-          alt=""
-          loading="lazy"
-          decoding="async"
-          draggable="false"
-          @load="imageLoaded = true"
-          @error="imageFailed = true"
-        />
-        <ItemGlyph v-else :kind="slot" />
-      </span>
-      <span v-if="selected" class="item-card__check" aria-hidden="true">
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4.5 10.5l3.6 3.6 7.4-8" />
+    <div class="item-card__stack">
+      <!-- 正面 -->
+      <button
+        type="button"
+        class="item-card__front"
+        :inert="flipped"
+        :aria-hidden="flipped ? 'true' : undefined"
+        :aria-pressed="selectable ? selected : undefined"
+        @click="emit('activate')"
+      >
+        <span class="item-card__art" :class="{ 'is-image-loading': showImage && !imageLoaded }">
+          <span class="item-card__cat">{{ categoryLabel }}</span>
+          <span class="item-card__ring" aria-hidden="true"></span>
+          <span class="item-card__glyph" :class="{ 'has-image': showImage }">
+            <img
+              v-if="showImage"
+              class="item-card__img"
+              :class="{ 'is-loaded': imageLoaded }"
+              :src="item.image"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              draggable="false"
+              @load="imageLoaded = true"
+              @error="imageFailed = true"
+            />
+            <ItemGlyph v-else :kind="slot" />
+          </span>
+          <span class="item-card__corner">
+            <span v-if="owned" class="item-card__owned">已拥有</span>
+            <span v-if="selected" class="item-card__check" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4.5 10.5l3.6 3.6 7.4-8" />
+              </svg>
+            </span>
+          </span>
+        </span>
+
+        <span class="item-card__info">
+          <span class="item-card__name">{{ item.name }}</span>
+          <span class="item-card__tags">
+            <span v-for="style in item.styles" :key="style" class="mini-tag">{{ STYLE_LABEL[style] }}</span>
+          </span>
+          <span class="item-card__meta">
+            <span class="item-card__color" :title="`固定颜色：${colorText}`">
+              <i aria-hidden="true"></i>
+              <span class="item-card__color-text">{{ colorText }}</span>
+            </span>
+          </span>
+        </span>
+      </button>
+
+      <!-- 背面：只有两个动作，不展示词条 -->
+      <div
+        class="item-card__back"
+        :inert="!flipped"
+        :aria-hidden="!flipped ? 'true' : undefined"
+      >
+        <span class="item-card__back-label">{{ categoryLabel }}</span>
+        <p class="item-card__back-name">{{ item.name }}</p>
+        <span class="item-card__back-state" :class="{ 'is-owned': owned }">
+          {{ owned ? '已拥有' : '未拥有' }}
+        </span>
+        <div class="item-card__back-actions">
+          <button type="button" class="item-card__back-btn" @click="emit('openDetail')">
+            查看详情
+          </button>
+          <button
+            type="button"
+            class="item-card__back-btn item-card__back-btn--main"
+            @click="emit('toggleOwned')"
+          >{{ owned ? '取消已拥有' : '标记已拥有' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 翻面按钮：44×44 点击区，右下角；翻面后位置不变，再点即翻回 -->
+    <button
+      type="button"
+      class="item-card__flip"
+      :class="{ 'is-flipped': flipped }"
+      :aria-pressed="flipped"
+      :aria-label="flipped ? '翻回正面' : '翻面，查看详情与拥有标记'"
+      :title="flipped ? '翻回正面' : '翻面'"
+      @click="toggleFlip"
+    >
+      <span class="item-card__flip-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 12a8 8 0 0 1 13.66-5.66L20 8" />
+          <path d="M20 4v4h-4" />
+          <path d="M20 12a8 8 0 0 1-13.66 5.66L4 16" />
+          <path d="M4 20v-4h4" />
         </svg>
       </span>
-    </span>
-
-    <span class="item-card__info">
-      <span class="item-card__name">{{ item.name }}</span>
-      <span class="item-card__tags">
-        <span v-for="style in item.styles" :key="style" class="mini-tag">{{ STYLE_LABEL[style] }}</span>
-      </span>
-      <span class="item-card__meta">
-        <span class="item-card__color" :title="`固定颜色：${colorText}`">
-          <i aria-hidden="true"></i>
-          <span class="item-card__color-text">{{ colorText }}</span>
-        </span>
-      </span>
-    </span>
-  </button>
+    </button>
+  </div>
 </template>
 
 <style scoped>
@@ -152,6 +230,39 @@ const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value
   box-shadow:
     0 0 0 2px var(--primary),
     var(--shadow-card);
+}
+
+.item-card__stack {
+  display: grid;
+  width: 100%;
+  flex: 1 1 auto;
+}
+
+.item-card__front,
+.item-card__back {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.item-card__front {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 0.18s ease;
+}
+
+.item-card.is-flipped .item-card__front,
+.item-card:not(.is-flipped) .item-card__back {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .item-card__art {
@@ -252,11 +363,34 @@ const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value
   letter-spacing: 0.04em;
 }
 
-.item-card__check {
+/* 右上角：已拥有布标 + 选中勾并排，互不遮挡 */
+.item-card__corner {
   position: absolute;
   top: 9px;
   right: 9px;
   z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.item-card__owned {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px -4px color-mix(in srgb, var(--primary) 70%, transparent);
+}
+
+.item-card__check {
   display: grid;
   place-items: center;
   width: 25px;
@@ -312,6 +446,8 @@ const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value
   justify-content: space-between;
   gap: 8px;
   margin-top: 1px;
+  /* 给右下角的翻面按钮留位，颜色文字不被压住 */
+  padding-right: 34px;
   font-size: 12px;
   color: var(--muted);
 }
@@ -339,6 +475,142 @@ const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value
 .item-card__color-text {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* 背面：只放两个动作 */
+.item-card__back {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 14px 50px;
+  background: color-mix(in srgb, var(--surface-2) 62%, var(--card));
+  transition: opacity 0.18s ease;
+}
+
+.item-card__back-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.item-card__back-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.item-card__back-state {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.item-card__back-state.is-owned {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.item-card__back-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.item-card__back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.item-card__back-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.item-card__back-btn--main {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.item-card__back-btn--main:hover {
+  color: var(--on-primary);
+  filter: brightness(1.05);
+}
+
+/* 翻面按钮：44×44 点击区，视觉上是一枚 30px 的小圆片，避开右上角角标 */
+.item-card__flip {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.item-card__flip-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: var(--shadow-xs);
+  transition: color 0.16s ease, border-color 0.16s ease, transform 0.2s var(--ease-out);
+}
+
+.item-card__flip:hover .item-card__flip-mark {
+  color: var(--primary);
+  border-color: var(--line-strong);
+  transform: rotate(-25deg);
+}
+
+.item-card__flip-mark svg {
+  width: 15px;
+  height: 15px;
 }
 
 @media (max-width: 600px) {
@@ -372,11 +644,25 @@ const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value
     font-size: 12px;
   }
 
-  .item-card__check {
+  .item-card__corner {
     top: 7px;
     right: 7px;
+    gap: 4px;
+  }
+
+  .item-card__owned {
+    height: 22px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+
+  .item-card__check {
     width: 23px;
     height: 23px;
+  }
+
+  .item-card__meta {
+    padding-right: 30px;
   }
 }
 

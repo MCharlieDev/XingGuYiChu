@@ -9,6 +9,7 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import { normalizeComponentName, useWardrobeStore } from './wardrobe';
+import type { OwnedFilterMode } from '../lib/ownedStorage';
 import type {
   AcquisitionChannel,
   ClothingColor,
@@ -97,6 +98,22 @@ export const useWikiStore = defineStore('wiki', () => {
   const keyword = ref('');
   const kind = ref<WikiKindFilter>('all');
   const filters = ref<WikiFilters>(createEmptyWikiFilters());
+  /** 拥有筛选（全部 / 已拥有 / 未拥有）：独立于工作区筛选，作用在散件、套装、妆发三类上 */
+  const ownedFilter = ref<OwnedFilterMode>('all');
+
+  /** 单品（散件 / 妆发）的拥有状态是否通过当前拥有筛选 */
+  function matchesOwned(id: string): boolean {
+    if (ownedFilter.value === 'all') return true;
+    const owned = wardrobe.isOwned(id);
+    return ownedFilter.value === 'owned' ? owned : !owned;
+  }
+
+  /** 套装的拥有状态：所有组件（含妆发）都拥有才算「已拥有」，部分拥有也计入「未拥有」 */
+  function matchesSuitOwned(suit: SuitItem): boolean {
+    if (ownedFilter.value === 'all') return true;
+    const complete = wardrobe.suitOwnedInfo(suit).complete;
+    return ownedFilter.value === 'owned' ? complete : !complete;
+  }
 
   function toggleWikiFilterValue<D extends WikiFilterDimension>(dimension: D, value: WikiFilterValueMap[D]): void {
     const list = filters.value[dimension] as unknown as WikiFilterValueMap[D][];
@@ -113,6 +130,11 @@ export const useWikiStore = defineStore('wiki', () => {
     keyword.value = '';
     kind.value = 'all';
     filters.value = createEmptyWikiFilters();
+    ownedFilter.value = 'all';
+  }
+
+  function setOwnedFilter(filter: OwnedFilterMode): void {
+    ownedFilter.value = filter;
   }
 
   const hasClothingFilters = computed(() =>
@@ -120,24 +142,34 @@ export const useWikiStore = defineStore('wiki', () => {
   );
 
   const hasAnyCondition = computed(
-    () => hasClothingFilters.value || keyword.value.trim() !== '' || kind.value !== 'all',
+    () =>
+      hasClothingFilters.value ||
+      keyword.value.trim() !== '' ||
+      kind.value !== 'all' ||
+      ownedFilter.value !== 'all',
   );
 
   /** 散件：可单独穿戴的服饰，接受六个散件维度筛选 */
   const matchedClothing = computed<readonly WearableClothingItem[]>(() =>
     wardrobe.allWearableClothing.filter(
       (item) =>
-        matchesKeyword(item.name, item.id, keyword.value) && matchesWikiFilters(item, filters.value),
+        matchesKeyword(item.name, item.id, keyword.value) &&
+        matchesWikiFilters(item, filters.value) &&
+        matchesOwned(item.id),
     ),
   );
 
   /** 套装：不是散件，不参与维度筛选，只按关键字（含组件名）过滤 */
   const matchedSuits = computed<readonly SuitItem[]>(() =>
-    wardrobe.allSuits.filter((suit) => matchesSuitKeyword(suit, keyword.value)),
+    wardrobe.allSuits.filter(
+      (suit) => matchesSuitKeyword(suit, keyword.value) && matchesSuitOwned(suit),
+    ),
   );
 
   const matchedMakeup = computed<readonly MakeupItem[]>(() =>
-    wardrobe.allMakeupItems.filter((item) => matchesKeyword(item.name, item.id, keyword.value)),
+    wardrobe.allMakeupItems.filter(
+      (item) => matchesKeyword(item.name, item.id, keyword.value) && matchesOwned(item.id),
+    ),
   );
 
   /**
@@ -180,6 +212,7 @@ export const useWikiStore = defineStore('wiki', () => {
     keyword,
     kind,
     filters,
+    ownedFilter,
     hasClothingFilters,
     hasAnyCondition,
     matchedClothing,
@@ -189,5 +222,6 @@ export const useWikiStore = defineStore('wiki', () => {
     totalCount,
     toggleWikiFilterValue,
     resetWikiFilters,
+    setOwnedFilter,
   };
 });

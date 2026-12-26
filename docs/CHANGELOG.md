@@ -1,6 +1,17 @@
 # 版本记录 · 星谷衣橱
 
-> 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.0.3 及更早的版本说明与历史验收档案，供追溯。
+> 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.1.0 及更早的版本说明与历史验收档案，供追溯。
+
+## V1.1.0 · 已拥有清单、颜色筛选与搭配卡预览层（2026-12-26）
+
+- **已拥有清单（本机）**：新增 `localStorage` 键 `xgyc.wardrobe.owned.v1`（`{ version: 1, ids, updatedAt }`），可标 633 件散件 + 60 项妆发 = **693 件**；套装不单独计入，拥有状态由其组件派生（`suitOwnedInfo` → `{ total, owned, complete }`）。加载时剔除数据中不存在的 ID；写入失败只 toast 提示、不阻断会话。`src/stores/wardrobe.ts` 新增 `ownedIds / ownedFilter / ownedCount / unownedCount / ownedIdSet / validOwnedIds` 及 `isOwned / setOwned / toggleOwned / setOwnedMany / suitOwnedIds / suitOwnedInfo / setOwnedFilter / generateOwnedCode / importOwned / clearOwned`；`filteredClothing` 应用拥有状态筛选。
+- **工作区**：散件 `ClothingCard` 重写为「正面 + 背面」——正面右上角已拥有时显示墨绿实底「已拥有」布标，右下角 44×44 翻面按钮；翻到背面只保留「查看详情」与「标记已拥有 / 取消已拥有」（立即写清单、保持翻面、按钮即时更新），背面不展示词条；翻面状态随虚拟列表回收复位。筛选条折叠区新增「拥有」单选组；结果计数旁新增「拥有清单」入口（带已拥有数）；空态给出已拥有 0 / 未拥有 0 / 组合无结果三种文案。翻面「查看详情」带 `?from=wardrobe` 并在返回时恢复滚动位置。
+- **图鉴**：`WikiView` 新增常驻的「拥有」筛选行（全部 693 / 已拥有 N / 未拥有 M，`ownedFilter` 与类型页签、关键词 AND）；`ItemTile` 在已拥有卡片上加「已拥有」布标；`WikiDetailView` 为散件 / 妆发加拥有切换按钮，套装加三态按钮（「标记整套已拥有」/「已拥有 x/y · 标记整套」/「整套已拥有」+「取消整套已拥有？」确认弹窗，取消会移除该套**所有**组件的拥有标记）；套装组件从文字列表改为缩略图 + 名称 + 槽位卡片网格（手机 2 列 / 桌面 3~4 列，键盘可达，点击进对应详情）；从工作区进入的详情页返回按钮为「返回工作区」并回到原滚动位置。
+- **颜色筛选**：工作区新增 15 个固定颜色标签的横向色条（全部 / 白 / 黑 / 灰 / 棕 / 红 / 粉 / 橙 / 黄 / 绿 / 青 / 蓝 / 紫 / 银 / 金 / 多色；标签取 bwiki 原始词条、色点取 `clothingColors.ts`）。单选、再点已选 = 取消回全部；与部位 / 拥有状态 AND；多色单品含所选色即命中、无颜色词条不参与；手机端单行横滑 + 左右渐隐（滚轮横滚、←/→/Home/End、热区 ≥44px），筛选抽屉同步增加颜色组；空态提供「清除颜色筛选」；切部位页签保留颜色，重置全部清空。
+- **拥有码 `XGYG3` 与拥有清单面板**：`src/lib/ownedCode.ts` 以 `XGYG3.<base64url(type=3 + 447 字节位图 + 4 字节 FNV-1a 校验)>` 编码拥有清单（14 个 ID 前缀 × 255 位 = 3570 位；完整码约 609 字符，空清单固定长度）；严格校验格式 / type / 校验 / 载荷，错码统一提示「这不是有效的拥有码」，未知 type 提示「暂不支持此码，请更新工具」。新增 `OwnedPanel.vue`（已拥有 / 未拥有数字与进度条、拥有码只读文本 + 复制、导入拥有码、底部「重置已拥有」禁用态）与 `OwnedImportDialog.vue`（识别对比「识别到 N 件，本机当前 M 件（重叠 K 件）」→ 合并 / 替换 / 取消；替换有二次确认；非法码不写入）。重置只提供「备份并清空」：确认 → 生成并尝试复制当前拥有码 → 清空 → 结果弹窗显示「已清空 · 共清除 N 件」+ 拥有码 + 复制按钮（即使剪贴板失败也能手动抄下）；只清 `xgyc.wardrobe.owned.v1`，清空后若筛选在已拥有 / 未拥有自动回到全部。
+- **首页输入框**：placeholder 改「粘贴搭配码或拥有码」；`XGYG2` → 还原搭配；`XGYG3` → 打开拥有清单导入确认；`XGYSUIT1` 不走这里；其余按无效应答，写入前不改动现有状态。
+- **搭配卡预览层（试衣间）**：`DisplayView` 的「保存图片」不再直接下载——按钮进入「正在生成…」禁用 → `html-to-image` `toBlob`（2x）→ 打开 `ModalDialog`「搭配卡预览」：真实 `<img>` + 提示「长按图片可复制或保存到相册」；`navigator.canShare({ files })` 可用才显示「分享」（`navigator.share`），否则隐藏；「下载」用 `a[download]` + Blob（文件名 `星谷衣橱-搭配卡-MMDD-HHmm.png`）；不支持 download 时新窗口展示图片，下载 / 分享都不可用时切到全屏图片 + 截图提示 + 「知道了，关闭预览」；点遮罩 / ✕ / Esc 关闭并释放 object URL，关闭后搭配与滚动位置不变；失败 toast「导出失败，请刷新后重试」。新增 `src/lib/posterExport.ts`（文件名 / 下载能力 / 分享能力 / 降级判定纯函数）。
+- **验证**：`npm run typecheck` 通过；Vitest **8 个文件 150 个用例**全部通过（新增 `src/__tests__/owned.spec.ts` 27 例：XGYG3 编解码 / 校验、ownedStorage 容错、拥有状态与颜色筛选、套装整套判断、posterExport 判定）；`npm run build` 通过（预缓存 46 个文件 / 870.25 KiB）；`.research/v11.mjs` **118/118**（拥有码与拥有清单全流程、翻面与徽标、颜色筛选桌面 / 手机、图鉴拥有行、套装详情三态与组件卡片、回工作区滚动恢复、预览层真实 img / 长按提示 / 分享可用与隐藏 / 下载 / 全屏兜底 / 文件名）；回归 `display-check` 21/21、`perf-check` 20/20、`v181-check` 56/56、`share-check` 27/27、`suitcode-check` 14/14、`pwa-check` 30/30 全部通过。
 
 ## V1.0.3 · 打包规格修正与 100% 缩放自适应（2026-12-20）
 

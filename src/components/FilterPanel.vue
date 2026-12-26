@@ -8,10 +8,14 @@ import { computed } from 'vue';
 import { useWardrobeStore } from '../stores/wardrobe';
 import {
   ACQUISITION_CHANNEL_LABEL,
+  CLOTHING_COLOR_LABEL,
+  CLOTHING_COLOR_ORDER,
   STYLE_LABEL,
   type AcquisitionChannel,
+  type ClothingColor,
   type StyleTag,
 } from '../types';
+import { CLOTHING_COLOR_HEX } from '../lib/clothingColors';
 
 const store = useWardrobeStore();
 
@@ -29,7 +33,11 @@ const SOURCE_OPTIONS = Object.entries(ACQUISITION_CHANNEL_LABEL).map(([value, la
 }));
 
 const activeCount = computed(
-  () => store.filters.styles.length + store.filters.sources.length,
+  () =>
+    store.filters.styles.length +
+    store.filters.sources.length +
+    (store.colorFilter !== null ? 1 : 0) +
+    (store.ownedFilter !== 'all' ? 1 : 0),
 );
 
 function toggleStyle(value: StyleTag): void {
@@ -38,6 +46,10 @@ function toggleStyle(value: StyleTag): void {
 
 function toggleSource(value: AcquisitionChannel): void {
   store.toggleFilterValue('sources', value);
+}
+
+function toggleColor(value: ClothingColor): void {
+  store.toggleColorFilter(value);
 }
 
 </script>
@@ -53,6 +65,33 @@ function toggleSource(value: AcquisitionChannel): void {
         @click="store.resetFilters()"
       >重置全部</button>
     </div>
+
+    <fieldset class="filter-group">
+      <legend class="filter-group__legend">已拥有</legend>
+      <div class="filter-chips">
+        <button
+          type="button"
+          class="filter-chip"
+          :class="{ 'is-active': store.ownedFilter === 'all' }"
+          :aria-pressed="store.ownedFilter === 'all'"
+          @click="store.setOwnedFilter('all')"
+        >全部</button>
+        <button
+          type="button"
+          class="filter-chip"
+          :class="{ 'is-active': store.ownedFilter === 'owned' }"
+          :aria-pressed="store.ownedFilter === 'owned'"
+          @click="store.setOwnedFilter('owned')"
+        >已拥有 {{ store.ownedCount }}</button>
+        <button
+          type="button"
+          class="filter-chip"
+          :class="{ 'is-active': store.ownedFilter === 'unowned' }"
+          :aria-pressed="store.ownedFilter === 'unowned'"
+          @click="store.setOwnedFilter('unowned')"
+        >未拥有 {{ store.unownedCount }}</button>
+      </div>
+    </fieldset>
 
     <fieldset class="filter-group">
       <legend class="filter-group__legend">风格</legend>
@@ -82,6 +121,22 @@ function toggleSource(value: AcquisitionChannel): void {
           @click="toggleSource(option.value)"
         >{{ option.label }}</button>
       </div>
+    </fieldset>
+
+    <fieldset class="filter-group">
+      <legend class="filter-group__legend">颜色</legend>
+      <div class="filter-chips">
+        <button
+          v-for="name in CLOTHING_COLOR_ORDER"
+          :key="name"
+          type="button"
+          class="filter-chip filter-chip--color"
+          :class="{ 'is-active': store.colorFilter === name }"
+          :aria-pressed="store.colorFilter === name"
+          @click="toggleColor(name)"
+        ><span class="filter-chip__dot" :style="{ background: CLOTHING_COLOR_HEX[name] }" aria-hidden="true" />{{ CLOTHING_COLOR_LABEL[name] }}</button>
+      </div>
+      <p class="filter-group__hint">衣服的固定颜色里有任意一个所选颜色就会显示。</p>
     </fieldset>
 
   </div>
@@ -204,6 +259,20 @@ function toggleSource(value: AcquisitionChannel): void {
   background: var(--primary-soft);
   color: var(--primary);
   font-weight: 700;
+}
+
+.filter-chip--color {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.filter-chip__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
+  flex: none;
 }
 
 .filter-group__hint {

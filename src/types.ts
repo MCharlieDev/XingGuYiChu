@@ -160,6 +160,25 @@ export const CLOTHING_COLOR_LABEL: Readonly<Record<ClothingColor, string>> = {
   multi: '彩色',
 };
 
+/** 颜色筛选项的固定顺序（与游戏数据 / 枚举顺序一致，不要按色相重排） */
+export const CLOTHING_COLOR_ORDER: readonly ClothingColor[] = [
+  'white',
+  'black',
+  'grey',
+  'brown',
+  'red',
+  'pink',
+  'orange',
+  'yellow',
+  'green',
+  'cyan',
+  'blue',
+  'purple',
+  'silver',
+  'gold',
+  'multi',
+];
+
 export const MATERIAL_LABEL: Readonly<Record<Material, string>> = {
   fabric: '布艺',
   denim: '牛仔布',
