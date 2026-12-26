@@ -6,7 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>星谷衣橱 · 星布谷地搭配手帐</title>
     <meta name="description" content="星谷衣橱：星布谷地玩家的搭配手帐。浏览服饰与妆发、筛一筛搭一搭，生成或导入搭配码。" />
-    <meta name="color-scheme" content="light dark" />
+    <!--
+      only light：告诉浏览器「本页的浅色是设计好的」，明确拒绝浏览器自带的自动深色
+      （Chrome Android Auto Dark / force-dark 等）。只写 light 时浏览器仍会把浅色底
+      算法压暗成棕色；深色主题由下面的内联脚本切换为 dark。
+    -->
+    <meta name="color-scheme" content="only light" />
+    <!-- Dark Reader 等自动深色扩展：站点已有自己的晨光 / 星夜主题，不要再改写配色 -->
+    <meta name="darkreader-lock" />
     <meta name="theme-color" content="#fbf5ea" />
     <!-- PWA / 安装到桌面：iOS 的独立窗口与主屏图标（manifest 由 vite-plugin-pwa 自动注入） -->
     <meta name="mobile-web-app-capable" content="yes" />
@@ -30,12 +37,16 @@
           var theme =
             stored === 'auto' ? (prefersDark ? 'night' : 'day') : stored === 'night' ? 'night' : 'day';
           document.documentElement.dataset.theme = theme;
-          document.documentElement.style.colorScheme = theme === 'night' ? 'dark' : 'light';
+          var scheme = theme === 'night' ? 'dark' : 'only light';
+          document.documentElement.style.colorScheme = scheme;
+          var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+          if (schemeMeta) schemeMeta.setAttribute('content', scheme);
           // 状态栏 / 工具栏颜色跟随主题（Android Chrome、iOS 15+）
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute('content', theme === 'night' ? '#14122b' : '#fbf5ea');
         } catch (error) {
           document.documentElement.dataset.theme = 'day';
+          document.documentElement.style.colorScheme = 'only light';
         }
       })();
     </script>

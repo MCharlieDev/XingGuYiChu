@@ -40,6 +40,9 @@
 :root,
 :root[data-theme='day'] {
   color-scheme: light;
+  /* `only light`：退出浏览器自动深色（Auto Dark / force-dark），避免晨光被压成棕色；
+     上一行是给不认识 only 关键字的旧浏览器回退用 */
+  color-scheme: only light;
   --bg: #fbf5ea;
   --bg-elevated: #fffbf3;
   --card: #ffffff;

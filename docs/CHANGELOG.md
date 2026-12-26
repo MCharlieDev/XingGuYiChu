@@ -1,6 +1,15 @@
 # 版本记录 · 星谷衣橱
 
-> 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.3.3 及更早的版本说明与历史验收档案，供追溯。
+> 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.3.4 及更早的版本说明与历史验收档案，供追溯。
+
+## V1.3.4 · 晨光退出浏览器强制深色（2026-12-27）
+
+- **问题**：浏览器开启深色后，即使用户把工具固定为晨光（白色），Chrome Android 的 Auto Dark / force-dark 算法仍会把暖纸底压成发棕的暗色，卡片与文字也一起串色。根因是 `color-scheme: light`（以及 `<meta name="color-scheme" content="light dark">`）并不能退出自动深色；Chromium 只认 `only light`。已用 `--force-dark-mode --enable-features=WebContentsForceDark` 在无头 Chrome 复现（背景由 `rgb(251,245,234)` 变成暗棕）。
+- **修复（四处同步为 `only light` / `dark`）**：
+  - `src/styles/global.css`：`:root, :root[data-theme='day']` 增加 `color-scheme: only light`（保留上一行 `color-scheme: light` 给不认识 `only` 的旧浏览器回退）；`:root[data-theme='night']` 仍为 `color-scheme: dark`。
+  - `index.html`：默认 `<meta name="color-scheme" content="only light" />`；新增 `<meta name="darkreader-lock" />`（Dark Reader 等扩展不再改写已有双主题的配色）；首屏内联脚本与 catch 分支把 `document.documentElement.style.colorScheme` 和 `color-scheme` meta 写成 `only light`（晨光）/ `dark`（星夜），保住无闪色预置。
+  - `src/composables/useTheme.ts`：`applyTheme()` 同步写 `style.colorScheme` 与 `color-scheme` meta（`only light` / `dark`），手动切换、auto 随系统切换时都生效。
+- **验收**：新增 `.research/forcedark-check.mjs`：Chrome `--force-dark-mode --enable-features=WebContentsForceDark` + 系统深色 14/14 通过——默认仍是晨光、meta / inline style 为 `only light`、`darkreader-lock` 存在；首页与搭配工作区晨光截图像素与「未开启强制深色」基线一致（mean 0，不再发棕）；星夜与星夜基线一致；切回晨光、auto 系统明暗切换后同时改 style 与 meta；无 JS 错误。`theme-check.mjs` 24/24（断言适配序列化 `light only`）。回归：typecheck；Vitest 13 文件 216 例；v11 120/120、v12 68/68、v181 56/56、perf 20/20、backtop-check 33/33、backtop-far-check 16/16、pwa-check 30/30；普通与 TapTap 构建通过，两份 zip 发布。
 
 ## V1.3.3 · 主题三态与回到顶部远端修复（2026-12-27）
 

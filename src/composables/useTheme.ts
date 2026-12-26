@@ -51,7 +51,13 @@ function applyTheme(value: ThemeName): void {
   theme.value = value;
   if (typeof document === 'undefined') return;
   document.documentElement.dataset['theme'] = value;
-  document.documentElement.style.colorScheme = value === 'night' ? 'dark' : 'light';
+  // 晨光必须声明成 `only light`（不能只是 `light`）：这是向浏览器表明「浅色是有意设计的」，
+  // 用来退出 Chrome Android Auto Dark / force-dark 等自动深色；否则系统深色 + 晨光时
+  // 浏览器会把暖纸底色算法压暗成棕色，出现主题串色。
+  const scheme = value === 'night' ? 'dark' : 'only light';
+  document.documentElement.style.colorScheme = scheme;
+  const schemeMeta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  if (schemeMeta) schemeMeta.content = scheme;
   // 让浏览器地址栏 / PWA 状态栏的颜色也跟随晨光 / 星夜
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (meta) meta.content = value === 'night' ? '#14122b' : '#fbf5ea';
