@@ -94,6 +94,22 @@ const overscanRows = computed(() => {
   return columns.value <= 2 ? 6 : 3;
 });
 
+/**
+ * 行高修正规则：只有「行完整位于视口上方，且不是向上滚动」时才补行高差；
+ * 重置内容、或点「回到顶部」这类向上滚动期间一律不修正，避免把用户往上滚的位移拉回去。
+ */
+function shouldAdjustScrollPosition(
+  item: VirtualItem<Key>,
+  _delta: number,
+  instance: Virtualizer<Window, Element, Key>,
+): boolean {
+  return (
+    !suppressScrollAdjust &&
+    item.start + item.size <= (instance.scrollOffset ?? 0) &&
+    instance.scrollDirection !== 'backward'
+  );
+}
+
 const virtualizer = useWindowVirtualizer(computed(() => ({
   count: rows.value.length,
   estimateSize: () => props.estimateSize,
@@ -101,16 +117,15 @@ const virtualizer = useWindowVirtualizer(computed(() => ({
   gap: rowGap.value,
   overscan: overscanRows.value,
   scrollMargin: scrollMargin.value,
-  // 默认修正规则（行完全在视口上方且非向上滚动时补高度差）；重置内容期间一律不修正
-  shouldAdjustScrollPositionOnItemSizeChange: (
-    item: VirtualItem<Key>,
-    _delta: number,
-    instance: Virtualizer<Window, Element, Key>,
-  ) =>
-    !suppressScrollAdjust &&
-    item.start + item.size <= (instance.scrollOffset ?? 0) &&
-    instance.scrollDirection !== 'backward',
+  shouldAdjustScrollPositionOnItemSizeChange: shouldAdjustScrollPosition,
 })));
+
+// @tanstack/virtual-core 3.22.2 的 resizeItem 读的是实例上的 shouldAdjustScrollPositionOnItemSizeChange，
+// 只在 options 里传会被静默忽略（行高首次测量会无视滚动方向照修，导致向上回顶时平滑滚动被打断）。
+// 这里同时挂到实例上，新旧版本都能生效。
+(virtualizer.value as unknown as {
+  shouldAdjustScrollPositionOnItemSizeChange?: typeof shouldAdjustScrollPosition;
+}).shouldAdjustScrollPositionOnItemSizeChange = shouldAdjustScrollPosition;
 
 const virtualRows = computed(() => virtualizer.value.getVirtualItems());
 const totalSize = computed(() => virtualizer.value.getTotalSize());

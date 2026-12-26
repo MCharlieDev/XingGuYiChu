@@ -1,6 +1,14 @@
 # 版本记录 · 星谷衣橱
 
-> 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.3.2 及更早的版本说明与历史验收档案，供追溯。
+> 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.3.3 及更早的版本说明与历史验收档案，供追溯。
+
+## V1.3.3 · 主题三态与回到顶部远端修复（2026-12-27）
+
+- **界面主题默认固定，不再随系统明暗变**：`src/composables/useTheme.ts` 新增 `ThemePreference = 'day' | 'night' | 'auto'`，默认（无存储 / 非法值）固定 `day`；只有用户点「跟随浏览器」才存 `auto` 并按 `matchMedia('(prefers-color-scheme: dark)')` 实时解析，显式 `day` / `night` 忽略系统切换；`initTheme` 只读本地偏好，系统变化监听仅在 `preference === 'auto'` 时生效。旧的两态存储值仍然有效。`index.html` 首屏内联脚本同步（无存储 / 非法 → day；auto 才看系统），并立即写入 `colorScheme` 与 `theme-color`，避免闪色。
+- **主题开关改为三段式**：`src/components/ThemeToggle.vue` 改为 `role="group"` 内三个 `<button>`（晨光 / 星夜 / 跟随浏览器，均带 `aria-pressed` 与 `aria-label`），滑块三等分并随选中项平移；每个选项用 `::after` 提供 44px 高点击热区（`.theme-toggle` 不再是按钮，原先的 wrapper 伪元素热区删除）；≥768px 显示文字标签（768px 时三项文字约 317px，顶栏仍放得下），≤767px 只留图标，≤560 / ≤420px 收窄内边距，360 / 390 / 430px 宽度无横向溢出。
+- **回到顶部在远端不再卡住**：`@tanstack/virtual-core 3.22.2` 的 `resizeItem` 只读实例属性 `this.shouldAdjustScrollPositionOnItemSizeChange`，不会把 options 里传的回调挂到实例，导致自定义规则被忽略、首次测量的行高仍走默认规则 `applyScrollAdjustment → window.scrollTo`（1px）打断浏览器原生平滑滚动。`src/components/VirtualGrid.vue` 把规则抽为命名函数 `shouldAdjustScrollPosition`：同时传入 options 并手动挂到 `virtualizer` 实例；原规则不变（仅补偿已滚过视口上方的行、向上回滚不补偿、换筛选 / 切换期间暂停补偿）。
+- **验证**：`npm run typecheck` 通过；Vitest 13 文件 216 例全绿；新增 `.research/theme-check.mjs` 24/24（系统深色 + 无存储默认晨光、三按钮与 44px 热区、显式主题忽略系统切换并刷新保持、auto 实时跟随并跨刷新、非法值回退、手机 390 / 360 宽不溢出）与 `.research/backtop-far-check.mjs` 16/16（桌面 / 手机 × 散件 / 图鉴四组从最底部平滑回顶成功、按钮隐藏、无 JS 错误）；回归：`backtop-check.mjs` 33/33、`perf-check.mjs` 20/20、`v11.mjs` 120/120、`v12.mjs` 68/68、`v181-check.mjs` 56/56、`pwa-check.mjs` 30/30（`BASE_PATH=/XingGuYiChu/` 构建 + `vite preview --base /XingGuYiChu/`）、`tagfix-check.mjs` 通过。普通与 TapTap 特调构建均通过，产物为两份 zip。
+- **修验证小坑**：本地用 `vite preview` 跑子路径 PWA 验收时，配置里只有 `command === 'build'` 才用 `BASE_PATH`，preview 的 command 为 serve → base `/`；需以 `BASE_PATH=/XingGuYiChu/` 构建并给 `vite preview` 加 `--base /XingGuYiChu/`，否则资源会回退成 index.html。
 
 ## V1.3.2 · TapTap 特调包与体验补丁（2026-12-26）
 

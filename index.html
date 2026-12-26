@@ -21,13 +21,16 @@
     />
     <script>
       // 在样式生效之前恢复主题，避免首屏闪一下浅色
+      // 默认固定「晨光」；只有用户明确选过「跟随浏览器」(auto) 才读取系统明暗
       (function () {
         try {
           var stored = localStorage.getItem('xgyc.theme');
           var prefersDark =
             window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var theme = stored === 'day' || stored === 'night' ? stored : prefersDark ? 'night' : 'day';
+          var theme =
+            stored === 'auto' ? (prefersDark ? 'night' : 'day') : stored === 'night' ? 'night' : 'day';
           document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme === 'night' ? 'dark' : 'light';
           // 状态栏 / 工具栏颜色跟随主题（Android Chrome、iOS 15+）
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute('content', theme === 'night' ? '#14122b' : '#fbf5ea');

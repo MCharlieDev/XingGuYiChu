@@ -14,7 +14,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-7-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
 
-**v1.3.2 · TapTap 特调包与体验补丁 · 2026-12-26**
+**v1.3.3 · 主题三态与回到顶部修复 · 2026-12-27**
 
 </div>
 
@@ -31,6 +31,7 @@
 
 | 版本 | 这一次带来了什么 |
 | --- | --- |
+| **v1.3.3** · 2026-12-27 | 🎨 **界面主题固定 + 跟随浏览器**：默认固定晨光，不再随系统明暗变化；右上主题开关新增第三态「跟随浏览器」（`auto`），显式选晨光 / 星夜后不受系统切换影响，选择会记住；首屏内联脚本按同一规则预置。⤴️ **回到顶部远端修复**：从很深的滚动位置平滑回顶时不再被虚拟列表的行高补偿打断，手机 / 桌面、散件 / 图鉴都能一路回到顶部；普通版与 TapTap 特调版同步重建 |
 | **v1.3.2** · 2026-12-26 | 📦 **TapTap 特调包**：`npm run build:taptap` 在编译期物理移除全部「星光小站」外链（卡片背面 / 图鉴详情 / 本套服装清单），只剩原有操作；普通包与 GitHub Pages 不变。另：浏览器既不能下载也不能分享时隐藏「保存图片」；下滑后右下角新增「回到顶部」按钮（自动避开手机底栏） |
 | **v1.3.1** · 2026-12-26 | 🩹 **卡片角标不再压住物品图**：工作区与图鉴卡片顶部留出角标条，「饰品 · 头饰 / 面饰 / 手持物」等较长分类角标与右上角「已拥有」标记不再和物品图重叠；桌面与手机同步修复 |
 | **v1.3.0** · 2026-12-26 | 🎨 **新应用图标「马卡龙星球衣架」**：海盐奶蓝的衣架（`#DCEFF7 → #A9CFE5`，描边 `#6A9AB8`）托着香芋紫星球与奶油黄星环；favicon、PWA 192 / 512 / maskable、Apple 图标与内页顶栏全部换新。首页「星谷的窗」里也挂进了一只**简笔画版星球衣架**（日夜自动换色），旧的粉色上衣退休。四款改色提案、源文件与色卡见 [`design/icon/`](design/icon/README.md) |
@@ -84,8 +85,9 @@
 ### 🖼️ 展示与分享
 
 - **试衣间 & 搭配卡预览层（V1.1）** — 2D 拍立得拼贴舞台（3D 建模位已预留），点台上单品或衣橱即可换装；示例搭配 `/#/display?demo=1`；衣橱旁可以打开「本套服装」清单。点「保存图片」→ 2x PNG → **预览层**（真实 `<img>`，可长按保存）；有 Web Share 时显示「分享」，否则隐藏；「下载」的文件名是 `星谷衣橱-搭配卡-MMDD-HHmm.png`；不支持下载时走新窗口 / 全屏截图兜底。**V1.3.2 起**：若浏览器既不能下载也不能分享图片，则直接不显示「保存图片」按钮（`canSavePosterImage()`）。
+- **界面主题（V1.3.3）** — 晨光（浅色）/ 星夜（深色）固定，不再随浏览器明暗自动变化；顶栏主题开关第三项「跟随浏览器」才会按系统 `prefers-color-scheme` 实时切换（`localStorage['xgyc.theme']` 支持 `day` / `night` / `auto`，旧的两态值仍有效）；首屏内联脚本按同样规则预置，避免闪色。
 - **星光小站直达（V1.2，普通包）** — 获取途径为「格连商店购买」的服饰多一个「去星光小站搜 ↗」：工作区翻面卡背面、图鉴散件详情页、试衣间「本套服装」清单弹窗。按当期物品名拼成 `https://xbgd.sanha2333.cn/trade/shop?q=物品名`，新标签页打开（`noopener noreferrer`）；其它获取途径不显示；在部分受限制的内置 WebView 或无兼容浏览器环境时整条入口运行期隐藏。**TapTap 客户端请使用 `build:taptap` 特调包（V1.3.2）：外链组件在编译期被替换为空实现，入口的链接、文案与规则模块都不在产物里。**
-- **回到顶部（V1.3.2）** — 页面向下滚过一段距离后，右下角浮出一枚「↑」圆形按钮（44px 热区，`aria-label="回到顶部"`）；点击平滑回顶，系统开启「减少动态效果」时改为瞬时跳转。手机上会自动抬到固定底栏（工作区 / 套装页 dock）上方并避开安全区；刚进页面或页面不够长时不出现。
+- **回到顶部（V1.3.2 · V1.3.3 修复远端回顶）** — 页面向下滚过一段距离后，右下角浮出一枚「↑」圆形按钮（44px 热区，`aria-label="回到顶部"`）；点击平滑回顶，系统开启「减少动态效果」时改为瞬时跳转。手机上会自动抬到固定底栏（工作区 / 套装页 dock）上方并避开安全区；刚进页面或页面不够长时不出现。
 - **分享码 XGYG2** — 自研二进制短码：6 件服饰 37 个字符、8 件服饰 + 3 项妆发约 34 个字符；旧版 `XGYG1` 仍可导入还原。
 - **首页输入框** — 同时接受 `XGYG2`（还原一套搭配）与 `XGYG3`（打开拥有清单导入确认）；`XGYSUIT1` 在套装页处理。
 
@@ -145,7 +147,7 @@
 
 ## 发布与 GitHub Pages
 
-- **版本**：`package.json` 为 `1.3.2`；GitHub Release `v1.3.2` 附最新发布压缩包 [`xinggu-yichu-v1.3.2.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.3.2/xinggu-yichu-v1.3.2.zip) 与 TapTap 特调包 [`xinggu-yichu-v1.3.2-taptap.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.3.2/xinggu-yichu-v1.3.2-taptap.zip)（**只含构建产物**，zip 根目录直接是 `index.html` + `assets/`）。**v1.3.2**（2026-12-26）：TapTap 特调包在编译期移除全部星光小站外链，普通包不变；另新增「回到顶部」按钮、无下载/分享能力时隐藏「保存图片」、窄屏虚拟列表行高估算校准。v1.3.1 修复了工作区与图鉴卡片里物品图和分类角标（尤其饰品的长角标）重叠的问题；v1.3.0 上新马卡龙「星球衣架」应用图标（衣架为海盐奶蓝，星球 / 星环 / 背景不变）：`public/` 的 favicon、PWA 192 / 512 / maskable、apple-touch-icon 与内页顶栏品牌标同步换新，首页「星谷的窗」窗景新增简笔画版星球衣架（夜间自动换色）与图标联动；设计源文件与四款改色提案见 [`design/icon/`](design/icon/README.md)。上一版 v1.2.0 新增「星光小站直达」（工作区翻面卡 / 图鉴详情 / 试衣间「本套服装」清单三个入口，仅「格连商店购买」且非 TapTap 客户端 / 不兼容宿主环境可见）与试衣间「本套服装」清单弹窗。上一版 v1.1.1 修复了详情页误显示「图鉴里没有这一件」兜底卡的问题（`v-else` 在 v1.1.0 因中间插入确认弹窗而挂错条件链）；v1.1.0 新增已拥有清单 / `XGYG3` 拥有码 / 颜色筛选 / 翻面卡片 / 搭配卡预览层（见上）。历史：v1.0.3 修复了 360dp 设备在 WebView 100% 缩放（内容区约 328px）时散件 / 图鉴网格掉成单列的问题：列数改为按容器宽度自适应（<520px 时最小卡宽按 148px 估算并保证 ≥280px 宽时至少 2 列，320px 宽也不溢出）。调试版同规格打包见 [v1.0.2 的调试附件](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.2)。
+- **版本**：`package.json` 为 `1.3.3`；GitHub Release `v1.3.3` 附最新发布压缩包 [`xinggu-yichu-v1.3.3.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.3.3/xinggu-yichu-v1.3.3.zip) 与 TapTap 特调包 [`xinggu-yichu-v1.3.3-taptap.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.3.3/xinggu-yichu-v1.3.3-taptap.zip)（**只含构建产物**，zip 根目录直接是 `index.html` + `assets/`）。**v1.3.3**（2026-12-27）：界面默认固定晨光，主题开关新增「跟随浏览器」第三态；修复从很深的滚动位置点「回到顶部」时被虚拟列表行高补偿打断的问题；普通包与 TapTap 特调包同步重建。**v1.3.2**（2026-12-26）：TapTap 特调包在编译期移除全部星光小站外链，普通包不变；另新增「回到顶部」按钮、无下载/分享能力时隐藏「保存图片」、窄屏虚拟列表行高估算校准。v1.3.1 修复了工作区与图鉴卡片里物品图和分类角标（尤其饰品的长角标）重叠的问题；v1.3.0 上新马卡龙「星球衣架」应用图标（衣架为海盐奶蓝，星球 / 星环 / 背景不变）：`public/` 的 favicon、PWA 192 / 512 / maskable、apple-touch-icon 与内页顶栏品牌标同步换新，首页「星谷的窗」窗景新增简笔画版星球衣架（夜间自动换色）与图标联动；设计源文件与四款改色提案见 [`design/icon/`](design/icon/README.md)。上一版 v1.2.0 新增「星光小站直达」（工作区翻面卡 / 图鉴详情 / 试衣间「本套服装」清单三个入口，仅「格连商店购买」且非 TapTap 客户端 / 不兼容宿主环境可见）与试衣间「本套服装」清单弹窗。上一版 v1.1.1 修复了详情页误显示「图鉴里没有这一件」兜底卡的问题（`v-else` 在 v1.1.0 因中间插入确认弹窗而挂错条件链）；v1.1.0 新增已拥有清单 / `XGYG3` 拥有码 / 颜色筛选 / 翻面卡片 / 搭配卡预览层（见上）。历史：v1.0.3 修复了 360dp 设备在 WebView 100% 缩放（内容区约 328px）时散件 / 图鉴网格掉成单列的问题：列数改为按容器宽度自适应（<520px 时最小卡宽按 148px 估算并保证 ≥280px 宽时至少 2 列，320px 宽也不溢出）。调试版同规格打包见 [v1.0.2 的调试附件](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.2)。
 - **打包规格（自 2026-12-20 起，只打构建产物）**：上传给 TapTap 等平台的 zip 根目录直接是 `dist/` 的内容——`index.html`、`assets/`、`manifest.webmanifest`、`sw.js`、图标等，**不再包含仓库源码**。仓库根的 `index.html` 是 Vite 开发入口（`<script type="module" src="/src/main.ts">`），被平台当作静态入口加载时会白屏并报「资源加载失败：…/src/main.ts」。历史那种「源码 + `dist/`」的整仓包已废弃。
   - 一键打包：`npm run build && npm run pack:dist` → `release/xinggu-yichu-<version>.zip`；可用 `npm run pack:dist -- --out release/<name>.zip` 指定文件名。脚本 `scripts/pack-dist.mjs` 使用 `fflate`，会校验 `dist/index.html` 不再引用 `/src/main.ts`，并拒绝打包空的 / 不完整的 `dist/`。
   - **TapTap 特调包（V1.3.2）**：`npm run build:taptap && npm run pack:taptap` → `release/xinggu-yichu-<version>-taptap.zip`（Vite 输出到单独的 `dist-taptap/`，不影响普通 `dist/` 与 GitHub Pages）。`vite.config.ts` 在 `--mode taptap` 下把 `StationLink.vue` / `StationHint.vue` 别名到同目录的 `StationLink.taptap.vue` / `StationHint.taptap.vue` 空实现（声明同名 props、渲染空 `<span>`，不产生任何链接或说明文字）；工作区翻面卡、图鉴详情、试衣间「本套服装」清单改用这两个组件，`OutfitListRow.stationUrl` 已删除，`xingguangStation.ts` 不再被任何页面引用。产物里没有「星光小站」文案与外链规则，原有的查看详情 / 标记已拥有 / 搭配码 / 本套服装清单等操作照常。
@@ -565,8 +567,9 @@ XGYG3.<base64url(type:1 字节 + bitset:447 字节 + fnv1a32:4 字节，无填�
 
 ## 测试与验证
 
-| 检查 | 结果（V1.3.2） |
+| 检查 | 结果（V1.3.3） |
 | --- | --- |
+| V1.3.3 新增验收 | `.research/theme-check.mjs` 24/24：系统深色 + 无存储默认晨光；主题开关三按钮（晨光 / 星夜 / 跟随浏览器）与 44px 触控热区；显式 day / night 不受系统变化影响且刷新保持；`auto` 实时跟随 `prefers-color-scheme` 变化并跨刷新记忆；非法存储值回退固定晨光；手机 390 / 360 宽顶栏不溢出、无横向滚动。`.research/backtop-far-check.mjs` 16/16：桌面 / 手机 × 散件 / 图鉴四组「跳到最底部 → 点回到顶部 → scrollY < 2 → 按钮隐藏」，无 JS 错误。回归复跑：`backtop-check.mjs` 33/33、`backtop-far-check.mjs` 16/16、`perf-check.mjs` 20/20、`v11.mjs` 120/120、`v12.mjs` 68/68、`v181-check.mjs` 56/56、`pwa-check.mjs` 30/30（子路径构建）、`tagfix-check.mjs` 通过；`npm run typecheck` 通过；Vitest 13 文件 216 例全绿；普通与 TapTap 特调构建均通过 |
 | `npm run typecheck` | 通过（`vue-tsc --noEmit` 无输出） |
 | `npm run test` | **13 个测试文件，216 个用例全部通过**（`wardrobe.spec.ts` 51 + `interfaceState.spec.ts` 20 + `owned.spec.ts` 27 + `itemVisuals.spec.ts` 11 + `lookStage.spec.ts` 6 + `wikiData.spec.ts` 6 + `suitFlow.spec.ts` 7 + `v17.spec.ts` 22 + `xingguangStation.spec.ts` 23 + `posterExport.spec.ts` 14 + `wardrobeSelectors.spec.ts` 12 + `suitParts.spec.ts` 9 + `customSuitStorage.spec.ts` 8） |
 | `npm run build` | 通过；VitePWA `generateSW` 生成 `sw.js` + `workbox-*.js`，预缓存 47 个独立文件（约 1051 KiB，含 730 条数据 JSON） |
@@ -600,8 +603,9 @@ XGYG3.<base64url(type:1 字节 + bitset:447 字节 + fnv1a32:4 字节，无填�
 
 ## 版本记录
 
-- 当前版本：**v1.3.2**（2026-12-26）—— TapTap 特调包：`npm run build:taptap` 在编译期把星光小站入口组件替换为空实现（外链、说明文案、规则模块不进产物），普通包与 GitHub Pages 不变；另新增右下角「回到顶部」按钮、浏览器既不能下载也不能分享时隐藏「保存图片」、窄屏虚拟列表估算行高校准（239）。同时包含上一版 v1.3.1 的卡片角标避让修复。
-- 上一版：**v1.3.1**（2026-12-26）—— 修复工作区与图鉴卡片中物品图与分类角标重叠的问题：卡片顶部留出角标条（桌面 38px / 手机 32px），物品图只占用下方内容区；宽高比从 `16 / 10`（手机 `4 / 3`）调到 `16 / 11.6`（手机 `4 / 3.35`），装饰圆环改为 `width: 50%`。「饰品 · 头饰 / 面饰 / 手持物」等长角标与右上角「已拥有 / 选中」标记不再被物品图压住。
+- 当前版本：**v1.3.3**（2026-12-27）—— 界面主题默认固定晨光，主题开关新增「跟随浏览器」第三态（`auto` 实时跟随 `prefers-color-scheme`，显式晨光 / 星夜不受系统影响）；修复从很深的滚动位置点「回到顶部」时被虚拟列表行高补偿打断的问题；普通包与 TapTap 特调包同步重建。
+- 上一版：**v1.3.2**（2026-12-26）—— 新增 TapTap 特调包：`npm run build:taptap` 在编译期把星光小站入口组件替换为空实现（外链、说明文案、规则模块不进产物），普通包与 GitHub Pages 不变；另新增右下角「回到顶部」按钮、浏览器既不能下载也不能分享时隐藏「保存图片」、窄屏虚拟列表估算行高校准（239）。同时包含上一版 v1.3.1 的卡片角标避让修复。
+- 更早：**v1.3.1**（2026-12-26）—— 修复工作区与图鉴卡片中物品图与分类角标重叠的问题：卡片顶部留出角标条（桌面 38px / 手机 32px），物品图只占用下方内容区；宽高比从 `16 / 10`（手机 `4 / 3`）调到 `16 / 11.6`（手机 `4 / 3.35`），装饰圆环改为 `width: 50%`。「饰品 · 头饰 / 面饰 / 手持物」等长角标与右上角「已拥有 / 选中」标记不再被物品图压住。
 - 更早：**v1.3.0**（2026-12-26）—— 新应用图标「马卡龙星球衣架（海盐奶蓝）」：衣架从草莓粉换成雾面海盐蓝（`#DCEFF7` → `#A9CFE5`，描边 `#6A9AB8`），星球 / 星环 / 背景不变；`public/` 下 `favicon.svg`、PWA 192 / 512 / maskable、`apple-touch-icon.png` 全部替换，内页顶栏品牌标改用同一份 `favicon.svg`（加淡投影）；首页「星谷的窗」窗景左侧的粉色上衣换成简笔画星球衣架（衣架 / 星球 / 星环 / 小星走 CSS 变量，日 / 夜自动换色），右侧奶油小裙子保留。原稿、改色提案与导出物都在 [`design/icon/`](design/icon/README.md)。
 - 上一版：**v1.2.0**（2026-12-26）—— 新增「星光小站直达」：获取途径为格连商店购买的服饰在工作区翻面卡片背面、图鉴详情页动作按钮下方、试衣间「本套服装」清单里多一个「去星光小站搜 ↗」入口（按物品名拼 `https://xbgd.sanha2333.cn/trade/shop?q=物品名`，新标签页打开）；TapTap 宿主（`window.tap` / UA / 域名 / referrer）与部分内置 WebView 下入口整块隐藏。试衣间衣橱栏新增「服装列表」按钮与「本套服装」弹窗（列出当前已穿服饰、槽位、缩略图与链接，手机底部抽屉、空态、实时更新）。修复未翻面的工作区卡片背面撑高导致移动端虚拟网格滚动时文档高度漂移的问题，以及 `ModalDialog` 在手机抽屉 `stickyFoot` 下底栏渐隐层溢出 4px 的问题。
 - 更早：**v1.1.1**（2026-12-26）—— 修复 v1.1.0 详情页误显示「图鉴里没有这一件」兜底卡的问题（仅当编号不在当前数据里才显示）。包含 v1.1.0 全部功能：已拥有清单（693 件可标、工作区与图鉴按拥有状态筛选、翻面卡片标记、全部图鉴详情页拥有入口、套装组件卡片与整套三态 / 取消确认、`XGYG3` 拥有码导入导出、拥有清单面板的「合并 / 替换」导入与「备份并清空」重置、首页拥有码分流）；工作区颜色筛选条（15 个固定标签、Android / iOS 横滑渐隐、多色命中与空态）；试衣间「保存图片」改为 2x PNG 预览层（真实 `<img>`、长按提示、Web Share 可用时显示分享、下载 / 新窗口 / 全屏截图三级兜底、带时间的文件名）。
