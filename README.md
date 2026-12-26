@@ -12,7 +12,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-7-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
 
-**v1.1.0 · 已拥有清单、颜色筛选与搭配卡预览层**
+**v1.1.1 · 已拥有清单、颜色筛选与搭配卡预览层**
 
 </div>
 
@@ -116,7 +116,7 @@
 
 ## 发布与 GitHub Pages
 
-- **版本**：`package.json` 为 `1.1.0`；GitHub Release `v1.1.0` 附最新发布压缩包 [`xinggu-yichu-v1.1.0.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.1.0/xinggu-yichu-v1.1.0.zip)（**只含构建产物**，zip 根目录直接是 `index.html` + `assets/`）。v1.1.0 新增已拥有清单 / `XGYG3` 拥有码 / 颜色筛选 / 翻面卡片 / 搭配卡预览层（见上）。历史：v1.0.3 修复了 360dp 设备在 WebView 100% 缩放（内容区约 328px）时散件 / 图鉴网格掉成单列的问题：列数改为按容器宽度自适应（<520px 时最小卡宽按 148px 估算并保证 ≥280px 宽时至少 2 列，320px 宽也不溢出）。调试版同规格打包见 [v1.0.2 的调试附件](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.2)。
+- **版本**：`package.json` 为 `1.1.1`；GitHub Release `v1.1.1` 附最新发布压缩包 [`xinggu-yichu-v1.1.1.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.1.1/xinggu-yichu-v1.1.1.zip)（**只含构建产物**，zip 根目录直接是 `index.html` + `assets/`）。v1.1.1 修复了详情页误显示「图鉴里没有这一件」兜底卡的问题（`v-else` 在 v1.1.0 因中间插入确认弹窗而挂错条件链）；v1.1.0 新增已拥有清单 / `XGYG3` 拥有码 / 颜色筛选 / 翻面卡片 / 搭配卡预览层（见上）。历史：v1.0.3 修复了 360dp 设备在 WebView 100% 缩放（内容区约 328px）时散件 / 图鉴网格掉成单列的问题：列数改为按容器宽度自适应（<520px 时最小卡宽按 148px 估算并保证 ≥280px 宽时至少 2 列，320px 宽也不溢出）。调试版同规格打包见 [v1.0.2 的调试附件](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.2)。
 - **打包规格（自 2026-12-20 起，只打构建产物）**：上传给 TapTap 等平台的 zip 根目录直接是 `dist/` 的内容——`index.html`、`assets/`、`manifest.webmanifest`、`sw.js`、图标等，**不再包含仓库源码**。仓库根的 `index.html` 是 Vite 开发入口（`<script type="module" src="/src/main.ts">`），被平台当作静态入口加载时会白屏并报「资源加载失败：…/src/main.ts」。历史那种「源码 + `dist/`」的整仓包已废弃。
   - 一键打包：`npm run build && npm run pack:dist` → `release/xinggu-yichu-<version>.zip`；可用 `npm run pack:dist -- --out release/<name>.zip` 指定文件名。脚本 `scripts/pack-dist.mjs` 使用 `fflate`，会校验 `dist/index.html` 不再引用 `/src/main.ts`，并拒绝打包空的 / 不完整的 `dist/`。
   - 调试版也按同样规格打包（`debug/vconsole` 分支的 `dist/` 根目录含 `debug/vconsole.min.js`），不并入主链。
@@ -533,13 +533,13 @@ XGYG3.<base64url(type:1 字节 + bitset:447 字节 + fnv1a32:4 字节，无填�
 
 ## 测试与验证
 
-| 检查 | 结果（V1.1.0） |
+| 检查 | 结果（V1.1.1） |
 | --- | --- |
 | `npm run typecheck` | 通过（`vue-tsc --noEmit` 无输出） |
 | `npm run test` | **8 个测试文件，150 个用例全部通过**（`wardrobe.spec.ts` 51 + `interfaceState.spec.ts` 20 + `owned.spec.ts` 27 + `itemVisuals.spec.ts` 11 + `lookStage.spec.ts` 6 + `wikiData.spec.ts` 6 + `suitFlow.spec.ts` 7 + `v17.spec.ts` 22） |
 | `npm run build` | 通过；VitePWA `generateSW` 生成 `sw.js` + `workbox-*.js`，预缓存 46 个独立文件（约 870 KiB，含 730 条数据 JSON） |
 | 单元测试覆盖 | 类型与数据校验、Pinia 筛选 / 选择 / 存档 / 分享码编解码（XGYG2 + 旧 XGYG1）、套装拆件穿戴、图鉴查询、随机一套与自定义套装、`XGYSUIT1` 套装码导出 / 导入校验、图层顺序；**V1.1 新增** `XGYG3` 拥有码编解码与校验（空清单固定长 / 单件与 693 件全集往返 / 被篡改或错 type 拒绝）、`ownedStorage` 读写容错、拥有状态筛选（工作区 + 图鉴、套装只算整套拥有）、颜色筛选（单选 / 再点取消 / 多色命中 / 与其它条件 AND / 空态）、`posterExport` 文件名 / 下载能力判定 |
-| 浏览器验收（`.research/`） | **V1.1 `v11.mjs` 118/118**（拥有码 / 拥有清单面板 / 合并替换 / 备份并清空 / 首页拥有码导入 / 翻面与已拥有徽标 / 颜色筛选与手机筛选抽屉 / 套装三态与取消整套确认 / 套装组件卡片 / 从工作区进详情并恢复滚动 / 搭配卡预览层：真实 img、长按提示、Web Share 可用 / 不可用、下载 fallback、全屏兜底、文件名校验）；回归仍全绿：`display-check.mjs` 21/21（试衣间舞台）、`perf-check.mjs` 20/20（列表高度稳定、overscan、手机端合成开销）、`v181-check.mjs` 56/56（手机尺寸 / 热区 / 行距 / 底部遮挡）、`share-check.mjs` 27/27（XGYG2 短码 / 文案 / 导出）、`suitcode-check.mjs` 14/14（套装码导出 / 导入 / 错误提示）、`pwa-check.mjs` 30/30（base 路径 / manifest / SW / 离线 / 安装）；`v17.mjs` 99/99 回归（其中一处自定义套装保存按钮选择器需带 `:has-text("存为自定义套装")`，因 V1.1 新增了「导入套装」按钮） |
+| 浏览器验收（`.research/`） | **V1.1 `v11.mjs` 120/120**（含详情页不误显示兜底卡的 2 条回归断言；拥有码 / 拥有清单面板 / 合并替换 / 备份并清空 / 首页拥有码导入 / 翻面与已拥有徽标 / 颜色筛选与手机筛选抽屉 / 套装三态与取消整套确认 / 套装组件卡片 / 从工作区进详情并恢复滚动 / 搭配卡预览层：真实 img、长按提示、Web Share 可用 / 不可用、下载 fallback、全屏兜底、文件名校验）；回归仍全绿：`display-check.mjs` 21/21（试衣间舞台）、`perf-check.mjs` 20/20（列表高度稳定、overscan、手机端合成开销）、`v181-check.mjs` 56/56（手机尺寸 / 热区 / 行距 / 底部遮挡）、`share-check.mjs` 27/27（XGYG2 短码 / 文案 / 导出）、`suitcode-check.mjs` 14/14（套装码导出 / 导入 / 错误提示）、`pwa-check.mjs` 30/30（base 路径 / manifest / SW / 离线 / 安装）；`v17.mjs` 99/99 回归（其中一处自定义套装保存按钮选择器需带 `:has-text("存为自定义套装")`，因 V1.1 新增了「导入套装」按钮） |
 | 线上验证 | <https://mcharliedev.github.io/XingGuYiChu/>：首页渲染、730 条数据加载、manifest 可访问、Service Worker 激活并接管、断网刷新首页与工作区均可打开、无页面报错 |
 
 > `.research/` 是本地验收与研究脚本目录（未纳入版本库，`.gitignore` 已忽略）；`.github/workflows/deploy-pages.yml` 在 CI 中执行 typecheck、单元测试与生产构建。历次版本（V1.5 → V1.8.2）的详细验收记录、旧版行为与历史脚本见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
@@ -565,7 +565,7 @@ XGYG3.<base64url(type:1 字节 + bitset:447 字节 + fnv1a32:4 字节，无填�
 
 ## 版本记录
 
-- 当前版本：**v1.1.0**（2026-12-26）—— 已拥有清单（693 件可标、工作区与图鉴按拥有状态筛选、翻面卡片标记、全部图鉴详情页拥有入口、套装组件卡片与整套三态 / 取消确认、`XGYG3` 拥有码导入导出、拥有清单面板的「合并 / 替换」导入与「备份并清空」重置、首页拥有码分流）；工作区颜色筛选条（15 个固定标签、Android / iOS 横滑渐隐、多色命中与空态）；试衣间「保存图片」改为 2x PNG 预览层（真实 `<img>`、长按提示、Web Share 可用时显示分享、下载 / 新窗口 / 全屏截图三级兜底、带时间的文件名）。
+- 当前版本：**v1.1.1**（2026-12-26）—— 修复 v1.1.0 详情页误显示「图鉴里没有这一件」兜底卡的问题（仅当编号不在当前数据里才显示）。包含 v1.1.0 全部功能：已拥有清单（693 件可标、工作区与图鉴按拥有状态筛选、翻面卡片标记、全部图鉴详情页拥有入口、套装组件卡片与整套三态 / 取消确认、`XGYG3` 拥有码导入导出、拥有清单面板的「合并 / 替换」导入与「备份并清空」重置、首页拥有码分流）；工作区颜色筛选条（15 个固定标签、Android / iOS 横滑渐隐、多色命中与空态）；试衣间「保存图片」改为 2x PNG 预览层（真实 `<img>`、长按提示、Web Share 可用时显示分享、下载 / 新窗口 / 全屏截图三级兜底、带时间的文件名）。
 - 上一版：**v1.0.3**（2026-12-20）—— 修复 WebView 100% 缩放（360dp 视口）下散件 / 图鉴网格掉成单列：`VirtualGrid` 改为按容器宽度自适应列数；同时把发布打包固化为「只含 `dist/` 构建产物」（`npm run pack:dist`，见 `scripts/pack-dist.mjs`），并替换 v1.0.2 的整仓附件为构建产物版。
 - 上一版：**v1.0.2**（2026-12-20）—— 数据更新走 bwiki MediaWiki API（`npm run data:update` / `data:check`，每周一自动巡检）、列表滚动性能优化（估算校准、overscan、手机端去掉毛玻璃 / 流光）、试衣间舞台性能优化（舞台角标去 `backdrop-filter`、加载中显示线稿占位）；承接 v1.0.1 的自定义套装导出 / 导入、虚拟滚动与相对 base 部署，以及 v1.0.0 的 PWA 离线与 GitHub Pages 自动部署。
 - 更早：**v1.0.1**（2026-12-20）—— 自定义套装 `XGYSUIT1` 导出 / 导入、衣橱候选虚拟滚动与图片加载缓存、相对 base、MIT 许可与署名。v1.0.0 为首个正式版（PWA + GitHub Pages + README / 9 张截图 / 首个发布包）。

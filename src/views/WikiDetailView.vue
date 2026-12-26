@@ -668,7 +668,20 @@ onMounted(() => {
         </nav>
       </template>
 
-      <!-- 取消整套已拥有：二次确认 -->
+      <!-- 没找到：必须紧跟在加载 / 失败 / 找到的 v-if 链之后，中间不能插入其他 v-if，否则 v-else 会挂到那个 v-if 上 -->
+      <div v-else class="detail__state card">
+        <span class="detail__state-art" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="M16 16l4.5 4.5M8.5 11h5" />
+          </svg>
+        </span>
+        <p class="detail__state-title">图鉴里没有这一件</p>
+        <p class="detail__state-text">编号「{{ id }}」不在当前数据里，可能已改名或尚未收录。</p>
+        <RouterLink class="btn btn-soft detail__state-btn" :to="{ name: 'wiki' }">回到图鉴查询</RouterLink>
+      </div>
+
+      <!-- 取消整套已拥有：二次确认（独立的条件链，与详情状态无关） -->
       <ModalDialog
         v-if="cancelOwnedOpen && suit"
         title="取消整套已拥有？"
@@ -682,19 +695,6 @@ onMounted(() => {
           <button type="button" class="btn btn-danger confirm-owned__btn" @click="confirmCancelSuitOwned">确认取消</button>
         </template>
       </ModalDialog>
-
-      <!-- 没找到 -->
-      <div v-else class="detail__state card">
-        <span class="detail__state-art" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="M16 16l4.5 4.5M8.5 11h5" />
-          </svg>
-        </span>
-        <p class="detail__state-title">图鉴里没有这一件</p>
-        <p class="detail__state-text">编号「{{ id }}」不在当前数据里，可能已改名或尚未收录。</p>
-        <RouterLink class="btn btn-soft detail__state-btn" :to="{ name: 'wiki' }">回到图鉴查询</RouterLink>
-      </div>
     </main>
   </div>
 </template>
