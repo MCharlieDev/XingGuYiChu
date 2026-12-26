@@ -1,0 +1,883 @@
+/* 试衣间 · 海报舞台样式（从 DisplayView.vue 外置，V1.4 第二轮重构） */
+.display-page {
+  min-height: 100dvh;
+  background-color: var(--bg);
+}
+
+.display {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: clamp(18px, 2.4vw, 28px) calc(clamp(16px, 2.8vw, 32px) + var(--safe-right))
+    calc(56px + var(--safe-bottom)) calc(clamp(16px, 2.8vw, 32px) + var(--safe-left));
+}
+
+.display__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+
+.display__intro {
+  min-width: 0;
+}
+
+.display__eyebrow {
+  margin-bottom: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: var(--muted);
+}
+
+.display__title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(26px, 2.8vw, 34px);
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+
+.display__lead {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.65;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.display__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.display__actions .btn {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 13px;
+}
+
+.display__actions .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- 试衣间两栏：舞台 + 衣橱 ---------- */
+.room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 344px;
+  align-items: start;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.room__stage {
+  min-width: 0;
+  scroll-margin-top: calc(var(--header-total) + 10px);
+}
+
+.room__rail {
+  position: sticky;
+  top: calc(var(--header-total) + 16px);
+  max-height: calc(100dvh - var(--header-total) - 32px);
+  scroll-margin-top: calc(var(--header-total) + 12px);
+}
+
+.peek {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + var(--safe-bottom));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-float);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transform: translateX(-50%);
+}
+
+.peek-enter-active,
+.peek-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.peek-enter-from,
+.peek-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 8px);
+}
+
+/* ---------- 试衣台本体 ---------- */
+.poster {
+  position: relative;
+  margin: 0;
+  padding: 26px clamp(18px, 3vw, 38px) 24px;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--card);
+  box-shadow: var(--shadow-float);
+}
+
+/* 导出图片时临时隐藏交互元素与选中描边，成品更干净（截图后即移除） */
+.poster.is-exporting .modes,
+.poster.is-exporting .poster__stage-hint,
+.poster.is-exporting .poster__code-toggle {
+  display: none;
+}
+
+.poster.is-exporting .look-piece__inner,
+.poster.is-exporting .look-piece__inner.is-active {
+  border-color: var(--line);
+  box-shadow: 0 10px 24px -18px rgba(0, 0, 0, 0.35);
+}
+
+.poster.is-exporting .look-piece:nth-child(odd),
+.poster.is-exporting .look-piece:nth-child(even) {
+  transform: none;
+}
+
+.poster__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+
+.poster__heading-wrap {
+  display: flex;
+  /* 占满剩余宽度：风格标签在导出（html-to-image）时也按整行排版，不会因 shrink-to-fit 被挤成两行 */
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.poster__tools {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.modes {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+
+.modes__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.modes__btn.is-active {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow-xs);
+}
+
+.modes__btn:disabled {
+  cursor: not-allowed;
+}
+
+.modes__soon {
+  padding: 2px 6px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.poster__stamp {
+  flex: none;
+  padding: 5px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ---------- 舞台标题 ---------- */
+.poster__kicker {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  /* 白底上 --accent 对比度只有 2.5:1，这里压深一档；夜间再交回浅粉 accent 保证可读。 */
+  color: #b25a1f;
+}
+
+:global(html[data-theme='night'] .poster__kicker) {
+  color: var(--accent);
+}
+
+.poster__heading {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.poster__tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  /* 撑满标题区宽度：导出（html-to-image）克隆时文字度量有细微差异，
+     若宽度等于 fit-content，第三个标签会被挤到第二行并被舞台盖住 */
+  align-self: stretch;
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.poster__tag {
+  padding: 3px 11px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ink-soft);
+}
+
+/* ---------- 单品拼贴舞台 ---------- */
+.poster__stage {
+  position: relative;
+  margin: 16px 0 0;
+  padding: 34px 20px 26px;
+  overflow: hidden;
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 90% at 15% 0%, var(--tint-honey-bg), transparent 60%),
+    radial-gradient(100% 90% at 95% 100%, var(--tint-clay-bg), transparent 62%),
+    var(--surface-2);
+}
+
+/* 舞台中央的一扇虚线拱窗：把拼贴收拢成「橱窗」的构图 */
+.poster__stage::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(72%, 440px);
+  height: 86%;
+  transform: translate(-50%, -50%);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 999px 999px 28px 28px / 62% 62% 28px 28px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.poster__tape {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 96px;
+  height: 22px;
+  transform: translateX(-50%) rotate(-2.5deg);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--glow) 72%, transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.poster__spark {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
+.poster__spark--a {
+  top: 28px;
+  left: 9%;
+  color: var(--accent);
+  opacity: 0.8;
+  transform: rotate(12deg);
+}
+
+.poster__spark--b {
+  right: 8%;
+  bottom: 30px;
+  width: 14px;
+  height: 14px;
+  color: var(--primary);
+  opacity: 0.5;
+  transform: rotate(-10deg);
+}
+
+.look {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px 14px;
+}
+
+.look-piece {
+  --w: 124px;
+  flex: none;
+  width: var(--w);
+}
+
+.look-piece--primary {
+  --w: 184px;
+}
+
+.look-piece--accent {
+  --w: 124px;
+}
+
+.look-piece--minor {
+  --w: 104px;
+}
+
+.poster__stage.is-sparse .look-piece--primary {
+  --w: 220px;
+}
+
+.poster__stage.is-sparse .look-piece--accent {
+  --w: 156px;
+}
+
+.poster__stage.is-sparse .look-piece--minor {
+  --w: 126px;
+}
+
+.look-piece:nth-child(odd) {
+  transform: rotate(-1.4deg);
+}
+
+.look-piece:nth-child(even) {
+  transform: rotate(1.6deg);
+}
+
+.look-piece__inner {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 6px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg-elevated);
+  box-shadow: 0 10px 24px -18px rgba(0, 0, 0, 0.35);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.look-piece__inner:hover {
+  border-color: var(--line-strong);
+  box-shadow: 0 16px 30px -18px rgba(0, 0, 0, 0.4);
+  transform: translateY(-2px);
+}
+
+.look-piece__inner.is-active {
+  border-color: var(--primary);
+  box-shadow:
+    0 0 0 2px var(--primary),
+    0 14px 26px -18px rgba(0, 0, 0, 0.4);
+}
+
+.look-piece__art {
+  position: relative;
+  display: block;
+}
+
+.look-piece__tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  /* 直接铺实色：舞台上有十来张卡片，每张角标都做 backdrop-filter 会让手机滚动时逐帧重算模糊 */
+  background: var(--bg-elevated);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.look-piece__cap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 0 2px;
+  text-align: center;
+}
+
+.look-piece__name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.look-piece--primary .look-piece__name {
+  font-size: 13px;
+}
+
+.look-piece__color {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.look-piece__color i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.poster__stage-hint {
+  position: relative;
+  z-index: 1;
+  margin-top: 14px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+/* ---------- 妆发配色 ---------- */
+.poster__label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.poster__palette {
+  margin-top: 20px;
+}
+
+.palette-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.palette-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.palette-chip i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--card);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.palette-chip em {
+  font-style: normal;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- 页脚：搭配码 ---------- */
+.poster__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--line);
+}
+
+.poster__foot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.poster__count {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.poster__code-toggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.poster__code-toggle:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.poster__code-toggle svg {
+  transition: transform 0.18s ease;
+}
+
+.poster__code-toggle svg.is-open {
+  transform: rotate(180deg);
+}
+
+.poster__code {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+.poster__disclaimer {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+  text-align: center;
+  opacity: 0.9;
+}
+
+/* ---------- 加载 / 失败 / 空搭配 ---------- */
+.poster__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 52px 16px 46px;
+  text-align: center;
+}
+
+.poster__state-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.poster__state-text {
+  max-width: 380px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.poster__spinner {
+  width: 26px;
+  height: 26px;
+  border: 2.5px solid var(--line-strong);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: poster-spin 0.9s linear infinite;
+}
+
+@keyframes poster-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.poster__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 42px 16px 34px;
+  text-align: center;
+}
+
+.poster__empty-art {
+  width: 128px;
+  height: 128px;
+  padding: 26px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 30px;
+  background: var(--surface-2);
+  color: var(--muted);
+  opacity: 0.8;
+  transform: rotate(-3deg);
+}
+
+.poster__empty-title {
+  margin-top: 20px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(22px, 2.6vw, 28px);
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+
+.poster__empty-text {
+  max-width: 340px;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+
+.poster__empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.poster__empty-actions .btn {
+  min-height: 44px;
+  padding: 0 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster__spinner {
+    animation-duration: 2.6s;
+  }
+
+  .look-piece__inner {
+    transition: none;
+  }
+
+  .look-piece__inner:hover {
+    transform: none;
+  }
+}
+
+/* ---------- 窄屏：舞台在上、衣橱在下 ---------- */
+@media (max-width: 1099px) {
+  .display {
+    max-width: 940px;
+  }
+
+  .room {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .room__stage,
+  .room__rail {
+    width: 100%;
+  }
+
+  .room__rail {
+    position: static;
+    max-height: none;
+  }
+}
+
+/* ---------- 小屏 ---------- */
+@media (max-width: 640px) {
+  .display {
+    padding: 18px calc(16px + var(--safe-right)) calc(44px + var(--safe-bottom)) calc(16px + var(--safe-left));
+  }
+
+  .display__actions {
+    width: 100%;
+  }
+
+  .display__actions .btn {
+    flex: 1 1 150px;
+    justify-content: center;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .poster {
+    margin-top: 18px;
+    padding: 22px 14px 20px;
+    border-radius: var(--r-lg);
+  }
+
+  .poster__top {
+    gap: 10px;
+  }
+
+  .poster__heading {
+    font-size: clamp(25px, 7vw, 31px);
+  }
+
+  .poster__tools {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .modes__btn {
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .poster__stamp {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  .poster__stage {
+    margin: 14px 0 0;
+    padding: 28px 12px 20px;
+    border-radius: 20px;
+  }
+
+  .poster__stage-hint {
+    margin-top: 12px;
+    font-size: 12px;
+  }
+
+  .look {
+    gap: 12px 10px;
+  }
+
+  .look-piece--primary,
+  .poster__stage.is-sparse .look-piece--primary {
+    --w: 148px;
+  }
+
+  .look-piece--accent,
+  .poster__stage.is-sparse .look-piece--accent {
+    --w: 106px;
+  }
+
+  .look-piece--minor,
+  .poster__stage.is-sparse .look-piece--minor {
+    --w: 92px;
+  }
+
+  .look-piece__inner {
+    padding: 5px 5px 8px;
+    border-radius: 17px;
+  }
+
+  .look-piece__name {
+    font-size: 12px;
+  }
+
+  .look-piece--primary .look-piece__name {
+    font-size: 13px;
+  }
+
+  .look-piece__tag {
+    top: 6px;
+    left: 6px;
+    padding: 1px 7px;
+    font-size: 12px;
+  }
+
+  .poster__tape {
+    width: 76px;
+    height: 18px;
+  }
+
+  .poster__palette {
+    margin-top: 18px;
+  }
+
+  .poster__code {
+    font-size: 12px;
+  }
+}
+
+/* 手机/窄屏：回到 V1.7 的视觉尺寸（顶部按钮 42px、2D/3D 开关 28px），热区用伪元素撑到 44px */
+@media (max-width: 859px) {
+  .display__actions .btn {
+    position: relative;
+    min-height: 42px;
+  }
+
+  .display__actions .btn::after {
+    content: '';
+    position: absolute;
+    inset: -1px -2px;
+    border-radius: inherit;
+  }
+
+  .modes__btn {
+    position: relative;
+  }
+
+  .modes__btn::after {
+    content: '';
+    position: absolute;
+    inset: -8px -2px;
+    border-radius: 999px;
+  }
+}
