@@ -19,6 +19,22 @@ import { decodeSuitCode, encodeSuitCode } from '../lib/suitCode';
 import { encodeOwnedCode } from '../lib/ownedCode';
 import { readOwnedIds, writeOwnedIds, type OwnedFilterMode } from '../lib/ownedStorage';
 import { parseWardrobeData } from '../lib/wardrobeData';
+import {
+  createEmptyClothingSelection,
+  createEmptyMakeupSelection,
+  createInitialFilters,
+  getClothingSlot,
+  getClothingTab,
+  isSuitItem,
+  matchesClothingFilters,
+  normalizeComponentName,
+} from '../lib/wardrobeSelectors';
+import {
+  MAX_CUSTOM_SUITS,
+  readCustomSuits,
+  writeCustomSuits,
+  type CustomSuit,
+} from '../lib/customSuitStorage';
 import { useToast } from '../composables/useToast';
 import {
   getBrowserStorage,
@@ -54,6 +70,20 @@ import {
   type WardrobeFilters,
   type WearableClothingItem,
 } from '../types';
+
+// 这些纯规则与自定义套装存档已搬到 src/lib，store 继续从原路径导出，旧引用无需改动
+export {
+  getClothingSlot,
+  getClothingTab,
+  isSuitItem,
+  matchesClothingFilters,
+  normalizeComponentName,
+} from '../lib/wardrobeSelectors';
+export {
+  CUSTOM_SUITS_STORAGE_KEY,
+  MAX_CUSTOM_SUITS,
+  type CustomSuit,
+} from '../lib/customSuitStorage';
 
 /** 数据加载器：返回待校验的原始 JSON；测试中可注入替身 */
 export type WardrobeLoader = () => Promise<unknown>;
@@ -92,24 +122,6 @@ export interface SuitOwnedInfo {
   readonly complete: boolean;
 }
 
-/** 判断一件服饰条目是不是套装定义 */
-export function isSuitItem(item: ClothingItem): item is SuitItem {
-  return item.category === 'suit';
-}
-
-/** 散件所属的顶层浏览分类：饰品归到 accessory，其余就是自身 category */
-export function getClothingTab(item: WearableClothingItem): ClothingTab {
-  return item.category === 'accessory' ? 'accessory' : item.category;
-}
-
-/**
- * 套组组件名归一化：bwiki 的组件清单里妆发写作「发型：寻梦星团长发」「瞳型：…」，
- * 而妆发物品自身的名称不带前缀，所以去掉「发型：/ 瞳型：/ 眉型：」前缀后再匹配。
- */
-export function normalizeComponentName(name: string): string {
-  return name.replace(/^(?:发型|瞳型|眉型)[：:]\s*/, '').trim();
-}
-
 /** 默认加载器：fetch 静态 JSON，HTTP 状态非 2xx 时抛出带状态码的错误 */
 async function defaultLoader(): Promise<unknown> {
   const response = await fetch(wardrobeDataUrl);
@@ -117,110 +129,6 @@ async function defaultLoader(): Promise<unknown> {
     throw new Error(`加载服饰数据失败：HTTP ${response.status}`);
   }
   return response.json();
-}
-
-/**
- * 计算某件散件服饰落在哪个槽位。
- * 饰品按 accessorySlot 拆分为 5 个独立槽位（头 / 面 / 耳 / 背 / 手持）；其余服饰一个 category 对应一个槽位。
- */
-export function getClothingSlot(item: WearableClothingItem): ClothingSlot {
-  return item.category === 'accessory' ? `accessory:${item.accessorySlot}` : item.category;
-}
-
-/**
- * 判断一件服饰是否命中当前筛选条件。
- * - 每个维度内部多选为 OR（命中任一即通过）；
- * - 维度之间为 AND（所有维度都要通过）；
- * - 某维度为空数组表示不限。
- * 风格：物品的 styles 与所选风格有交集即可；尺码：物品可穿的 availableSizes 与所选尺码有交集即可。
- */
-export function matchesClothingFilters(item: WearableClothingItem, filters: WardrobeFilters): boolean {
-  const styleOk =
-    filters.styles.length === 0 || item.styles.some((style) => filters.styles.includes(style));
-  const sourceOk =
-    filters.sources.length === 0 || filters.sources.includes(item.source);
-  const sizeOk =
-    filters.sizes.length === 0 ||
-    item.availableSizes.some((size) => filters.sizes.includes(size));
-  return styleOk && sourceOk && sizeOk;
-}
-
-function createInitialFilters(): WardrobeFilters {
-  return { styles: [], sources: [], sizes: [] };
-}
-
-/** 空搭配：每个槽位都是 null，key 的顺序即 CLOTHING_SLOT_ORDER */
-function createEmptyClothingSelection(): Record<ClothingSlot, string | null> {
-  return {
-    top: null,
-    bottom: null,
-    onepiece: null,
-    socks: null,
-    shoes: null,
-    'accessory:head': null,
-    'accessory:face': null,
-    'accessory:ear': null,
-    'accessory:back': null,
-    'accessory:hand': null,
-    'accessory:held': null,
-  };
-}
-
-function createEmptyMakeupSelection(): Record<MakeupKind, MakeupChoice | null> {
-  return { hair: null, brow: null, eye: null };
-}
-
-/** 玩家手动保存的自定义套装（名称 + 当时的完整搭配快照） */
-export interface CustomSuit {
-  readonly id: string;
-  readonly name: string;
-  readonly createdAt: number;
-  readonly snapshot: OutfitSnapshot;
-}
-
-/** 自定义套装的本地存档 key（与当前搭配存档分开，互不影响） */
-export const CUSTOM_SUITS_STORAGE_KEY = 'xgyc.customsuits.v1';
-
-/** 自定义套装数量上限，避免本地存档无限增长 */
-export const MAX_CUSTOM_SUITS = 30;
-
-function isCustomSuitShape(value: unknown): value is CustomSuit {
-  if (typeof value !== 'object' || value === null) return false;
-  const candidate = value as Record<string, unknown>;
-  return (
-    typeof candidate['id'] === 'string' &&
-    candidate['id'].length > 0 &&
-    typeof candidate['name'] === 'string' &&
-    typeof candidate['createdAt'] === 'number' &&
-    isOutfitSnapshotShape(candidate['snapshot'])
-  );
-}
-
-/** 从 localStorage 读取自定义套装；损坏或不可用时返回空数组，绝不让页面崩掉 */
-function readCustomSuits(): CustomSuit[] {
-  const storage = getBrowserStorage();
-  if (storage === null) return [];
-  try {
-    const raw = storage.getItem(CUSTOM_SUITS_STORAGE_KEY);
-    if (raw === null || raw === '') return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (typeof parsed !== 'object' || parsed === null) return [];
-    const wrapper = parsed as Record<string, unknown>;
-    if (wrapper['version'] !== 1 || !Array.isArray(wrapper['suits'])) return [];
-    return (wrapper['suits'] as unknown[]).filter(isCustomSuitShape).slice(0, MAX_CUSTOM_SUITS);
-  } catch {
-    return [];
-  }
-}
-
-function writeCustomSuits(list: readonly CustomSuit[]): void {
-  const storage = getBrowserStorage();
-  if (storage === null) return;
-  try {
-    storage.setItem(CUSTOM_SUITS_STORAGE_KEY, JSON.stringify({ version: 1, suits: list }));
-  } catch {
-    // 存储不可用 / 配额已满时静默降级，不影响当前会话
-  }
 }
 
 /** 返回 [0, length) 范围内的随机下标（注入 random 便于测试） */

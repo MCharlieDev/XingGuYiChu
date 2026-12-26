@@ -1,0 +1,278 @@
+/* ---------- 部位分类横条（仿 bwiki：深底 + 图标 + 数量 + 黄底激活） ---------- */
+.catbar-wrap {
+  position: relative;
+  /* 深色分类条与其两侧渐隐共用的底色（星夜主题由下方 :global 覆盖） */
+  --catbar-fade-color: #3b332e;
+  margin-bottom: 16px;
+}
+
+.catbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 2px;
+  padding: 8px 10px;
+  border-radius: 22px;
+  background: var(--catbar-fade-color);
+  box-shadow: var(--shadow-xs);
+}
+
+/* 窄屏横向滑动时，右缘渐隐提示「右边还有页签」 */
+.catbar__fade {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: block;
+  width: 46px;
+  border-radius: 0 22px 22px 0;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--catbar-fade-color) 0%, transparent),
+    var(--catbar-fade-color) 70%
+  );
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.catbar-wrap.has-more .catbar__fade:not(.catbar__fade--left) {
+  opacity: 1;
+}
+
+.catbar__fade--left {
+  right: auto;
+  left: 0;
+  border-radius: 22px 0 0 22px;
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--catbar-fade-color) 0%, transparent),
+    var(--catbar-fade-color) 70%
+  );
+}
+
+.catbar-wrap.has-left .catbar__fade--left {
+  opacity: 1;
+}
+
+:global(html[data-theme='night'] .catbar-wrap) {
+  --catbar-fade-color: #262247;
+}
+
+:global(html[data-theme='night'] .catbar) {
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.cat-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  color: #f3e7d5;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.cat-tab:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.cat-tab__icon {
+  display: inline-block;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  opacity: 0.92;
+}
+
+.cat-tab__count {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+
+.cat-tab.is-active {
+  background: #f2d27a;
+  color: #3b2c14;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+}
+
+.cat-tab.is-active .cat-tab__count {
+  opacity: 0.8;
+}
+
+/* ---------- 饰品细分部位条（头饰 / 面饰 / 耳饰 / 背饰 / 手饰 / 手持物） ---------- */
+.accbar-wrap {
+  position: relative;
+  --accbar-fade-color: color-mix(in srgb, var(--surface-2) 55%, var(--card));
+  margin-bottom: 10px;
+}
+
+.accbar {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px 11px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 18px;
+  background: var(--accbar-fade-color);
+}
+
+/* 窄屏横向滑动时，两侧渐隐提示「那边还有细分选项」 */
+.accbar__fade {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: block;
+  width: 42px;
+  border-radius: 0 18px 18px 0;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--accbar-fade-color) 0%, transparent),
+    var(--accbar-fade-color) 72%
+  );
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.accbar-wrap.has-more .accbar__fade:not(.accbar__fade--left) {
+  opacity: 1;
+}
+
+.accbar__fade--left {
+  right: auto;
+  left: 0;
+  border-radius: 18px 0 0 18px;
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--accbar-fade-color) 0%, transparent),
+    var(--accbar-fade-color) 72%
+  );
+}
+
+.accbar-wrap.has-left .accbar__fade--left {
+  opacity: 1;
+}
+
+.accbar__label {
+  flex: none;
+  width: 54px;
+  padding-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.accbar__opts {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.acc-chip {
+  height: 30px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.acc-chip:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.acc-chip.is-active {
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+/* ---------- 颜色筛选条（与饰品细分条同款） ---------- */
+.colorbar-wrap {
+  margin-top: -2px;
+}
+
+/* 颜色行在所有宽度下都只占一行、横向滑动（16 个标签不换行撑高页面） */
+.colorbar {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 36px 8px 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.colorbar::-webkit-scrollbar {
+  display: none;
+}
+
+.colorbar .accbar__label {
+  width: auto;
+  padding-top: 0;
+}
+
+.colorbar__opts {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+.colorbar .acc-chip {
+  flex: 0 0 auto;
+  position: relative;
+}
+
+.color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 11px;
+}
+
+.color-chip__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+:global(html[data-theme='night'] .cat-tab) {
+  color: #e6e0f7;
+}
+
+:global(html[data-theme='night'] .cat-tab:hover) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+:global(html[data-theme='night'] .cat-tab.is-active) {
+  background: var(--primary);
+  color: var(--on-primary);
+}

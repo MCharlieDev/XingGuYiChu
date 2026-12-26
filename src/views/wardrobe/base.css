@@ -1,0 +1,160 @@
+.wardrobe-page {
+  min-height: 100dvh;
+  background-color: var(--bg);
+}
+
+.workspace {
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: clamp(18px, 2.4vw, 28px) calc(clamp(16px, 2.8vw, 32px) + var(--safe-right))
+    calc(48px + var(--safe-bottom)) calc(clamp(16px, 2.8vw, 32px) + var(--safe-left));
+}
+
+/* ---------- 页头 ---------- */
+.workspace__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 20px;
+  margin-bottom: clamp(14px, 1.8vw, 20px);
+}
+
+.workspace__titles {
+  min-width: 0;
+  max-width: 720px;
+}
+
+.workspace__eyebrow {
+  margin-bottom: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: var(--muted);
+}
+
+.workspace__title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(26px, 2.8vw, 34px);
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+
+.workspace__lead {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.search {
+  position: relative;
+  display: flex;
+  flex: 0 1 300px;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 300px);
+  height: 46px;
+  padding: 0 12px 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.search:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+.search.is-disabled {
+  opacity: 0.55;
+}
+
+.search > svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.search__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.search__input:focus-visible {
+  outline: none;
+}
+
+.search__input::placeholder {
+  color: var(--muted);
+}
+
+.search__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search__clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.search__clear:hover {
+  color: var(--ink);
+}
+
+/* ---------- 两栏：列表 + 我的搭配 ---------- */
+.workspace__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 308px;
+  gap: clamp(16px, 1.8vw, 24px);
+  align-items: start;
+}
+
+.workspace__outfit {
+  position: sticky;
+  top: calc(var(--header-total) + 16px);
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--header-total) - 32px);
+  min-height: 380px;
+  padding: 17px 15px 16px;
+  overflow: hidden;
+}
+
+/* 面板独立滚动：先让 .outfit 根节点收缩进固定高度的侧栏，再只滚它的中间内容，页面不跟着动 */
+.workspace__outfit :deep(.outfit) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.workspace__outfit :deep(.outfit__body) {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-right: -5px;
+  padding-right: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.workspace__main {
+  min-width: 0;
+}

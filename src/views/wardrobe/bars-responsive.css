@@ -1,0 +1,95 @@
+/* ---------- 筛选导航区（WardrobeFilterBars）的窄屏规则 ---------- */
+@media (max-width: 859px) {
+  .catbar {
+    flex-wrap: nowrap;
+        padding-right: 38px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+  }
+
+  .catbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .accbar {
+    flex-wrap: nowrap;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 36px 8px 12px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+  }
+
+  .accbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .accbar__label {
+    width: auto;
+        padding-top: 0;
+  }
+
+  .accbar__opts {
+    flex: 0 0 auto;
+        flex-wrap: nowrap;
+  }
+
+  .acc-chip {
+    flex: 0 0 auto;
+        position: relative;
+  }
+
+  .acc-chip::after {
+    content: '';
+        position: absolute;
+        inset: -8px -2px;
+        border-radius: 999px;
+  }
+
+  .cat-tab {
+    flex: 0 0 auto;
+        position: relative;
+  }
+
+  .cat-tab::after {
+    content: '';
+        position: absolute;
+        inset: -4px -2px;
+        border-radius: 999px;
+  }
+
+  .fbar {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .catbar {
+    padding: 7px 36px 7px 8px;
+        border-radius: 18px;
+  }
+
+  .cat-tab {
+    height: 34px;
+        gap: 5px;
+        padding: 0 10px;
+        font-size: 13px;
+  }
+
+  .cat-tab::after {
+    inset: -5px -2px;
+  }
+
+  .cat-tab__icon {
+    width: 15px;
+        height: 15px;
+  }
+
+  .accbar {
+    padding: 7px 34px 7px 10px;
+  }
+}

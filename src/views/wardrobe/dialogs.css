@@ -1,0 +1,45 @@
+/* ---------- 手机 dock ---------- */
+.dock {
+  display: none;
+}
+
+/* ---------- 对话框内补充 ---------- */
+.filter-foot__reset {
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 18px;
+  font-size: 13px;
+}
+
+.filter-foot__done {
+  flex: 1 1 auto;
+  height: 44px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--ink-soft);
+}
+
+.confirm strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.confirm__cancel {
+  height: 42px;
+  padding: 0 20px;
+  font-size: 13px;
+}
+
+.confirm__ok {
+  height: 42px;
+  padding: 0 22px;
+  font-size: 13px;
+}

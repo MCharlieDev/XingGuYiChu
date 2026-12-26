@@ -1,0 +1,104 @@
+/* ---------- 页签内筛选条 ---------- */
+.fbar {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 12px;
+  padding: 11px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--shadow-xs);
+}
+
+.fbar__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fbar__label {
+  flex: none;
+  width: 54px;
+  padding-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.fbar__opts {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.chip-btn {
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.chip-btn:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.chip-btn.is-active {
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+/* 折叠的「获取途径」：与选项文字左缘对齐的小按钮 */
+.fbar__toggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  height: 28px;
+  margin-left: 64px;
+  padding: 0;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  transition: color 0.18s ease;
+}
+
+.fbar__toggle:hover {
+  color: color-mix(in srgb, var(--primary) 78%, var(--ink));
+}
+
+.fbar__toggle svg {
+  transition: transform 0.18s ease;
+}
+
+.fbar__toggle svg.is-open {
+  transform: rotate(180deg);
+}
+
+.fbar__toggle-count {
+  margin-left: 2px;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
