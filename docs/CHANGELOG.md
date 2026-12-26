@@ -1,6 +1,14 @@
 # 版本记录 · 星谷衣橱
 
-> 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.2.0 及更早的版本说明与历史验收档案，供追溯。
+> 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.3.0 及更早的版本说明与历史验收档案，供追溯。
+
+## V1.3.0 · 马卡龙「星球衣架」图标上线与首页联动（2026-12-26）
+
+- **正式应用图标**：采用衣架改色提案 01「海盐奶蓝」（`#DCEFF7` → `#A9CFE5`，描边 `#6A9AB8`；星球 / 星环 / 背景不变）。`design/icon/xinggu-yichu-icon.svg`（主稿）、`xinggu-yichu-icon-maskable.svg`、`preview.html` / `preview.png` 与 `exports/*` 更新为海盐奶蓝版；`public/favicon.svg`、`pwa-192x192.png`、`pwa-512x512.png`、`pwa-maskable-512x512.png`、`apple-touch-icon.png` 同步替换（PWA manifest 与文件名不变）。
+- **顶栏品牌标**：`SiteHeader.vue` 的 `.brand__mark` 由旧绿拱窗内联 SVG 改为 `<img>` 引用 `BASE_URL + favicon.svg`，与页签 / PWA 图标共用同一份稿；补 `object-fit` 与一点 `drop-shadow`，让淡彩边缘在顶栏里立得起来。
+- **首页联动**：`WindowScene.vue` 保留原窗景、晾衣绳、窗帘与奶油小裙子，在左侧（原粉色小上衣）的位置挂上一只简笔画「星球衣架」（吊绳 + 香芋紫小星球 + 奶油黄星环 + 海盐蓝细线衣架 + 中间小星）；颜色走 CSS 变量（`--ws-hanger-line / --ws-planet-fill / --ws-planet-line / --ws-ring / --ws-star`），夜间主题自动换成夜色版。删除了原来的粉色小上衣。
+- **设计档案**：`design/icon/README.md` 重写为正式版（海盐奶蓝色卡、已接入位置表、改图流程、改色提案状态）；`design/icon/proposals/index.html` 与 `preview.html` 的文案 / 色卡更新（01 标为已选定）；`proposals/overview.png` 重拍。README 的 9 张截图换成新图标版本的 `docs/screenshots/01..09*.png`（含新窗景 / 新顶栏 / 新图标）。
+- **验证**：`npm run typecheck` 通过；Vitest **9 个文件、173 个用例**全绿；`npm run build` 通过（预缓存 47 个独立文件，约 1051 KiB）；`npm run pack:dist` → `release/xinggu-yichu-v1.3.0.zip`（420.2 KB，只含 dist）；`.research/pwa-check.mjs` **30/30**、`.research/v12.mjs` **68/68**、`.research/v11.mjs` **120/120** 在图标 / 窗景改动后回归通过；真实页面截图核对首页窗景日 / 夜、顶栏 27–30px 品牌标与桌面 / 手机无横向溢出。
 
 ## V1.2.0 · 星光小站直达与本套服装清单（2026-12-26）
 

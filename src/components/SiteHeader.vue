@@ -5,6 +5,8 @@ import { useRoute } from 'vue-router';
 import ThemeToggle from './ThemeToggle.vue';
 
 const route = useRoute();
+/** 正式应用图标（public/favicon.svg）兼作顶栏品牌标：与应用图标、PWA 图标共用同一份稿 */
+const brandMarkSrc = `${import.meta.env.BASE_URL}favicon.svg`;
 
 const inWardrobe = computed(() => route.path.startsWith('/wardrobe'));
 const inWiki = computed(() => route.path.startsWith('/wiki'));
@@ -16,12 +18,7 @@ const inDisplay = computed(() => route.path.startsWith('/display'));
     <div class="site-header__inner">
       <RouterLink class="brand" to="/" aria-label="星谷衣橱 · 回到首页">
         <span class="brand__mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="none">
-            <rect x="1.5" y="1.5" width="29" height="29" rx="9.5" fill="var(--primary)" />
-            <path d="M10.5 23.5V14.5a5.5 5.5 0 0 1 11 0v9Z" fill="var(--on-primary)" opacity="0.94" />
-            <path d="M16 10v13.5M10.8 17.4h10.4" stroke="var(--primary)" stroke-width="1.6" stroke-linecap="round" />
-            <circle cx="24.6" cy="8.2" r="1.5" fill="var(--glow)" />
-          </svg>
+          <img class="brand__img" :src="brandMarkSrc" alt="" width="30" height="30" draggable="false" />
         </span>
         <span class="brand__name">星谷衣橱</span>
       </RouterLink>
@@ -83,6 +80,16 @@ const inDisplay = computed(() => route.path.startsWith('/display'));
   width: 30px;
   height: 30px;
   flex: none;
+}
+
+.brand__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  /* 马卡龙底色的边缘很淡，加一点投影让它在顶栏里立起来 */
+  filter: drop-shadow(0 1px 1.5px rgba(72, 56, 34, 0.22));
 }
 
 .brand__name {

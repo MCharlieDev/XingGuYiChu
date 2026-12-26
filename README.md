@@ -12,7 +12,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-7-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
 
-**v1.2.0 · 星光小站直达与本套服装清单**
+**v1.3.0 · 马卡龙星球衣架新图标与首页联动**
 
 </div>
 
@@ -51,6 +51,7 @@
 
 ## 可以做什么
 
+- **新应用图标（V1.3）** — 马卡龙「星球衣架」：香芋紫星球带上奶油黄星环，悬在雾面海盐奶蓝的衣架上。`favicon.svg`、PWA 192 / 512 / maskable、apple-touch-icon 与内页顶栏品牌标已全部换新；首页「星谷的窗」窗景里也挂上了一只简笔画版星球衣架（日夜自动换色），与图标呼应。源文件、色卡与四款衣架改色提案在 [`design/icon/`](design/icon/README.md)。
 - **730 条真实数据** — 670 件服饰（含 37 套套装）+ 60 项妆发（头发 29 / 眉毛 8 / 眼睛 23），数据来自星布谷地 bwiki。
 - **散件与套装分开逛** — 散件有六个部位页签（上装 135 · 下装 103 · 连体衣 53 · 袜子 58 · 鞋子 79 · 饰品 205）；套装分「游戏 / 社区 / 自定义」三组，支持整套穿上、补全、脱下，也能把当前搭配存成自定义套装。
 - **自定义套装可导出 / 导入** — 套装页「自定义套装」新增「导出」「导入套装」：导出得到带校验值的 `XGYSUIT1` 套装码（只含这一套的名称与内层 `XGYG2` 搭配码，不包含账号信息）；导入会先校验版本、校验值与物品数据，只加入自定义套装列表，不会替换当前搭配。
@@ -110,14 +111,14 @@
 
 - **插件**：`vite-plugin-pwa@2`（Workbox `generateSW`），配置在 `vite.config.ts`。
 - **Web App Manifest**（构建时生成 `manifest.webmanifest`）：`name = 星谷衣橱 · 星布谷地搭配手帐`、`short_name = 星谷衣橱`、`display = standalone`、`start_url / scope = ./`、`theme_color / background_color = #fbf5ea`；图标 `pwa-192x192.png`、`pwa-512x512.png` 与可裁切的 `pwa-maskable-512x512.png`（外加 `apple-touch-icon.png` 180、`favicon.svg`）；`shortcuts` 三项直达搭配工作区 / 图鉴查询 / 试衣间。
-- **Service Worker**（`dist/sw.js` + `dist/workbox-*.js`）：`registerType: 'prompt'`，预缓存 `js / css / html / svg / png / ico / webmanifest / json` 共 46 个独立文件（约 870 KiB，含 730 条数据的 `wardrobe` JSON；V1.0.x 时为 42 个）；`navigateFallback: 'index.html'`；`cleanupOutdatedCaches`；bwiki 物品图走 `CacheFirst` 运行时缓存（`xgyc-bwiki-images`，最多 400 张 / 30 天，状态 0 与 200 可缓存）。
+- **Service Worker**（`dist/sw.js` + `dist/workbox-*.js`）：`registerType: 'prompt'`，预缓存 `js / css / html / svg / png / ico / webmanifest / json` 共 47 个独立文件（约 1051 KiB，含 730 条数据的 `wardrobe` JSON；V1.0.x 时为 42 个）；`navigateFallback: 'index.html'`；`cleanupOutdatedCaches`；bwiki 物品图走 `CacheFirst` 运行时缓存（`xgyc-bwiki-images`，最多 400 张 / 30 天，状态 0 与 200 可缓存）。
 - **更新与安装 UI**：`PwaUpdateToast.vue` 使用 `virtual:pwa-register/vue` 的 `useRegisterSW`——`offlineReady` 时提示「已缓存全部内容，断网也能用」；`needRefresh` 时显示「发现新版本 · 立即更新」；定时（1 小时）向 SW 检查更新。`PwaInstall.vue` 监听 `beforeinstallprompt` / `appinstalled`，在首页显示「安装到桌面」按钮；iOS Safari 无法监听安装事件时改为显示「分享 → 添加到主屏幕」的文字提示；已以 standalone 方式运行时不显示。
 - **主题色联动**：`useTheme.ts` 在切换晨光 / 星夜时同步 `<meta name="theme-color">`（`#fbf5ea` ↔ `#14122b`），并保留首屏前内联脚本防闪屏。
 - **离线能力验收**（`.research/pwa-check.mjs`，30/30）：在把 `dist/` 挂到 `/XingGuYiChu/` 的本地静态服务器上，真实 Chrome 检查 manifest 与图标、SW 注册 / scope / 激活、预缓存、刷新后接管、**断网刷新仍能打开首页并读取 730 条数据**、离线进入工作区与试衣间、安装按钮出现与 `prompt()` 调用、可安装性诊断（持久化 profile 下 0 错误）；并已在线上 <https://mcharliedev.github.io/XingGuYiChu/> 实测 SW 激活、离线刷新与工作区加载。`pwa-check.mjs` 与 `pwa-install-test.mjs` 属于 `.research/` 验收脚本，未入库。
 
 ## 发布与 GitHub Pages
 
-- **版本**：`package.json` 为 `1.2.0`；GitHub Release `v1.2.0` 附最新发布压缩包 [`xinggu-yichu-v1.2.0.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.2.0/xinggu-yichu-v1.2.0.zip)（**只含构建产物**，zip 根目录直接是 `index.html` + `assets/`）。v1.2.0 新增「星光小站直达」（工作区翻面卡 / 图鉴详情 / 试衣间「本套服装」清单三个入口，仅「格连商店购买」且非 TapTap 客户端 / 不兼容宿主环境可见）与试衣间「本套服装」清单弹窗。上一版 v1.1.1 修复了详情页误显示「图鉴里没有这一件」兜底卡的问题（`v-else` 在 v1.1.0 因中间插入确认弹窗而挂错条件链）；v1.1.0 新增已拥有清单 / `XGYG3` 拥有码 / 颜色筛选 / 翻面卡片 / 搭配卡预览层（见上）。历史：v1.0.3 修复了 360dp 设备在 WebView 100% 缩放（内容区约 328px）时散件 / 图鉴网格掉成单列的问题：列数改为按容器宽度自适应（<520px 时最小卡宽按 148px 估算并保证 ≥280px 宽时至少 2 列，320px 宽也不溢出）。调试版同规格打包见 [v1.0.2 的调试附件](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.2)。
+- **版本**：`package.json` 为 `1.3.0`；GitHub Release `v1.3.0` 附最新发布压缩包 [`xinggu-yichu-v1.3.0.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.3.0/xinggu-yichu-v1.3.0.zip)（**只含构建产物**，zip 根目录直接是 `index.html` + `assets/`）。v1.3.0 上新马卡龙「星球衣架」应用图标（衣架为海盐奶蓝，星球 / 星环 / 背景不变）：`public/` 的 favicon、PWA 192 / 512 / maskable、apple-touch-icon 与内页顶栏品牌标同步换新，首页「星谷的窗」窗景新增简笔画版星球衣架（夜间自动换色）与图标联动；设计源文件与四款改色提案见 [`design/icon/`](design/icon/README.md)。上一版 v1.2.0 新增「星光小站直达」（工作区翻面卡 / 图鉴详情 / 试衣间「本套服装」清单三个入口，仅「格连商店购买」且非 TapTap 客户端 / 不兼容宿主环境可见）与试衣间「本套服装」清单弹窗。上一版 v1.1.1 修复了详情页误显示「图鉴里没有这一件」兜底卡的问题（`v-else` 在 v1.1.0 因中间插入确认弹窗而挂错条件链）；v1.1.0 新增已拥有清单 / `XGYG3` 拥有码 / 颜色筛选 / 翻面卡片 / 搭配卡预览层（见上）。历史：v1.0.3 修复了 360dp 设备在 WebView 100% 缩放（内容区约 328px）时散件 / 图鉴网格掉成单列的问题：列数改为按容器宽度自适应（<520px 时最小卡宽按 148px 估算并保证 ≥280px 宽时至少 2 列，320px 宽也不溢出）。调试版同规格打包见 [v1.0.2 的调试附件](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.2)。
 - **打包规格（自 2026-12-20 起，只打构建产物）**：上传给 TapTap 等平台的 zip 根目录直接是 `dist/` 的内容——`index.html`、`assets/`、`manifest.webmanifest`、`sw.js`、图标等，**不再包含仓库源码**。仓库根的 `index.html` 是 Vite 开发入口（`<script type="module" src="/src/main.ts">`），被平台当作静态入口加载时会白屏并报「资源加载失败：…/src/main.ts」。历史那种「源码 + `dist/`」的整仓包已废弃。
   - 一键打包：`npm run build && npm run pack:dist` → `release/xinggu-yichu-<version>.zip`；可用 `npm run pack:dist -- --out release/<name>.zip` 指定文件名。脚本 `scripts/pack-dist.mjs` 使用 `fflate`，会校验 `dist/index.html` 不再引用 `/src/main.ts`，并拒绝打包空的 / 不完整的 `dist/`。
   - 调试版也按同样规格打包（`debug/vconsole` 分支的 `dist/` 根目录含 `debug/vconsole.min.js`），不并入主链。
@@ -141,6 +142,7 @@
 │  ├─ build-data.mjs        # 解析缓存 → src/data/wardrobe.json
 │  └─ pack-dist.mjs         # 发布打包：只把 dist/ 打成 zip（根目录即 index.html）
 ├─ public/                   # favicon.svg / pwa-192 / pwa-512 / maskable / apple-touch-icon
+├─ design/icon/              # 应用图标源文件（海盐奶蓝版 SVG / 导出 PNG / 预览页 / proposals 改色提案）
 ├─ docs/
 │  ├─ screenshots/           # README 介绍截图（9 张）
 │  └─ CHANGELOG.md           # 版本记录与历史验收档案
@@ -535,11 +537,11 @@ XGYG3.<base64url(type:1 字节 + bitset:447 字节 + fnv1a32:4 字节，无填�
 
 ## 测试与验证
 
-| 检查 | 结果（V1.2.0） |
+| 检查 | 结果（V1.3.0） |
 | --- | --- |
 | `npm run typecheck` | 通过（`vue-tsc --noEmit` 无输出） |
 | `npm run test` | **9 个测试文件，173 个用例全部通过**（`wardrobe.spec.ts` 51 + `interfaceState.spec.ts` 20 + `owned.spec.ts` 27 + `itemVisuals.spec.ts` 11 + `lookStage.spec.ts` 6 + `wikiData.spec.ts` 6 + `suitFlow.spec.ts` 7 + `v17.spec.ts` 22 + `xingguangStation.spec.ts` 23） |
-| `npm run build` | 通过；VitePWA `generateSW` 生成 `sw.js` + `workbox-*.js`，预缓存 46 个独立文件（约 870 KiB，含 730 条数据 JSON） |
+| `npm run build` | 通过；VitePWA `generateSW` 生成 `sw.js` + `workbox-*.js`，预缓存 47 个独立文件（约 1051 KiB，含 730 条数据 JSON） |
 | 单元测试覆盖 | 类型与数据校验、Pinia 筛选 / 选择 / 存档 / 分享码编解码（XGYG2 + 旧 XGYG1）、套装拆件穿戴、图鉴查询、随机一套与自定义套装、`XGYSUIT1` 套装码导出 / 导入校验、图层顺序；**V1.1 新增** `XGYG3` 拥有码编解码与校验（空清单固定长 / 单件与 693 件全集往返 / 被篡改或错 type 拒绝）、`ownedStorage` 读写容错、拥有状态筛选（工作区 + 图鉴、套装只算整套拥有）、颜色筛选（单选 / 再点取消 / 多色命中 / 与其它条件 AND / 空态）、`posterExport` 文件名 / 下载能力判定；**V1.2 新增** `xingguangStation.spec.ts` 23 例：仅「格连商店购买」可生成链接、URL 编码（空格 / 斜杠 / 中文）、三个入口的展示条件、TapTap UA / `window.tap` / 企业微信等宿主隐藏、无兼容浏览器时隐藏、`rel="noopener noreferrer"` 语义（链接渲染由 E2E 覆盖） |
 | 浏览器验收（`.research/`） | **V1.2 `v12.mjs` 68/68**（星光小站 3 个入口：工作区翻面卡 / 图鉴详情 / 试衣间「本套服装」清单；只对格连商店购买出现 + `target=_blank` / `rel` 正确 + 新标签页打开；TapTap UA、`window.tap`、企业微信内置浏览器等宿主下三入口全部隐藏；无入口不留分隔线；试衣间「服装列表」按钮、桌面弹窗 / 手机抽屉、数量与空态、已选与妆发顺序、换装后实时更新、Esc 关闭 / 滚动锁定 / 焦点回归；夜间主题与无横向溢出；旧版全量回归）。**V1.1 `v11.mjs` 120/120** 仍全绿（含详情页不误显示兜底卡的 2 条回归断言；拥有码 / 拥有清单面板 / 合并替换 / 备份并清空 / 首页拥有码导入 / 翻面与已拥有徽标 / 颜色筛选与手机筛选抽屉 / 套装三态与取消整套确认 / 套装组件卡片 / 从工作区进详情并恢复滚动 / 搭配卡预览层：真实 img、长按提示、Web Share 可用 / 不可用、下载 fallback、全屏兜底、文件名校验）；回归仍全绿：`display-check.mjs` 21/21（试衣间舞台）、`perf-check.mjs` 20/20（列表高度稳定、overscan、手机端合成开销）、`v181-check.mjs` 56/56（手机尺寸 / 热区 / 行距 / 底部遮挡）、`suitcode-check.mjs` 14/14（套装码导出 / 导入 / 错误提示）。旧 `share-check.mjs`、`v17.mjs` 中「保存图片即直接下载」的断言属于 V1.0 行为，V1.1 起已由 `v11.mjs` 的预览层断言替代（旧脚本不再适用） |
 | 线上验证 | <https://mcharliedev.github.io/XingGuYiChu/>：首页渲染、730 条数据加载、manifest 可访问、Service Worker 激活并接管、断网刷新首页与工作区均可打开、无页面报错 |
@@ -568,8 +570,9 @@ XGYG3.<base64url(type:1 字节 + bitset:447 字节 + fnv1a32:4 字节，无填�
 
 ## 版本记录
 
-- 当前版本：**v1.2.0**（2026-12-26）—— 新增「星光小站直达」：获取途径为格连商店购买的服饰在工作区翻面卡片背面、图鉴详情页动作按钮下方、试衣间「本套服装」清单里多一个「去星光小站搜 ↗」入口（按物品名拼 `https://xbgd.sanha2333.cn/trade/shop?q=物品名`，新标签页打开）；TapTap 宿主（`window.tap` / UA / 域名 / referrer）与部分内置 WebView 下入口整块隐藏。试衣间衣橱栏新增「服装列表」按钮与「本套服装」弹窗（列出当前已穿服饰、槽位、缩略图与链接，手机底部抽屉、空态、实时更新）。修复未翻面的工作区卡片背面撑高导致移动端虚拟网格滚动时文档高度漂移的问题，以及 `ModalDialog` 在手机抽屉 `stickyFoot` 下底栏渐隐层溢出 4px 的问题。
-- 上一版：**v1.1.1**（2026-12-26）—— 修复 v1.1.0 详情页误显示「图鉴里没有这一件」兜底卡的问题（仅当编号不在当前数据里才显示）。包含 v1.1.0 全部功能：已拥有清单（693 件可标、工作区与图鉴按拥有状态筛选、翻面卡片标记、全部图鉴详情页拥有入口、套装组件卡片与整套三态 / 取消确认、`XGYG3` 拥有码导入导出、拥有清单面板的「合并 / 替换」导入与「备份并清空」重置、首页拥有码分流）；工作区颜色筛选条（15 个固定标签、Android / iOS 横滑渐隐、多色命中与空态）；试衣间「保存图片」改为 2x PNG 预览层（真实 `<img>`、长按提示、Web Share 可用时显示分享、下载 / 新窗口 / 全屏截图三级兜底、带时间的文件名）。
+- 当前版本：**v1.3.0**（2026-12-26）—— 新应用图标「马卡龙星球衣架（海盐奶蓝）」：衣架从草莓粉换成雾面海盐蓝（`#DCEFF7` → `#A9CFE5`，描边 `#6A9AB8`），星球 / 星环 / 背景不变；`public/` 下 `favicon.svg`、PWA 192 / 512 / maskable、`apple-touch-icon.png` 全部替换，内页顶栏品牌标改用同一份 `favicon.svg`（加淡投影）；首页「星谷的窗」窗景左侧的粉色上衣换成简笔画星球衣架（衣架 / 星球 / 星环 / 小星走 CSS 变量，日 / 夜自动换色），右侧奶油小裙子保留。原稿、改色提案与导出物都在 [`design/icon/`](design/icon/README.md)。
+- 上一版：**v1.2.0**（2026-12-26）—— 新增「星光小站直达」：获取途径为格连商店购买的服饰在工作区翻面卡片背面、图鉴详情页动作按钮下方、试衣间「本套服装」清单里多一个「去星光小站搜 ↗」入口（按物品名拼 `https://xbgd.sanha2333.cn/trade/shop?q=物品名`，新标签页打开）；TapTap 宿主（`window.tap` / UA / 域名 / referrer）与部分内置 WebView 下入口整块隐藏。试衣间衣橱栏新增「服装列表」按钮与「本套服装」弹窗（列出当前已穿服饰、槽位、缩略图与链接，手机底部抽屉、空态、实时更新）。修复未翻面的工作区卡片背面撑高导致移动端虚拟网格滚动时文档高度漂移的问题，以及 `ModalDialog` 在手机抽屉 `stickyFoot` 下底栏渐隐层溢出 4px 的问题。
+- 更早：**v1.1.1**（2026-12-26）—— 修复 v1.1.0 详情页误显示「图鉴里没有这一件」兜底卡的问题（仅当编号不在当前数据里才显示）。包含 v1.1.0 全部功能：已拥有清单（693 件可标、工作区与图鉴按拥有状态筛选、翻面卡片标记、全部图鉴详情页拥有入口、套装组件卡片与整套三态 / 取消确认、`XGYG3` 拥有码导入导出、拥有清单面板的「合并 / 替换」导入与「备份并清空」重置、首页拥有码分流）；工作区颜色筛选条（15 个固定标签、Android / iOS 横滑渐隐、多色命中与空态）；试衣间「保存图片」改为 2x PNG 预览层（真实 `<img>`、长按提示、Web Share 可用时显示分享、下载 / 新窗口 / 全屏截图三级兜底、带时间的文件名）。
 - 上一版：**v1.0.3**（2026-12-20）—— 修复 WebView 100% 缩放（360dp 视口）下散件 / 图鉴网格掉成单列：`VirtualGrid` 改为按容器宽度自适应列数；同时把发布打包固化为「只含 `dist/` 构建产物」（`npm run pack:dist`，见 `scripts/pack-dist.mjs`），并替换 v1.0.2 的整仓附件为构建产物版。
 - 上一版：**v1.0.2**（2026-12-20）—— 数据更新走 bwiki MediaWiki API（`npm run data:update` / `data:check`，每周一自动巡检）、列表滚动性能优化（估算校准、overscan、手机端去掉毛玻璃 / 流光）、试衣间舞台性能优化（舞台角标去 `backdrop-filter`、加载中显示线稿占位）；承接 v1.0.1 的自定义套装导出 / 导入、虚拟滚动与相对 base 部署，以及 v1.0.0 的 PWA 离线与 GitHub Pages 自动部署。
 - 更早：**v1.0.1**（2026-12-20）—— 自定义套装 `XGYSUIT1` 导出 / 导入、衣橱候选虚拟滚动与图片加载缓存、相对 base、MIT 许可与署名。v1.0.0 为首个正式版（PWA + GitHub Pages + README / 9 张截图 / 首个发布包）。

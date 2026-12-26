@@ -1,0 +1,191 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>星谷衣橱 · 应用图标</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    color: #3b332e;
+    background:
+      radial-gradient(900px 480px at 88% -6%, rgba(255, 224, 138, .38), transparent 65%),
+      radial-gradient(700px 460px at 2% 96%, rgba(205, 241, 226, .75), transparent 68%),
+      radial-gradient(680px 420px at 98% 92%, rgba(255, 179, 204, .32), transparent 66%),
+      #fbf5ea;
+    font-family: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Hiragino Sans GB', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 1180px; margin: 0 auto; padding: 52px clamp(22px, 4vw, 56px) 40px; }
+
+  /* ---------- 顶部文案 ---------- */
+  .brandline {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 8px 16px 8px 12px; border-radius: 999px;
+    background: rgba(255, 255, 255, .68); border: 1px solid rgba(59, 51, 46, .08);
+    font-size: 13px; font-weight: 600; letter-spacing: .12em; color: #6b6157;
+  }
+  .brandline i {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: linear-gradient(135deg, #b9a8f8, #7fb1ce);
+  }
+  h1 {
+    margin: 22px 0 14px;
+    font-size: clamp(42px, 6.4vw, 82px);
+    font-weight: 800; letter-spacing: -.02em; line-height: 1.05;
+  }
+  h1 em { font-style: normal; color: #b06a9b; }
+  .lead {
+    margin: 0; max-width: 640px;
+    font-size: clamp(15px, 1.5vw, 18px); line-height: 1.8; color: #6b6157;
+  }
+
+  /* ---------- 主展示区 ---------- */
+  .board {
+    display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 56px); align-items: center;
+    margin-top: 38px;
+  }
+  .hero { margin: 0; }
+  .hero__tile {
+    position: relative; border-radius: 32px;
+    background: linear-gradient(150deg, rgba(255,255,255,.78), rgba(255,255,255,.3));
+    padding: clamp(20px, 3.2vw, 34px);
+    box-shadow: 0 32px 60px -34px rgba(120, 77, 110, .38), 0 2px 0 rgba(255, 255, 255, .9) inset;
+  }
+  .hero__tile img { display: block; width: 100%; height: auto; border-radius: 22.65%; }
+  .hero figcaption {
+    margin-top: 16px; text-align: center;
+    font-size: 13px; letter-spacing: .08em; color: #7a6c61;
+  }
+
+  .notes { display: grid; gap: 26px; }
+  .block h2 {
+    margin: 0 0 12px; font-size: 13px; font-weight: 700;
+    letter-spacing: .16em; color: #7a6c61;
+  }
+
+  /* 色卡 */
+  .swatches { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 12px; }
+  .swatches li { min-height: 34px;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 13px 7px 8px; border-radius: 999px;
+    background: rgba(255, 255, 255, .72); border: 1px solid rgba(59, 51, 46, .07);
+    font-size: 13px; color: #4d423a; white-space: nowrap;
+  }
+  .swatches i {
+    width: 24px; height: 24px; border-radius: 50%; flex: none;
+    background: var(--c); box-shadow: 0 0 0 2px rgba(255, 255, 255, .9), 0 0 0 3px rgba(59, 51, 46, .10);
+  }
+  .swatches b { font-weight: 700; }
+  .swatches span { color: #8d7e72; font-size: 12px; font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; }
+
+  /* 小尺寸 */
+  .sizes {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 18px 24px;
+    padding: 18px 20px; border-radius: 22px;
+    background: rgba(255, 255, 255, .62); border: 1px solid rgba(59, 51, 46, .07);
+  }
+  .sizes figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .sizes img { display: block; border-radius: 22.65%; box-shadow: 0 6px 14px -8px rgba(120, 77, 110, .35); }
+  .sizes figcaption { font-size: 12px; color: #8d7e72; letter-spacing: .06em; font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; }
+
+  /* 应用小样 */
+  .trials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .trial {
+    margin: 0; border-radius: 22px; padding: 16px 12px 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    border: 1px solid rgba(59, 51, 46, .07);
+    background: rgba(255, 255, 255, .62);
+  }
+  .trial img { display: block; width: 84px; height: 84px; }
+  .trial figcaption { font-size: 12px; color: #7a6c61; letter-spacing: .04em; text-align: center; line-height: 1.5; }
+  .trial--dark { background: #1c1935; border-color: rgba(255, 255, 255, .08); }
+  .trial--dark figcaption { color: #b9b0d6; }
+  .trial--circle img { border-radius: 50%; }
+  .trial--maskable img { border-radius: 0; }
+
+  footer {
+    margin-top: 34px; padding-top: 18px; border-top: 1px dashed rgba(59, 51, 46, .16);
+    display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between;
+    font-size: 12px; color: #8d7e72; letter-spacing: .04em;
+  }
+  footer code { font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-size: 12px; color: #6b6157; }
+
+  @media (max-width: 860px) {
+    .board { grid-template-columns: 1fr; }
+    .hero { max-width: 340px; margin: 0 auto; width: 100%; }
+    .page { padding-top: 34px; }
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <div class="brandline"><i></i>星谷衣橱 · 应用图标</div>
+      <h1>把星球，<br><em>挂进衣橱。</em></h1>
+      <p class="lead">香芋紫的星球带着奶油黄星环，被海盐奶蓝的衣架稳稳托住；衣架中间挂着一颗小星星。薄荷、奶油与草莓牛奶在底色里慢慢化开——一口马卡龙，一套今日穿搭。</p>
+    </header>
+
+    <section class="board">
+      <figure class="hero">
+        <div class="hero__tile">
+          <img src="xinggu-yichu-icon.svg" width="512" height="512" alt="星谷衣橱新图标：马卡龙配色，香芋紫星球、奶油黄星环与海盐奶蓝衣架">
+        </div>
+        <figcaption>主图标 · 512 × 512 · 圆角 116</figcaption>
+      </figure>
+
+      <div class="notes">
+        <section class="block">
+          <h2>马卡龙色卡</h2>
+          <ul class="swatches">
+            <li><i style="--c:#CDF1E2"></i><b>薄荷</b><span>#CDF1E2</span></li>
+            <li><i style="--c:#FFF3DF"></i><b>奶油</b><span>#FFF3DF</span></li>
+            <li><i style="--c:#FFD8E6"></i><b>草莓牛奶</b><span>#FFD8E6</span></li>
+            <li><i style="--c:#A9CFE5"></i><b>海盐奶蓝</b><span>#A9CFE5</span></li>
+            <li><i style="--c:#B9A8F8"></i><b>香芋紫</b><span>#B9A8F8</span></li>
+            <li><i style="--c:#FFD676"></i><b>奶油黄</b><span>#FFD676</span></li>
+          </ul>
+        </section>
+
+        <section class="block">
+          <h2>小尺寸的样子</h2>
+          <div class="sizes">
+            <figure><img src="exports/icon-128.png" width="100" height="100" alt="128 像素图标"><figcaption>128</figcaption></figure>
+            <figure><img src="exports/icon-64.png" width="64" height="64" alt="64 像素图标"><figcaption>64</figcaption></figure>
+            <figure><img src="exports/icon-48.png" width="48" height="48" alt="48 像素图标"><figcaption>48</figcaption></figure>
+            <figure><img src="exports/icon-32.png" width="32" height="32" alt="32 像素图标"><figcaption>32</figcaption></figure>
+            <figure><img src="exports/icon-16.png" width="16" height="16" alt="16 像素图标"><figcaption>16</figcaption></figure>
+          </div>
+        </section>
+
+        <section class="block">
+          <h2>在深色与裁切里的样子</h2>
+          <div class="trials">
+            <figure class="trial trial--dark">
+              <img src="exports/icon-128.png" alt="夜间主题下的图标">
+              <figcaption>夜晚主题</figcaption>
+            </figure>
+            <figure class="trial trial--circle">
+              <img src="exports/icon-maskable-512.png" alt="圆形裁切预览">
+              <figcaption>圆形裁切 · Android 自适应</figcaption>
+            </figure>
+            <figure class="trial trial--maskable">
+              <img src="exports/icon-maskable-512.png" alt="满版安全区预览">
+              <figcaption>满版安全区 · maskable</figcaption>
+            </figure>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <footer>
+      <span>SVG 矢量源文件 · 512 × 512 · 可无限缩放</span>
+      <code>design/icon/xinggu-yichu-icon.svg</code>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /**
  * 「星谷的窗」——首页的品牌插画（纯内联 SVG，无外部图片依赖）：
- * 一扇拱形小窗里晾着两件小衣服，窗外是晨光或星夜；随 <html data-theme> 自动切换。
+ * 一扇拱形小窗里挂着「星球衣架」的简笔画版和一件小裙子，窗外是晨光或星夜；
+ * 随 <html data-theme> 自动切换。星球衣架呼应正式应用图标（海盐奶蓝 + 香芋紫 + 奶油黄），
+ * 但刻意省去了星轨、糖点和渐变，只用几笔线条当首页的小暗号。
  */
 </script>
 
 <template>
-  <svg class="window-scene" viewBox="0 0 320 300" role="img" aria-label="一扇透着晨光或星光的小窗，窗边晾着两件小衣服">
+  <svg class="window-scene" viewBox="0 0 320 300" role="img" aria-label="一扇透着晨光或星光的小窗，窗边挂着一只托着星球的小衣架和一件小裙子">
     <defs>
       <linearGradient id="ws-sky-day" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#B9E1E4" />
@@ -56,10 +58,6 @@
         <path d="M96 212 C130 196 180 202 232 214 V240 H96 Z" fill="#90BC9C" />
         <!-- 晾衣绳 -->
         <path d="M102 152 Q160 176 218 152" fill="none" stroke="#8A7B6B" stroke-width="1.6" stroke-linecap="round" />
-        <!-- 粉色小上衣 -->
-        <g transform="translate(126 158)">
-          <path d="M-7 -6 L-12 -3 L-15 2 L-11 5 L-8 2 V15 H8 V2 L11 5 L15 2 L12 -3 L7 -6 C5.5 -2 -5.5 -2 -7 -6 Z" fill="#F4B8C5" stroke="#D98A9D" stroke-width="1.4" stroke-linejoin="round" />
-        </g>
         <!-- 奶油小裙子 -->
         <g transform="translate(188 158)">
           <path d="M-4 -5 L-1.5 -2.5 H1.5 L4 -5 L6.5 -1 L3.5 3 L9 18 H-9 L-3.5 3 L-6.5 -1 Z" fill="#FFF8E6" stroke="#D8B98A" stroke-width="1.4" stroke-linejoin="round" />
@@ -85,12 +83,41 @@
         <path d="M96 213 C130 199 180 203 232 215 V240 H96 Z" fill="#232C59" />
         <!-- 晾衣绳 -->
         <path d="M102 152 Q160 176 218 152" fill="none" stroke="#9B8FD0" stroke-width="1.6" stroke-linecap="round" opacity="0.85" />
-        <g transform="translate(126 158)">
-          <path d="M-7 -6 L-12 -3 L-15 2 L-11 5 L-8 2 V15 H8 V2 L11 5 L15 2 L12 -3 L7 -6 C5.5 -2 -5.5 -2 -7 -6 Z" fill="#F2A6C8" stroke="#C77BA0" stroke-width="1.4" stroke-linejoin="round" />
-        </g>
         <g transform="translate(188 158)">
           <path d="M-4 -5 L-1.5 -2.5 H1.5 L4 -5 L6.5 -1 L3.5 3 L9 18 H-9 L-3.5 3 L-6.5 -1 Z" fill="#F5D77C" stroke="#C9A74E" stroke-width="1.4" stroke-linejoin="round" />
         </g>
+      </g>
+
+      <!-- 星球衣架挂坠（简笔画版）：托着香芋紫星球的小衣架，中间一颗奶油黄小星星 -->
+      <g
+        class="ws-brand-hanger"
+        transform="translate(126 159)"
+        fill="none"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M0 0V6" stroke="var(--ws-hanger-line)" stroke-width="1.4" />
+        <circle cx="0" cy="17" r="9" fill="var(--ws-planet-fill)" stroke="var(--ws-planet-line)" stroke-width="2" />
+        <path
+          d="M-5.2 12.4a5.8 5.8 0 0 1 3.1-2.1"
+          stroke="#FFFFFF"
+          stroke-opacity="0.55"
+          stroke-width="1.6"
+        />
+        <ellipse
+          cx="0"
+          cy="17"
+          rx="16"
+          ry="4.8"
+          transform="rotate(-16 0 17)"
+          stroke="var(--ws-ring)"
+          stroke-width="2"
+        />
+        <path d="M0 26V31.5M0 31.5 15.5 46.5H-15.5Z" stroke="var(--ws-hanger-line)" stroke-width="2.4" />
+        <path
+          d="M0 35.2q1.1 4.3 5.4 5.4-4.3 1.1-5.4 5.4-1.1-4.3-5.4-5.4 4.3-1.1 5.4-5.4Z"
+          fill="var(--ws-star)"
+        />
       </g>
 
       <!-- 窗帘（软陶粉，随主题用不同明度） -->
@@ -125,6 +152,20 @@
   width: 100%;
   height: auto;
   overflow: visible;
+  /* 简笔画星球衣架：日间用稍深的蓝、星夜自动提亮，两种天空下都看得清 */
+  --ws-hanger-line: #6f9fbd;
+  --ws-planet-fill: #ece7fd;
+  --ws-planet-line: #8c79cc;
+  --ws-ring: #dca64b;
+  --ws-star: #f2c257;
+}
+
+:global(html[data-theme='night'] .window-scene) {
+  --ws-hanger-line: #9dcde8;
+  --ws-planet-fill: #c7b8f8;
+  --ws-planet-line: #e2d9ff;
+  --ws-ring: #f4d078;
+  --ws-star: #f7d680;
 }
 
 .ws-halo {
