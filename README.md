@@ -537,7 +537,7 @@ XGYG3.<base64url(type:1 字节 + bitset:447 字节 + fnv1a32:4 字节，无填�
 | --- | --- |
 | `npm run typecheck` | 通过（`vue-tsc --noEmit` 无输出） |
 | `npm run test` | **8 个测试文件，150 个用例全部通过**（`wardrobe.spec.ts` 51 + `interfaceState.spec.ts` 20 + `owned.spec.ts` 27 + `itemVisuals.spec.ts` 11 + `lookStage.spec.ts` 6 + `wikiData.spec.ts` 6 + `suitFlow.spec.ts` 7 + `v17.spec.ts` 22） |
-| `npm run build` | 通过；VitePWA `generateSW` 生成 `sw.js` + `workbox-*.js`，预缓存 46 个独立文件（870.25 KiB，含 730 条数据 JSON） |
+| `npm run build` | 通过；VitePWA `generateSW` 生成 `sw.js` + `workbox-*.js`，预缓存 46 个独立文件（约 870 KiB，含 730 条数据 JSON） |
 | 单元测试覆盖 | 类型与数据校验、Pinia 筛选 / 选择 / 存档 / 分享码编解码（XGYG2 + 旧 XGYG1）、套装拆件穿戴、图鉴查询、随机一套与自定义套装、`XGYSUIT1` 套装码导出 / 导入校验、图层顺序；**V1.1 新增** `XGYG3` 拥有码编解码与校验（空清单固定长 / 单件与 693 件全集往返 / 被篡改或错 type 拒绝）、`ownedStorage` 读写容错、拥有状态筛选（工作区 + 图鉴、套装只算整套拥有）、颜色筛选（单选 / 再点取消 / 多色命中 / 与其它条件 AND / 空态）、`posterExport` 文件名 / 下载能力判定 |
 | 浏览器验收（`.research/`） | **V1.1 `v11.mjs` 118/118**（拥有码 / 拥有清单面板 / 合并替换 / 备份并清空 / 首页拥有码导入 / 翻面与已拥有徽标 / 颜色筛选与手机筛选抽屉 / 套装三态与取消整套确认 / 套装组件卡片 / 从工作区进详情并恢复滚动 / 搭配卡预览层：真实 img、长按提示、Web Share 可用 / 不可用、下载 fallback、全屏兜底、文件名校验）；回归仍全绿：`display-check.mjs` 21/21（试衣间舞台）、`perf-check.mjs` 20/20（列表高度稳定、overscan、手机端合成开销）、`v181-check.mjs` 56/56（手机尺寸 / 热区 / 行距 / 底部遮挡）、`share-check.mjs` 27/27（XGYG2 短码 / 文案 / 导出）、`suitcode-check.mjs` 14/14（套装码导出 / 导入 / 错误提示）、`pwa-check.mjs` 30/30（base 路径 / manifest / SW / 离线 / 安装）；`v17.mjs` 99/99 回归（其中一处自定义套装保存按钮选择器需带 `:has-text("存为自定义套装")`，因 V1.1 新增了「导入套装」按钮） |
 | 线上验证 | <https://mcharliedev.github.io/XingGuYiChu/>：首页渲染、730 条数据加载、manifest 可访问、Service Worker 激活并接管、断网刷新首页与工作区均可打开、无页面报错 |
