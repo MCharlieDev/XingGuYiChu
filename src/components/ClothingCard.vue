@@ -301,7 +301,12 @@ function toggleFlip(): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 16 / 10;
+  /*
+   * 顶部留出角标条：分类角标（如「饰品 · 手持物」）与右上角的已拥有 / 选中标记
+   * 都在最上面一行，物品图只能占用它下方的区域，不能再和角标重叠。
+   */
+  aspect-ratio: 16 / 11.6;
+  padding: 38px 0 2px;
   overflow: hidden;
   background: var(--tint-bg);
 }
@@ -334,7 +339,7 @@ function toggleFlip(): void {
 
 .item-card__ring {
   position: absolute;
-  width: 58%;
+  width: 50%;
   aspect-ratio: 1;
   border-radius: 50%;
   border: 1.5px dashed var(--tint-ink);
@@ -351,7 +356,7 @@ function toggleFlip(): void {
   z-index: 2;
   display: block;
   width: 44%;
-  height: 56%;
+  height: 70%;
   color: var(--tint-ink);
   transition: transform 0.25s var(--ease-out);
 }
@@ -362,7 +367,7 @@ function toggleFlip(): void {
 
 .item-card__glyph.has-image {
   width: 56%;
-  height: 84%;
+  height: 100%;
 }
 
 .item-card__img {
@@ -686,17 +691,18 @@ function toggleFlip(): void {
 
 @media (max-width: 600px) {
   .item-card__art {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 4 / 3.35;
+    padding: 32px 0 4px;
   }
 
   .item-card__glyph {
     width: 42%;
-    height: 52%;
+    height: 62%;
   }
 
   .item-card__glyph.has-image {
     width: 54%;
-    height: 80%;
+    height: 96%;
   }
 
   .item-card__info {

@@ -209,7 +209,9 @@ const swatchAria = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 16 / 10;
+  /* 顶部角标条（分类 / 已拥有 / 可换色）不参与图片居中，避免长角标被图片压住 */
+  aspect-ratio: 16 / 11.6;
+  padding: 38px 0 2px;
   overflow: hidden;
   background: var(--tint-bg);
 }
@@ -242,7 +244,7 @@ const swatchAria = computed(() => {
 
 .wiki-tile__ring {
   position: absolute;
-  width: 58%;
+  width: 50%;
   aspect-ratio: 1;
   border-radius: 50%;
   border: 1.5px dashed var(--tint-ink);
@@ -259,7 +261,7 @@ const swatchAria = computed(() => {
   z-index: 2;
   display: block;
   width: 44%;
-  height: 56%;
+  height: 70%;
   color: var(--tint-ink);
   transition: transform 0.25s var(--ease-out);
 }
@@ -270,7 +272,7 @@ const swatchAria = computed(() => {
 
 .wiki-tile__glyph.has-image {
   width: 58%;
-  height: 84%;
+  height: 100%;
 }
 
 .wiki-tile__img {
@@ -437,17 +439,18 @@ const swatchAria = computed(() => {
 
 @media (max-width: 600px) {
   .wiki-tile__art {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 4 / 3.35;
+    padding: 32px 0 4px;
   }
 
   .wiki-tile__glyph {
     width: 42%;
-    height: 52%;
+    height: 62%;
   }
 
   .wiki-tile__glyph.has-image {
     width: 54%;
-    height: 80%;
+    height: 96%;
   }
 
   .wiki-tile__info {
