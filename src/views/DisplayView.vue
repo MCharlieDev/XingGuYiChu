@@ -1005,6 +1005,11 @@ onBeforeUnmount(() => {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.24em;
+  /* 白底上 --accent 对比度只有 2.5:1，这里压深一档；夜间再交回浅粉 accent 保证可读。 */
+  color: #b25a1f;
+}
+
+:global(html[data-theme='night'] .poster__kicker) {
   color: var(--accent);
 }
 
