@@ -123,9 +123,12 @@
 | `npm install` | 安装依赖 |
 | `npm run dev` | 启动 Vite 开发服务器（默认 <http://localhost:5173>，地址始终在根路径 `/`，不注册 Service Worker） |
 | `npm run typecheck` | `vue-tsc --noEmit` 全量类型检查（含 `.vue` 模板） |
-| `npm run test` | 运行 Vitest 单元测试（9 个文件，173 个用例） |
+| `npm run test` | 运行 Vitest 单元测试（13 个文件，216 个用例） |
 | `npm run build` | 类型检查 + 生产构建，输出到 `dist/`（默认 `base = './'` 相对路径，任意静态子目录都能直接部署） |
-| `npm run preview` | 本地预览构建产物（从根路径提供，不按 base 前缀，见下方提示） |
+| `npm run build:taptap` | 类型检查 + TapTap 特调构建，输出到 `dist-taptap/`（`StationLink` / `StationHint` 在编译期替换为空实现，产物不含星光小站入口） |
+| `npm run preview` | 本地预览普通构建（默认从根路径提供；验证子路径 PWA 用 `npm run preview -- --base /XingGuYiChu/`，见下方 `BASE_PATH` 说明） |
+| `npm run pack:dist` | 把 `dist/` 打成 `release/xinggu-yichu-<version>.zip`（只含构建产物，zip 根目录就是 `index.html` + `assets/`） |
+| `npm run pack:taptap` | 把 `dist-taptap/` 打成 `release/xinggu-yichu-<version>-taptap.zip` |
 | `npm run data:update` | **推荐**：走 bwiki MediaWiki API（`api.php`）一次完成「拉取 → 校验 → 重建 → 对比」；数据无变化时保留旧 `generatedAt`、不产生 diff，有变化时打印增删改清单 |
 | `npm run data:check` | 只调 API 校验两页数据是否完整、可解析，不写缓存、不重建（排错 / 巡检用） |
 | `npm run data:fetch` | 备用：抓取 bwiki「服饰筛选」「服饰套装」HTML 列表页到 `.cache/wiki/`（已 git 忽略；需代理时先设 `HTTPS_PROXY`，`-- --force` 强制重抓） |
@@ -135,15 +138,15 @@
 
 **自动更新**：`.github/workflows/update-data.yml` 可手动触发（Actions → Update bwiki data → Run workflow），也会每周一 02:00 UTC（北京时间 10:00）自动执行 `data:update` → `typecheck` → `test`；只有 `src/data/wardrobe.json` 发生变化时才以 `github-actions[bot]` 提交并推送（提交信息 `chore(data): bwiki 数据更新 YYYY-MM-DD`），随后由 Pages 工作流自动重新部署。数据没有变化时工作流只做巡检，不产生空提交。
 
-**构建与 base 路径**：`base` 在构建时默认取相对路径 `./`（资源、manifest、Service Worker 都相对 `index.html` 解析），开发时始终为 `/`；仍可用 `BASE_PATH` 环境变量显式覆盖（如 `BASE_PATH=/ npm run build`）。因此 GitHub Pages 项目页 `/XingGuYiChu/`、自定义域名根路径或本地任意子目录都无需改配置。注意 `vite preview` 会忽略 base、从根路径提供文件；要验证 GitHub Pages 的 `/XingGuYiChu/` 路径与 Service Worker，请把它部署到 Pages，或用一个把 `dist/` 挂在 `/XingGuYiChu/` 下的静态服务器（本次验收使用 `.research/serve-dist.mjs`，属于研究脚本、未入库）。
+**构建与 base 路径**：`base` 在构建时默认取相对路径 `./`（资源、manifest、Service Worker 都相对 `index.html` 解析），开发时始终为 `/`；仍可用 `BASE_PATH` 环境变量显式覆盖（如 `$env:BASE_PATH='/XingGuYiChu/'; npm run build`）。因此 GitHub Pages 项目页 `/XingGuYiChu/`、自定义域名根路径或本地任意子目录都无需改配置。验证 GitHub Pages 的 `/XingGuYiChu/` 路径与 Service Worker 时，先按该 `BASE_PATH` 构建，再用 `npm run preview -- --port 4174 --strictPort --base /XingGuYiChu/` 提供子路径预览（V1.3.4 的 `pwa-check.mjs` 30/30 即走这条路线，脚本在 `.research/`、未入库）。
 
 ## PWA 与离线
 
 - **插件**：`vite-plugin-pwa@2`（Workbox `generateSW`），配置在 `vite.config.ts`。
 - **Web App Manifest**（构建时生成 `manifest.webmanifest`）：`name = 星谷衣橱 · 星布谷地搭配手帐`、`short_name = 星谷衣橱`、`display = standalone`、`start_url / scope = ./`、`theme_color / background_color = #fbf5ea`；图标 `pwa-192x192.png`、`pwa-512x512.png` 与可裁切的 `pwa-maskable-512x512.png`（外加 `apple-touch-icon.png` 180、`favicon.svg`）；`shortcuts` 三项直达搭配工作区 / 图鉴查询 / 试衣间。
-- **Service Worker**（`dist/sw.js` + `dist/workbox-*.js`）：`registerType: 'prompt'`，预缓存 `js / css / html / svg / png / ico / webmanifest / json` 共 47 个独立文件（约 1051 KiB，含 730 条数据的 `wardrobe` JSON；V1.0.x 时为 42 个）；`navigateFallback: 'index.html'`；`cleanupOutdatedCaches`；bwiki 物品图走 `CacheFirst` 运行时缓存（`xgyc-bwiki-images`，最多 400 张 / 30 天，状态 0 与 200 可缓存）。
+- **Service Worker**（`dist/sw.js` + `dist/workbox-*.js`）：`registerType: 'prompt'`，预缓存 `js / css / html / svg / png / ico / webmanifest / json` 共 48 个独立文件（约 1056.8 KiB，含 730 条数据的 `wardrobe` JSON；V1.0.x 时为 42 个；TapTap 特调包 47 项 / 约 1052.9 KiB）；`navigateFallback: 'index.html'`；`cleanupOutdatedCaches`；bwiki 物品图走 `CacheFirst` 运行时缓存（`xgyc-bwiki-images`，最多 400 张 / 30 天，状态 0 与 200 可缓存）。
 - **更新与安装 UI**：`PwaUpdateToast.vue` 使用 `virtual:pwa-register/vue` 的 `useRegisterSW`——`offlineReady` 时提示「已缓存全部内容，断网也能用」；`needRefresh` 时显示「发现新版本 · 立即更新」；定时（1 小时）向 SW 检查更新。`PwaInstall.vue` 监听 `beforeinstallprompt` / `appinstalled`，在首页显示「安装到桌面」按钮；iOS Safari 无法监听安装事件时改为显示「分享 → 添加到主屏幕」的文字提示；已以 standalone 方式运行时不显示。
-- **主题色联动**：`useTheme.ts` 在切换晨光 / 星夜时同步 `<meta name="theme-color">`（`#fbf5ea` ↔ `#14122b`），并保留首屏前内联脚本防闪屏。
+- **主题色与 color-scheme 联动**：`useTheme.ts` 在切换晨光 / 星夜时同步 `<meta name="theme-color">`（`#fbf5ea` ↔ `#14122b`）与 `<meta name="color-scheme">`（`only light` ↔ `dark`）；首屏内联脚本按同一规则预置，防闪屏也防浏览器强制深色。
 - **离线能力验收**（`.research/pwa-check.mjs`，30/30）：在把 `dist/` 挂到 `/XingGuYiChu/` 的本地静态服务器上，真实 Chrome 检查 manifest 与图标、SW 注册 / scope / 激活、预缓存、刷新后接管、**断网刷新仍能打开首页并读取 730 条数据**、离线进入工作区与试衣间、安装按钮出现与 `prompt()` 调用、可安装性诊断（持久化 profile 下 0 错误）；并已在线上 <https://mcharliedev.github.io/XingGuYiChu/> 实测 SW 激活、离线刷新与工作区加载。`pwa-check.mjs` 与 `pwa-install-test.mjs` 属于 `.research/` 验收脚本，未入库。
 
 ## 发布与 GitHub Pages
@@ -186,15 +189,20 @@
    │  ├─ wardrobe.ts         # ★ 核心模块 3：搭配状态（筛选 / 搜索 / 选择 / 存档 / 导入导出 / 随机一套 / 自定义套装）
    │  └─ wiki.ts             # 图鉴只读查询状态
    ├─ views/                 # HomeView / WardrobeView / SetsView / WikiView / WikiDetailView / DisplayView
-   ├─ components/            # SiteHeader、ThemeToggle、WindowScene、FilterPanel、WardrobeTabs、ClothingCard、SuitCard、
-   │                         # MakeupPicker、OutfitPanel、ShareCodeDialog、OwnedPanel、OwnedImportDialog、ModalDialog、
-   │                         # ToastHost、ItemGlyph、ItemTile、ItemThumb、WardrobeRail、VirtualGrid、PwaInstall、PwaUpdateToast
-   ├─ composables/           # useTheme、useToast、useMediaQuery
-   ├─ lib/                   # wardrobeData / shareCode / suitCode / ownedCode / ownedStorage / outfitStorage / clothingColors /
-   │                         # tints / lookStage / demoLook / clipboard / posterExport / appMeta / xingguangStation
+   │                         # 视图样式已外置：wardrobe/*.css、display/poster.css、sets/sets.css、wiki-detail/detail.css
+   ├─ components/            # SiteHeader、ThemeToggle、WindowScene、FilterPanel、WardrobeTabs、WardrobeFilterBars、ClothingCard、
+   │                         # SuitCard、MakeupPicker、OutfitPanel、ShareCodeDialog、OwnedPanel、OwnedImportDialog、ModalDialog、
+   │                         # ConfirmSuitOwnedDialog、ToastHost、ItemGlyph、ItemTile、ItemThumb、WardrobeRail、VirtualGrid、
+   │                         # BackToTop、StationLink（+ .taptap 空实现）、StationHint（+ .taptap 空实现）、PosterPreviewDialog、
+   │                         # OutfitListDialog、PwaInstall、PwaUpdateToast
+   ├─ composables/           # useTheme、useToast、useMediaQuery、useFadeScroll
+   ├─ lib/                   # wardrobeData / wardrobeSelectors / shareCode / suitCode / ownedCode / ownedStorage / outfitStorage /
+   │                         # customSuitStorage / clothingColors / suitParts / outfitList / posterPreview / posterExport / tints /
+   │                         # lookStage / demoLook / clipboard / appMeta / xingguangStation
    ├─ styles/global.css      # 设计令牌（日 / 夜）+ 通用按钮 / 卡片 / 动效
-   └─ __tests__/             # 9 个 spec：wardrobe(51)、interfaceState(20)、owned(27)、itemVisuals(11)、lookStage(6)、
-                             # wikiData(6)、suitFlow(7)、v17(22)、xingguangStation(23) —— 共 173 个用例
+   └─ __tests__/             # 13 个 spec：wardrobe(51)、interfaceState(20)、owned(27)、itemVisuals(11)、lookStage(6)、
+                             # wikiData(6)、suitFlow(7)、v17(22)、xingguangStation(23)、posterExport(14)、
+                             # wardrobeSelectors(12)、suitParts(9)、customSuitStorage(8) —— 共 216 个用例
 ```
 
 更细的模块说明见下方技术文档。
@@ -493,7 +501,7 @@ XGYG3.<base64url(type:1 字节 + bitset:447 字节 + fnv1a32:4 字节，无填�
 - 收录数量由衣橱数据动态计算：`已收录 633 件散件 · 37 套套装`（只数可穿的散件 `allWearableClothing` 与 `allSuits`，当前真实数据为 633 + 37；**妆发 60 项不算服装，不计入这行**）；加载中显示「正在清点衣橱…」，失败显示「重新加载」。
 - 首页不写「无需登录」等字样。
 - 输入「粘贴搭配码或拥有码」点「导入」：`XGYG2` 先 `decodeShareCode` 解码，再 `store.applySnapshot` 严格校验并整体替换当前搭配，成功后跳转工作区并提示；`XGYG3` 则识别拥有码并弹出拥有清单导入确认（合并 / 替换 / 取消）；失败只在输入框下方显示原因（格式 / 校验值 / 物品不存在 / 颜色不支持 / 这不是有效的拥有码…），不改动现有搭配。
-- 右上角有晨光 / 星夜主题切换开关。
+- 右上角有 **晨光 / 星夜 / 跟随浏览器** 三态主题开关（V1.3.3 起；默认固定晨光，选「跟随浏览器」才随系统明暗实时切换）。
 
 ### 搭配工作区（`/wardrobe`）
 
@@ -552,7 +560,7 @@ XGYG3.<base64url(type:1 字节 + bitset:447 字节 + fnv1a32:4 字节，无填�
 
 ### 主题与视觉
 
-- **晨光（day）/ 星夜（night）** 两套语义化设计令牌（`src/styles/global.css`），通过 `<html data-theme>` 切换；默认跟随系统 `prefers-color-scheme`，用户手动切换后存 `localStorage` 的 `xgyc.theme`（`index.html` 里有首屏前内联脚本防止闪屏）。
+- **晨光（day）/ 星夜（night）** 两套语义化设计令牌（`src/styles/global.css`），通过 `<html data-theme>` 切换。**V1.3.3 起默认固定「晨光」**，不再自动跟随系统；顶栏三态开关可显式选「晨光 / 星夜」或「跟随浏览器」（`auto`，监听 `prefers-color-scheme` 变化），选择存 `localStorage` 的 `xgyc.theme`，`index.html` 首屏前内联脚本按同一规则预置防止闪色。**V1.3.4 起**晨光在 CSS、静态 `<meta name="color-scheme">`、内联脚本与 `applyTheme()` 运行时四处统一声明 `only light`（并加 `<meta name="darkreader-lock">`），退出 Chrome Android Auto Dark / force-dark 等算法压暗；切到星夜时仍为 `dark` 并同步 `<meta name="color-scheme">`。
 - 首页插画（`WindowScene.vue`）是纯内联 SVG：晨光模式是太阳、云、晾衣绳与**简笔画星球衣架** / 奶油裙；星夜模式是月亮、星星、同一扇窗与换夜间配色的衣架。**V1.3.0 起**左侧的粉色上衣换成「香芋紫星球 + 奶油黄星环 + 海盐蓝衣架 + 中间小星」，颜色由 CSS 变量驱动，与正式应用图标呼应。
 - 没有引入 UI 组件库或字体包；界面图标为内联 SVG（`ItemGlyph` 等），物品图来自 bwiki/patchwiki 外链（失败回退内联 SVG 占位）。视觉风格是奶油手帐：暖奶油底 + 陶土粉 / 蜜黄 / 灰蓝 / 灰绿的风格 tint。**V1.7 起**物品图加载中显示柔光骨架占位（`ItemThumb` / `ClothingCard` / `ItemTile` / `SuitCard` 都有 loading 态），加载完成淡入、失败回退 `ItemGlyph` 占位插画。
 - **V1.8 字号与对比**：`global.css` 新增字号刻度 `--fs-2xs: 12px / --fs-xs: 12px / --fs-sm: 13px / --fs-md: 14px / --fs-lg: 16px / --fs-xl: 22px / --fs-display: clamp(26px, 2.8vw, 34px)`；全站清理碎字号后，10 个主要界面每屏只剩 5～6 种字号（桌面常用 12 / 13 / 14 / 16 / 22 / 34，手机首页品牌字 18、手机工作区标题 26 等按需保留；全站不再有 11px 及以下正文，明细见 `.research/v18-audit-out.txt`）。晨光主题 `--muted` 由 `#857a70` 加深到 `#6b6157`（在 `#ede3d1` / `#fbf5ea` / 白卡上对比度约 4.7～6:1）；星夜主题不变。
@@ -574,14 +582,14 @@ XGYG3.<base64url(type:1 字节 + bitset:447 字节 + fnv1a32:4 字节，无填�
 | V1.3.3 新增验收 | `.research/theme-check.mjs` 24/24：系统深色 + 无存储默认晨光；主题开关三按钮（晨光 / 星夜 / 跟随浏览器）与 44px 触控热区；显式 day / night 不受系统变化影响且刷新保持；`auto` 实时跟随 `prefers-color-scheme` 变化并跨刷新记忆；非法存储值回退固定晨光；手机 390 / 360 宽顶栏不溢出、无横向滚动。`.research/backtop-far-check.mjs` 16/16：桌面 / 手机 × 散件 / 图鉴四组「跳到最底部 → 点回到顶部 → scrollY < 2 → 按钮隐藏」，无 JS 错误。回归复跑：`backtop-check.mjs` 33/33、`backtop-far-check.mjs` 16/16、`perf-check.mjs` 20/20、`v11.mjs` 120/120、`v12.mjs` 68/68、`v181-check.mjs` 56/56、`pwa-check.mjs` 30/30（子路径构建）、`tagfix-check.mjs` 通过；`npm run typecheck` 通过；Vitest 13 文件 216 例全绿；普通与 TapTap 特调构建均通过 |
 | `npm run typecheck` | 通过（`vue-tsc --noEmit` 无输出） |
 | `npm run test` | **13 个测试文件，216 个用例全部通过**（`wardrobe.spec.ts` 51 + `interfaceState.spec.ts` 20 + `owned.spec.ts` 27 + `itemVisuals.spec.ts` 11 + `lookStage.spec.ts` 6 + `wikiData.spec.ts` 6 + `suitFlow.spec.ts` 7 + `v17.spec.ts` 22 + `xingguangStation.spec.ts` 23 + `posterExport.spec.ts` 14 + `wardrobeSelectors.spec.ts` 12 + `suitParts.spec.ts` 9 + `customSuitStorage.spec.ts` 8） |
-| `npm run build` | 通过；VitePWA `generateSW` 生成 `sw.js` + `workbox-*.js`，预缓存 47 个独立文件（约 1051 KiB，含 730 条数据 JSON） |
-| `npm run build:taptap` | 通过；输出 `dist-taptap/`（44 文件，预缓存 47 项约 1051 KiB）；产物里扫描不到「星光小站 / 去星光小站搜 / xingguang」文案、链接或规则模块，仍保留「查看详情 / 标记已拥有 / 搭配码 / 本套服装清单」等原有操作 |
+| `npm run build` | 通过；VitePWA `generateSW` 生成 `sw.js` + `workbox-*.js`，普通包最终产物 44 文件，预缓存 48 个独立文件（约 1056.8 KiB，含 730 条数据 JSON） |
+| `npm run build:taptap` | 通过；输出 `dist-taptap/`（43 文件，预缓存 47 项约 1052.9 KiB）；产物里扫描不到「星光小站 / 去星光小站搜 / xingguang」文案、链接或规则模块，仍保留「查看详情 / 标记已拥有 / 搭配码 / 本套服装清单」等原有操作 |
 | 单元测试覆盖 | 类型与数据校验、Pinia 筛选 / 选择 / 存档 / 分享码编解码（XGYG2 + 旧 XGYG1）、套装拆件穿戴、图鉴查询、随机一套与自定义套装、`XGYSUIT1` 套装码导出 / 导入校验、图层顺序；**V1.1 新增** `XGYG3` 拥有码编解码与校验（空清单固定长 / 单件与 693 件全集往返 / 被篡改或错 type 拒绝）、`ownedStorage` 读写容错、拥有状态筛选（工作区 + 图鉴、套装只算整套拥有）、颜色筛选（单选 / 再点取消 / 多色命中 / 与其它条件 AND / 空态）、`posterExport` 文件名 / 下载能力判定；**V1.2 新增** `xingguangStation.spec.ts` 23 例：仅「格连商店购买」可生成链接、URL 编码（空格 / 斜杠 / 中文）、三个入口的展示条件、TapTap UA / `window.tap` / 企业微信等宿主隐藏、无兼容浏览器时隐藏、`rel="noopener noreferrer"` 语义（链接渲染由 E2E 覆盖） |
 | 浏览器验收（`.research/`） | **V1.3.1 角标避让 `tagfix-check.mjs`**：1440 / 1024 / 390 三档下工作区可见饰品卡 25 / 12 / 16 张与图鉴「耳饰」结果 6 张，图片区与分类角标 / 已拥有角标矩形零相交、图片未越界裁切（最小间距 4px）；`v11.mjs` 120/120、`v12.mjs` 68/68 复跑通过；`check_design` 1440×900 / 390×844 无问题。**V1.2 `v12.mjs` 68/68**（星光小站 3 个入口：工作区翻面卡 / 图鉴详情 / 试衣间「本套服装」清单；只对格连商店购买出现 + `target=_blank` / `rel` 正确 + 新标签页打开；TapTap UA、`window.tap`、企业微信内置浏览器等宿主下三入口全部隐藏；无入口不留分隔线；试衣间「服装列表」按钮、桌面弹窗 / 手机抽屉、数量与空态、已选与妆发顺序、换装后实时更新、Esc 关闭 / 滚动锁定 / 焦点回归；夜间主题与无横向溢出；旧版全量回归）。**V1.1 `v11.mjs` 120/120** 仍全绿（含详情页不误显示兜底卡的 2 条回归断言；拥有码 / 拥有清单面板 / 合并替换 / 备份并清空 / 首页拥有码导入 / 翻面与已拥有徽标 / 颜色筛选与手机筛选抽屉 / 套装三态与取消整套确认 / 套装组件卡片 / 从工作区进详情并恢复滚动 / 搭配卡预览层：真实 img、长按提示、Web Share 可用 / 不可用、下载 fallback、全屏兜底、文件名校验）；回归仍全绿：`display-check.mjs` 21/21（试衣间舞台）、`perf-check.mjs` 20/20（列表高度稳定、overscan、手机端合成开销）、`v181-check.mjs` 56/56（手机尺寸 / 热区 / 行距 / 底部遮挡）、`suitcode-check.mjs` 14/14（套装码导出 / 导入 / 错误提示）。旧 `share-check.mjs`、`v17.mjs` 中「保存图片即直接下载」的断言属于 V1.0 行为，V1.1 起已由 `v11.mjs` 的预览层断言替代（旧脚本不再适用） |
 | V1.3.2 新增验收 | `.research/taptap-check.mjs` 28/28：同一套流程分别跑普通 `dist/` 与 `dist-taptap/`（工作区翻面卡 / 图鉴详情 / 试衣间「本套服装」清单）——特调包三处均无外链、无「星光小站」文案、清单无说明行，原有操作齐全；普通包三处入口照常。`.research/backtop-check.mjs`（按钮显隐阈值、滚回顶部、不压手机 dock / 底栏 / 安全区、桌面与手机、夜间主题）；`.research/perf-check.mjs` 20/20（窄屏估算行高 239 校准后滚动不漂移）；`v11.mjs` 120/120、`v12.mjs` 68/68、`v181-check.mjs` 56/56 复跑全绿 |
 | 线上验证 | <https://mcharliedev.github.io/XingGuYiChu/>：首页渲染、730 条数据加载、manifest 可访问、Service Worker 激活并接管、断网刷新首页与工作区均可打开、无页面报错 |
 
-> `.research/` 是本地验收与研究脚本目录（未纳入版本库，`.gitignore` 已忽略）；`.github/workflows/deploy-pages.yml` 在 CI 中执行 typecheck、单元测试与生产构建。历次版本（V1.5 → V1.8.2）的详细验收记录、旧版行为与历史脚本见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
+> `.research/` 是本地验收与研究脚本目录（未纳入版本库，`.gitignore` 已忽略）；`.github/workflows/deploy-pages.yml` 在 CI 中执行 typecheck、单元测试与生产构建。历次版本（V1.0 → V1.3.4）的详细验收记录、旧版行为与历史脚本见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
 
 ## 已知限制与后续
 
@@ -596,7 +604,7 @@ XGYG3.<base64url(type:1 字节 + bitset:447 字节 + fnv1a32:4 字节，无填�
 - **已拥有清单（V1.1）也只存本机**：`xgyc.wardrobe.owned.v1` 只记录这台设备的拥有标记，不随账号同步；换了浏览器 / 设备要自己用 `XGYG3` 拥有码迁移（约 609 字符，请整段复制）。拥有码是二进制位图 + FNV 校验，不是加密；`XGYG3` / `XGYG2` / `XGYSUIT1` 都不是游戏内官方数据格式。清空拥有只支持「备份并清空」（先给出可恢复的拥有码）；若浏览器写入 `localStorage` 失败（隐私模式 / 配额满），本次会话的标记有效但刷新后会丢，会有 toast 说明。
 - **筛选条件、关键字与图鉴条件不持久化**（刷新后重置）；只有当前搭配、主题、拥有清单（V1.1）与开发预览的 `safe` 模式会被记住。分享码是纯前端可逆编码 + FNV-1a 校验，不是加密，也没有分享后端。
 - **静态性能**：V1.7 起散件 / 套装 / 图鉴三处都用 `VirtualGrid` 窗口虚拟滚动（`@tanstack/vue-virtual`，不再有「加载更多」按钮），DOM 只保留视口附近的行；但 730 条数据与 JSON 仍一次性加载进内存（约 336KB / gzip 50KB），图片仍是外链，仅加载过的由 PWA 运行时缓存；未加载过时离线回退占位插画（另见上一条「图片为 bwiki 外链」）。
-- **PWA / 托管相关**：Service Worker 与离线缓存只在 HTTPS 或 localhost 下生效（GitHub Pages 是 HTTPS）；首次使用需要联网加载一次。预缓存的是应用代码与 730 条数据，物品图是 bwiki 外链，只有**浏览过**的图片才会进入运行时缓存，所以完全离线时没看过的物品图会显示占位插画。`npm run dev` 不启用 Service Worker；`npm run preview` 会从根路径提供文件（不会按 `base=/XingGuYiChu/` 前缀），本地验证生产构建的 PWA 请用静态服务器挂到 `/XingGuYiChu/` 或直接访问线上。iOS 上 PWA 的安装入口需要手动「分享 → 添加到主屏幕」，项目未使用推送 / 后台同步等原生能力。
+- **PWA / 托管相关**：Service Worker 与离线缓存只在 HTTPS 或 localhost 下生效（GitHub Pages 是 HTTPS）；首次使用需要联网加载一次。预缓存的是应用代码与 730 条数据，物品图是 bwiki 外链，只有**浏览过**的图片才会进入运行时缓存，所以完全离线时没看过的物品图会显示占位插画。`npm run dev` 不启用 Service Worker；`npm run preview` 默认从根路径提供文件，要按 `/XingGuYiChu/` 子路径验证 PWA，请先以同一 `BASE_PATH` 构建，再用 `npm run preview -- --base /XingGuYiChu/` 提供预览，或直接访问线上。iOS 上 PWA 的安装入口需要手动「分享 → 添加到主屏幕」，项目未使用推送 / 后台同步等原生能力。
 
 ## 许可与署名
 
