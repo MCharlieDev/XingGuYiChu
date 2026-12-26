@@ -217,6 +217,14 @@ onBeforeUnmount(() => {
   border-radius: 0 0 var(--r-xl) var(--r-xl);
 }
 
+/* 抽屉的左右/底部内边距与普通弹窗不同（18px + 安全区），吸底栏要用同一组数值对齐，否则会横向溢出 */
+.dialog.is-sheet .dialog__foot.is-sticky {
+  bottom: calc(-18px - var(--safe-bottom));
+  margin: 20px calc(-18px - var(--safe-right)) calc(-18px - var(--safe-bottom)) calc(-18px - var(--safe-left));
+  padding: 12px calc(18px + var(--safe-right)) 14px calc(18px + var(--safe-left));
+  border-radius: 0;
+}
+
 /* ---------- 底部抽屉样式（移动端） ---------- */
 .dialog.is-sheet {
   align-items: flex-end;

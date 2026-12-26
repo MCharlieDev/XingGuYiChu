@@ -32,6 +32,7 @@ import {
 import { DEMO_CODE, DEMO_SNAPSHOT } from '../lib/demoLook';
 import type { LookSlotKey } from '../lib/lookStage';
 import {
+  CLOTHING_SLOT_ORDER,
   CLOTHING_SLOT_LABEL,
   MAKEUP_KINDS,
   MAKEUP_KIND_LABEL,
@@ -44,6 +45,7 @@ import {
   type StyleTag,
   type WearableClothingItem,
 } from '../types';
+import { xingguangStationLinkFor } from '../lib/xingguangStation';
 
 type PieceGroup = 'primary' | 'accent' | 'minor';
 
@@ -62,6 +64,15 @@ interface MakeupColorRow {
   kind: MakeupKind;
   label: string;
   color: ColorSwatch;
+}
+
+/** 「本套服装」列表的一行：已选服饰 + 可能出现的星光小站搜索链接 */
+interface OutfitListRow {
+  slot: ClothingSlot;
+  label: string;
+  item: WearableClothingItem;
+  /** 非格连商店 / 受限宿主 / 名称为空时为 null，行尾不渲染跳转按钮 */
+  stationUrl: string | null;
 }
 
 const store = useWardrobeStore();
@@ -173,6 +184,36 @@ const pieces = computed<LookPiece[]>(() => {
 });
 
 const clothingCount = computed(() => snapshot.value.clothing.length);
+
+/** 「本套服装」清单弹窗是否打开（点衣橱标题旁的「服装列表」） */
+const outfitListOpen = ref(false);
+
+/**
+ * 本套服装清单：只列已选服饰（不含妆发），按固定槽位顺序排列；
+ * 数据来自当前展示快照（含示例模式），所以台上看到什么，清单就是什么。
+ */
+const outfitListRows = computed<OutfitListRow[]>(() => {
+  const bySlot = new Map<ClothingSlot, WearableClothingItem>();
+  for (const id of snapshot.value.clothing) {
+    const item = store.clothingIndex.get(id);
+    if (item === undefined || item.category === 'suit') continue;
+    const slot: ClothingSlot =
+      item.category === 'accessory' ? `accessory:${item.accessorySlot}` : item.category;
+    if (!bySlot.has(slot)) bySlot.set(slot, item);
+  }
+  const rows: OutfitListRow[] = [];
+  for (const slot of CLOTHING_SLOT_ORDER) {
+    const item = bySlot.get(slot);
+    if (item === undefined) continue;
+    rows.push({
+      slot,
+      label: CLOTHING_SLOT_LABEL[slot],
+      item,
+      stationUrl: xingguangStationLinkFor(item),
+    });
+  }
+  return rows;
+});
 
 /** 已选妆发 + 当前颜色（用于「妆发配色」区块，只列真正选中的） */
 const makeupRows = computed<MakeupColorRow[]>(() => {
@@ -608,6 +649,7 @@ onBeforeUnmount(() => {
           :demo="isDemo"
           class="room__rail"
           @change="handleRailChange"
+          @open-outfit-list="outfitListOpen = true"
         />
       </div>
     </main>
@@ -620,6 +662,56 @@ onBeforeUnmount(() => {
         回台上看看
       </button>
     </Transition>
+
+    <!-- V1.2 本套服装清单：只列已选服饰；格连商店购买的条目才带星光小站搜索入口 -->
+    <ModalDialog
+      v-if="outfitListOpen"
+      title="本套服装"
+      wide
+      :sheet="!isWide"
+      sticky-foot
+      @close="outfitListOpen = false"
+    >
+      <div class="outfit-list">
+        <p class="outfit-list__lead">
+          已选 {{ outfitListRows.length }} 件服饰
+          <span v-if="makeupCount > 0"> · 妆发 {{ makeupCount }} 项不在清单里</span>
+        </p>
+        <ul v-if="outfitListRows.length > 0" class="outfit-list__rows" aria-label="已选服饰清单">
+          <li v-for="row in outfitListRows" :key="row.slot" class="outfit-list__row">
+            <span class="outfit-list__slot">{{ row.label }}</span>
+            <span class="outfit-list__thumb" aria-hidden="true">
+              <ItemThumb :item="row.item" size="sm" />
+            </span>
+            <span class="outfit-list__name">{{ row.item.name }}</span>
+            <a
+              v-if="row.stationUrl"
+              class="outfit-list__station"
+              :href="row.stationUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              :aria-label="`在星光小站搜索「${row.item.name}」`"
+            >
+              去星光小站搜
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 16 16 8M9 8h7v7" />
+              </svg>
+            </a>
+          </li>
+        </ul>
+        <div v-else class="outfit-list__empty">
+          <p class="outfit-list__empty-title">这套还没选上服饰</p>
+          <p class="outfit-list__empty-text">先去搭配工作区挑几件，或者到衣橱里点一件换上。</p>
+          <RouterLink class="btn btn-primary outfit-list__empty-btn" :to="{ name: 'wardrobe' }">
+            去搭配工作区
+          </RouterLink>
+        </div>
+        <p class="outfit-list__note">星光小站入口只在获取途径为「格连商店购买」的服饰上出现。</p>
+      </div>
+      <template #footer>
+        <button type="button" class="btn btn-paper outfit-list__close" @click="outfitListOpen = false">关闭</button>
+      </template>
+    </ModalDialog>
 
     <!-- V1.1 搭配卡预览层：先看图，再让玩家自己选择分享 / 下载 / 长按保存 -->
     <ModalDialog v-if="preview !== null" title="搭配卡预览" wide sticky-foot @close="closePreview">
@@ -1600,5 +1692,173 @@ onBeforeUnmount(() => {
 .preview__fallback-close {
   flex: 1 1 140px;
   min-height: 44px;
+}
+
+/* ---------- 本套服装清单（V1.2） ---------- */
+.outfit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.outfit-list__lead {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.outfit-list__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outfit-list__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface-2) 55%, var(--card));
+}
+
+.outfit-list__slot {
+  flex: none;
+  min-width: 44px;
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.outfit-list__thumb {
+  flex: none;
+  display: block;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.outfit-list__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.outfit-list__station {
+  flex: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.outfit-list__station::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.outfit-list__station:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.outfit-list__station:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.outfit-list__station svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.outfit-list__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 16px 24px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-lg);
+  text-align: center;
+}
+
+.outfit-list__empty-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--ink);
+}
+
+.outfit-list__empty-text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.outfit-list__empty-btn {
+  margin-top: 8px;
+  min-height: 44px;
+}
+
+.outfit-list__note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.outfit-list__close {
+  width: 100%;
+  min-height: 44px;
+}
+
+@media (max-width: 480px) {
+  .outfit-list__row {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+  }
+
+  .outfit-list__name {
+    flex-basis: calc(100% - 110px);
+  }
+
+  .outfit-list__station {
+    margin-left: auto;
+  }
 }
 </style>

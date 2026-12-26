@@ -32,6 +32,8 @@ const emit = defineEmits<{
   (event: 'update:modelValue', value: LookSlotKey): void;
   /** 已经对搭配做了改动（换 / 脱 / 换色），供试衣间退出示例模式、浮出「回台上看看」 */
   (event: 'change'): void;
+  /** 点标题旁的「服装列表」：让试衣间打开当前已选服饰的清单 */
+  (event: 'openOutfitList'): void;
 }>();
 
 const store = useWardrobeStore();
@@ -206,7 +208,18 @@ function pickColor(colorId: string): void {
 <template>
   <aside class="rail card" aria-label="衣橱换装">
     <header class="rail__head">
-      <h2 class="rail__title">衣橱</h2>
+      <div class="rail__title-row">
+        <h2 class="rail__title">衣橱</h2>
+        <button type="button" class="rail__list-btn" @click="emit('openOutfitList')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 6h12M8 12h12M8 18h12" />
+            <circle cx="4" cy="6" r="1" />
+            <circle cx="4" cy="12" r="1" />
+            <circle cx="4" cy="18" r="1" />
+          </svg>
+          服装列表
+        </button>
+      </div>
       <p class="rail__hint">点一件换上，台上的你会立刻更新</p>
     </header>
 
@@ -363,6 +376,51 @@ function pickColor(colorId: string): void {
 .rail__head {
   flex: none;
   padding: 18px 18px 0;
+}
+
+.rail__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rail__list-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.rail__list-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.rail__list-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.rail__list-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .rail__title {

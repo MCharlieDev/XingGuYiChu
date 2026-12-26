@@ -15,6 +15,7 @@ import { getClothingSlot, useWardrobeStore } from '../stores/wardrobe';
 import { useToast } from '../composables/useToast';
 import { CLOTHING_COLOR_HEX } from '../lib/clothingColors';
 import { glyphKindForItem, tintForStyle, type GlyphKind, type TintName } from '../lib/tints';
+import { xingguangStationLinkFor } from '../lib/xingguangStation';
 import {
   ACCESSORY_SLOT_LABEL,
   ACQUISITION_CHANNEL_LABEL,
@@ -108,6 +109,16 @@ const owned = computed(() => (item.value ? store.isOwned(item.value.id) : false)
 
 /** 非套装：已拥有 / 标记已拥有 */
 const ownedLabel = computed(() => (owned.value ? '已拥有 · 点击取消' : '标记已拥有'));
+
+/**
+ * 单品服饰详情底部的「去星光小站搜」：
+ * 只对「格连商店购买」的单品服饰出现；套装与妆发没有，TapTap / 受限 WebView 下也不渲染。
+ */
+const stationLink = computed(() => {
+  const current = clothing.value;
+  if (current === null || isSuit.value) return null;
+  return xingguangStationLinkFor(current);
+});
 
 /** 套装三态按钮文案 */
 const suitOwnedLabel = computed(() => {
@@ -634,6 +645,19 @@ onMounted(() => {
                 </svg>
                 {{ suitOwnedLabel }}
               </button>
+              <a
+                v-if="stationLink"
+                class="detail__station"
+                :href="stationLink"
+                target="_blank"
+                rel="noopener noreferrer"
+                :aria-label="`在星光小站搜索「${item?.name ?? ''}」`"
+              >
+                去星光小站搜
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 16 16 8M9 8h7v7" />
+                </svg>
+              </a>
             </div>
             <p class="detail__hint">
               <template v-if="isSuit">
@@ -1118,6 +1142,40 @@ onMounted(() => {
   outline-offset: 2px;
 }
 
+/* 去星光小站搜：详情页底部的次级外链入口（只对格连商店购买的单品出现） */
+.detail__station {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 48px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  color: var(--primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  transition: background-color 0.18s ease;
+}
+
+.detail__station:hover {
+  background: var(--primary-soft);
+}
+
+.detail__station:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.detail__station svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
 /* ---------- 套装组件卡片 ---------- */
 .suit-parts {
   margin-top: 18px;
@@ -1468,6 +1526,10 @@ a.suit-part:focus-visible {
   }
 
   .detail__owned {
+    width: 100%;
+  }
+
+  .detail__station {
     width: 100%;
   }
 

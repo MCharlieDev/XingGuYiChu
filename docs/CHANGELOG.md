@@ -1,6 +1,14 @@
 # 版本记录 · 星谷衣橱
 
-> 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.1.1 及更早的版本说明与历史验收档案，供追溯。
+> 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.2.0 及更早的版本说明与历史验收档案，供追溯。
+
+## V1.2.0 · 星光小站直达与本套服装清单（2026-12-26）
+
+- **星光小站直达**：新增 `src/lib/xingguangStation.ts`。获取途径为格连商店（`source === 'gelianShop'`）的服饰可生成「去星光小站搜」链接：`https://xbgd.sanha2333.cn/trade/shop?q=<encodeURIComponent(物品名)>`（`xingguangStationSearchUrl` / `xingguangStationLinkFor` / `isGelianShopSource`；名称 trim 后为空返回 `null`）。宿主环境检测：`readExternalNavEnvironment()`、`isTapTapEnvironment()`（`window.tap` / UA / hostname / referrer）、`detectExternalNavRestriction()`、`canOpenExternalLinks()`；识别 TapTap 宿主与微信、QQ、微博、抖音、支付宝、钉钉、飞书、小红书、百度、快手、哔哩哔哩等会拦截新窗口的内置 WebView 时隐藏入口（不出现点不开的死链）；普通手机 / 桌面浏览器不受影响。三处入口都是真实 `<a target="_blank" rel="noopener noreferrer">`。
+- **三个入口**：①工作区散件翻面卡片背面（两个动作下方；仅格连商店购买时多一条链接，无入口时不留分隔线）；②图鉴散件详情页动作按钮下方（`.detail__station`）；③试衣间「本套服装」清单里的每行。
+- **卡片不撑高**：未翻面时工作区卡片背面改为 `position: absolute` 移出网格流，翻面后才按背面高度撑开；修复只有格连商店卡片变高导致移动端虚拟网格滚动时文档高度漂移（实测 4000+ px）的问题。
+- **试衣间「本套服装」清单**：`WardrobeRail` 标题「衣橱」旁新增「服装列表」按钮（`.rail__list-btn`，emit `open-outfit-list`）→ `DisplayView` 新增 `outfitListOpen` / `outfitListRows` → `ModalDialog`「本套服装」弹窗（桌面居中；手机底部抽屉；`sticky-foot` 时底栏贴底）。按 `CLOTHING_SLOT_ORDER` 逐行列出当前已穿的全部服饰（槽位胶囊 + `ItemThumb` 缩略图 + 名称 + 仅格连商店购买的搜索链接；不列妆发、未穿槽位不占位），底部说明「星光小站入口只在获取途径为『格连商店购买』的服饰上出现。」；空态「还没穿上服饰，先在衣橱里点一件，或回工作区挑一套。」；切换衣橱里的单品后清单实时更新。`ModalDialog` 新增内部 `sheet` 短名，并修复手机底部抽屉 `stickyFoot` 时底栏渐隐层溢出 4px 的问题。
+- **验证**：`npm run typecheck` 通过；Vitest **9 个文件 173 个用例**通过（新增 `src/__tests__/xingguangStation.spec.ts` 23 例，覆盖 URL 编码、来源判定、TapTap / 各内置 WebView UA、普通浏览器不误伤、名称为空等）；`npm run build` 通过；`.research/v12.mjs` **68/68**（三入口、宿主隐藏、链接属性、桌面 / 手机 / 360 宽度无横向溢出、试衣间清单桌面 / 手机 / 空态 / 数量 / 抽屉 / Esc / 夜间 / 换装实时更新）；回归 `v11.mjs` 120/120、`v181-check.mjs` 56/56、`perf-check.mjs` 20/20、`display-check.mjs` 21/21、`suitcode-check.mjs` 14/14 全绿。`share-check.mjs` / `v17.mjs` 的旧「保存即下载」断言已由 v11 的预览层断言覆盖，不再适用。发布包 `release/xinggu-yichu-v1.2.0.zip`。
 
 ## V1.1.1 · 修复详情页误显示「图鉴里没有这一件」（2026-12-26）
 
