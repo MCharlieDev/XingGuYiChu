@@ -7,6 +7,7 @@ import { onMounted, watch } from 'vue';
 import { RouterView, useRoute } from 'vue-router';
 import ToastHost from './components/ToastHost.vue';
 import PwaUpdateToast from './components/PwaUpdateToast.vue';
+import BackToTop from './components/BackToTop.vue';
 import { initTheme } from './composables/useTheme';
 import { useWardrobeStore } from './stores/wardrobe';
 
@@ -40,6 +41,7 @@ watch(
       />
     </Transition>
   </RouterView>
+  <BackToTop :above-dock="route.name === 'wardrobe' || route.name === 'wardrobe-sets'" />
   <ToastHost />
   <PwaUpdateToast />
 </template>

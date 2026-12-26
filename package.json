@@ -1,12 +1,13 @@
 {
   "name": "xinggu-yichu",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "private": true,
   "description": "星谷衣橱 — 《星布谷地》玩家搭配手帐（数据来自星布谷地 bwiki）",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
+    "build:taptap": "vue-tsc --noEmit && vite build --mode taptap",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
@@ -15,7 +16,8 @@
     "data:check": "node scripts/update-wiki.mjs --check",
     "data:fetch": "node scripts/fetch-wiki.mjs",
     "data:build": "node scripts/build-data.mjs",
-    "pack:dist": "node scripts/pack-dist.mjs"
+    "pack:dist": "node scripts/pack-dist.mjs",
+    "pack:taptap": "node scripts/pack-dist.mjs --dist dist-taptap"
   },
   "dependencies": {
     "@tanstack/vue-virtual": "^3.14.4",

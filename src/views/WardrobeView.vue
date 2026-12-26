@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 /**
  * 搭配工作区 /wardrobe（散件）：
  * - 顶层只有服饰的两种形态：这里挑散件（可单独穿戴的服饰），套装在 /wardrobe/sets 单独一页；
@@ -46,6 +46,8 @@ const store = useWardrobeStore();
 const toast = useToast();
 const router = useRouter();
 const isWide = useMediaQuery('(min-width: 1100px)');
+/** 手机两列时物品卡的实际行高（V1.3.1 加高画框后为 239.31px）；虚拟列表首屏用它估算可避免滚动后文档高度漂移 */
+const narrowGrid = useMediaQuery('(max-width: 640px)');
 
 const filterOpen = ref(false);
 const sheetOpen = ref(false);
@@ -388,7 +390,7 @@ onMounted(() => {
             :min-column-width="168"
             :gap="16"
             :row-gap="24"
-            :estimate-size="225"
+            :estimate-size="narrowGrid ? 239 : 225"
           >
             <template #default="{ item }">
               <ClothingCard

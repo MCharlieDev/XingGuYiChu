@@ -1,6 +1,16 @@
 # 版本记录 · 星谷衣橱
 
-> 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.3.1 及更早的版本说明与历史验收档案，供追溯。
+> 当前版本与使用说明见 [README](../README.md)。本文件按时间倒序收纳 V1.3.2 及更早的版本说明与历史验收档案，供追溯。
+
+## V1.3.2 · TapTap 特调包与体验补丁（2026-12-26）
+
+- **TapTap 特调包（编译期去外链）**：TapTap 内置浏览器对运行期 UA / `window.tap` 判断并不可靠，外链仍会被拦截，因此新增一份独立构建：`npm run build:taptap`（`vue-tsc --noEmit && vite build --mode taptap`，输出 `dist-taptap/`）与 `npm run pack:taptap`（默认产出 `release/xinggu-yichu-<version>-taptap.zip`）；普通 `npm run build` / GitHub Pages 不受影响。
+- **实现**：新增 `src/components/StationLink.vue`（卡片背面 / 详情 / 清单三种变体；内部调用 `xingguangStationLinkFor(item)`，只在格连商店购买单品上渲染真实 `<a>`）与 `src/components/StationHint.vue`（清单说明行）；`ClothingCard.vue`、`WikiDetailView.vue`、`display/OutfitListDialog.vue` 改用这两个组件并删除各自的链接样式与业务规则引用；`src/lib/outfitList.ts` 的 `OutfitListRow.stationUrl` 删除。`vite.config.ts` 在 `--mode taptap` 时通过 alias 把 `StationLink.vue` / `StationHint.vue` 替换到同目录的 `StationLink.taptap.vue` / `StationHint.taptap.vue`（`defineProps` 声明同名 props，模板渲染空 `<span>` / 空 `<span v-if="false">`，不输出任何文案或链接）。`xingguangStation.ts` 不再被任何页面引用，只作为普通包组件与单元测试的规则模块保留。
+- **验证**：`npm run typecheck` 通过；Vitest **13 个测试文件 216 个用例**全绿；`npm run build` 成功（普通包仍含三处入口与 `去星光小站搜`）；`npm run build:taptap` 成功（44 文件，47 项预缓存约 1051 KiB），Node 扫描 `dist-taptap/` 无「星光小站 / 去星光小站搜 / xingguang」字样（父组件不可见的 class 名与数据 JSON 里 bwiki 源 URL 除外）。`.research/taptap-check.mjs` **28/28**：用同一套浏览器流程对照普通 `dist/` 与 `dist-taptap/` —— 搜「优雅蓝色风衣」（格连商店购买）→ 工作区翻面卡 / 图鉴详情 / 试衣间「本套服装」清单：普通包三处各 1 个外链 + 文案，特调包三处 0 外链、0 节点、无「星光小站」文案、清单无说明行，原有「查看详情 / 标记已拥有 / 用它去搭配 / 关闭」等按钮全在，无 JS 错误。回归：`v11.mjs` 120/120、`v12.mjs` 68/68、`v181-check.mjs` 56/56。
+- **「保存图片」在无路可走时隐藏**：`posterExport.ts` 新增 `supportsSharingImageFile()`（用小探针 File 问 `navigator.canShare({files})`）与 `canSavePosterImage()`（下载属性可用或能分享图片至少一项）；`DisplayView.vue` 的「保存图片」按钮改为 `v-if="canSavePosterImage()"`。两者都不支持的浏览器不再显示必然失败的保存入口；预览层的分享 / 下载 / 新窗口 / 全屏截图兜底逻辑保持原样。`posterExport.spec.ts` 新增 14 例。
+- **回到顶部按钮**：新增 `src/components/BackToTop.vue` 并在 `App.vue` 全局挂载（传 `above-dock` 给工作区与套装页）。页面可滚动距离 > 480 时阈值为 480，短页面按可滚动距离的 40% 放宽且夹在 120–480 之间；滚过阈值后右下角淡入 44×44 圆形上箭头（`aria-label="回到顶部"`），点击 `scrollTo({top:0,behavior:'smooth'})`，`prefers-reduced-motion` 时改为 `auto`。手机上（`max-width: 859px`）带 `back-top--above-dock` 时 `bottom` 设为 `calc(96px + var(--safe-bottom))`，抬到固定 dock 上方；默认位置是 `calc(22px + var(--safe-bottom))`，桌面 / 夜间同步适配；`.research/backtop-check.mjs` 检查显隐阈值、滚回顶部、不压 dock / 底栏 / 安全区。
+- **窄屏虚拟列表高度稳定**：卡片角标避让后手机（390）实测行高 239.31px（@tanstack 取整为 239），原估算 225px 会让滚动后文档高度虚增。散件工作区与图鉴在 `max-width: 640px` 下改用 `estimateSize = 239`（桌面仍为 225）；`.research/perf-check.mjs` 恢复 **20/20**。
+- **修小坑**：`vite.config.ts` 的 TapTap alias 初版用绝对路径 replacement，导致报错 `Could not load ../components/D:\...\StationLink.taptap.vue`（alias 只在匹配片段上替换）；改为同目录文件名 `StationLink.taptap.vue` / `StationHint.taptap.vue` 后通过。
 
 ## V1.3.1 · 卡片角标不再压住物品图（2026-12-26）
 

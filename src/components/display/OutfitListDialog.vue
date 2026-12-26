@@ -7,6 +7,8 @@
 import { RouterLink } from 'vue-router';
 import ModalDialog from '../ModalDialog.vue';
 import ItemThumb from '../ItemThumb.vue';
+import StationHint from '../StationHint.vue';
+import StationLink from '../StationLink.vue';
 import type { OutfitListRow } from '../../lib/outfitList';
 
 defineProps<{
@@ -33,19 +35,7 @@ const emit = defineEmits<{ close: [] }>();
             <ItemThumb :item="row.item" size="sm" />
           </span>
           <span class="outfit-list__name">{{ row.item.name }}</span>
-          <a
-            v-if="row.stationUrl"
-            class="outfit-list__station"
-            :href="row.stationUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            :aria-label="`在星光小站搜索「${row.item.name}」`"
-          >
-            去星光小站搜
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M8 16 16 8M9 8h7v7" />
-            </svg>
-          </a>
+          <StationLink class="outfit-list__station" :item="row.item" variant="pill" />
         </li>
       </ul>
       <div v-else class="outfit-list__empty">
@@ -55,7 +45,7 @@ const emit = defineEmits<{ close: [] }>();
           去搭配工作区
         </RouterLink>
       </div>
-      <p class="outfit-list__note">星光小站入口只在获取途径为「格连商店购买」的服饰上出现。</p>
+      <StationHint class="outfit-list__note" />
     </div>
     <template #footer>
       <button type="button" class="btn btn-paper outfit-list__close" @click="emit('close')">关闭</button>
@@ -131,50 +121,6 @@ const emit = defineEmits<{ close: [] }>();
   overflow-wrap: anywhere;
 }
 
-.outfit-list__station {
-  flex: none;
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-pill);
-  background: var(--card);
-  color: var(--primary);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-decoration: none;
-  white-space: nowrap;
-  transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease;
-}
-
-.outfit-list__station::after {
-  content: '';
-  position: absolute;
-  inset: -4px 0;
-}
-
-.outfit-list__station:hover {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-}
-
-.outfit-list__station:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
-.outfit-list__station svg {
-  flex: none;
-  width: 12px;
-  height: 12px;
-}
-
 .outfit-list__empty {
   display: flex;
   flex-direction: column;
@@ -227,8 +173,5 @@ const emit = defineEmits<{ close: [] }>();
     flex-basis: calc(100% - 110px);
   }
 
-  .outfit-list__station {
-    margin-left: auto;
-  }
 }
 </style>

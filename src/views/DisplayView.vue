@@ -28,6 +28,7 @@ import { copyText } from '../lib/clipboard';
 import { encodeShareCode } from '../lib/shareCode';
 import {
   buildPosterFileName,
+  canSavePosterImage,
   canShareImageFile,
   decideDownloadOutcome,
   supportsDownloadAttribute,
@@ -48,7 +49,6 @@ import {
   type StyleTag,
   type WearableClothingItem,
 } from '../types';
-import { xingguangStationLinkFor } from '../lib/xingguangStation';
 
 type PieceGroup = 'primary' | 'accent' | 'minor';
 
@@ -203,7 +203,6 @@ const outfitListRows = computed<OutfitListRow[]>(() => {
       slot,
       label: CLOTHING_SLOT_LABEL[slot],
       item,
-      stationUrl: xingguangStationLinkFor(item),
     });
   }
   return rows;
@@ -291,6 +290,8 @@ let copyTimer: ReturnType<typeof setTimeout> | null = null;
 /** 展示卡元素：保存图片时以它作为截图范围 */
 const posterRef = ref<HTMLElement | null>(null);
 const savingImage = ref(false);
+/** 浏览器至少要能下载或分享图片，才有必要给出「保存图片」入口（能力在页面生命周期内不会变） */
+const canSavePoster = canSavePosterImage();
 /** 海报底部的搭配码平时折叠；展开可查看，保存图片时会临时展开并拍进图片 */
 const posterCodeOpen = ref(false);
 
@@ -478,6 +479,7 @@ onBeforeUnmount(() => {
             {{ copied ? '已复制' : '复制搭配码' }}
           </button>
           <button
+            v-if="canSavePoster"
             type="button"
             class="btn btn-paper display__save"
             :disabled="!hasOutfit || savingImage"

@@ -10,8 +10,26 @@ import { VitePWA } from 'vite-plugin-pwa';
  */
 const BUILD_BASE = process.env.BASE_PATH ?? './';
 
-export default defineConfig(({ command }) => ({
+/**
+ * TapTap 特调构建（`vite build --mode taptap`）：
+ * 平台内置浏览器不支持外部链接，且对 UA / window.tap 的运行期判断并不可靠，
+ * 所以这里在「编译期」把星光小站入口组件整体换成一个不渲染任何内容的空实现。
+ * 入口规则、链接、文案都不会出现在这份产物里（产物输出到 dist-taptap/，不影响普通包 / GitHub Pages）。
+ */
+export default defineConfig(({ command, mode }) => {
+  const taptapBuild = command === 'build' && mode === 'taptap';
+  return {
   base: command === 'build' ? BUILD_BASE : '/',
+  resolve: taptapBuild
+    ? {
+        // alias 只在被匹配的那一段上做字符串替换：把文件名换成 *.taptap.vue（同目录），
+        // 这样 './StationLink.vue' 与 '../components/StationLink.vue' 都能命中
+        alias: [
+          { find: /StationLink\.vue$/, replacement: 'StationLink.taptap.vue' },
+          { find: /StationHint\.vue$/, replacement: 'StationHint.taptap.vue' },
+        ],
+      }
+    : undefined,
   plugins: [
     vue(),
     VitePWA({
@@ -97,6 +115,7 @@ export default defineConfig(({ command }) => ({
         '**/.research/**',
         '**/.npm-cache/**',
         '**/dist/**',
+        '**/dist-taptap/**',
       ],
     },
   },
@@ -104,10 +123,13 @@ export default defineConfig(({ command }) => ({
     // 关闭小资源内联：打包后 mock/data.json 仍作为独立静态 JSON 输出，
     // 由前端 fetch 异步加载，而不是变成打进 JS 的 data URL
     assetsInlineLimit: 0,
+    // TapTap 特调包输出到单独目录，不和 GitHub Pages 用的 dist/ 互相覆盖
+    outDir: taptapBuild ? 'dist-taptap' : 'dist',
   },
   test: {
     // store 与编解码都是纯 TS 逻辑，不需要 DOM 环境
     environment: 'node',
     include: ['src/__tests__/**/*.spec.ts'],
   },
-}));
+  };
+});

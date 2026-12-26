@@ -34,6 +34,31 @@ export function canShareImageFile(file: File | null): boolean {
   }
 }
 
+/**
+ * 用一张极小的探针文件问浏览器「能不能分享图片」。
+ * 这张探针图不会真的被分享，只用来判断能力。
+ */
+export function supportsSharingImageFile(): boolean {
+  if (typeof File === 'undefined') return false;
+  try {
+    const probe = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'poster-probe.png', {
+      type: 'image/png',
+    });
+    return canShareImageFile(probe);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 是否给玩家显示「保存图片」入口。
+ * 只有「能下载」或「能分享图片」至少占一样时才显示；两样都不行的话，
+ * 生成预览也没有保存手段，索性把入口藏起来。
+ */
+export function canSavePosterImage(): boolean {
+  return supportsDownloadAttribute() || supportsSharingImageFile();
+}
+
 export type PosterDownloadOutcome = 'download' | 'popup' | 'share' | 'screenshot';
 
 /**

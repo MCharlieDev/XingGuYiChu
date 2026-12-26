@@ -417,40 +417,6 @@
   outline-offset: 2px;
 }
 
-/* 去星光小站搜：详情页底部的次级外链入口（只对格连商店购买的单品出现） */
-.detail__station {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 48px;
-  padding: 0 20px;
-  border: 1px solid transparent;
-  border-radius: var(--r-pill);
-  color: var(--primary);
-  font-size: 13.5px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  white-space: nowrap;
-  transition: background-color 0.18s ease;
-}
-
-.detail__station:hover {
-  background: var(--primary-soft);
-}
-
-.detail__station:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
-.detail__station svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
-
 /* ---------- 套装组件卡片 ---------- */
 .suit-parts {
   margin-top: 18px;
@@ -790,10 +756,6 @@ a.suit-part:focus-visible {
   }
 
   .detail__owned {
-    width: 100%;
-  }
-
-  .detail__station {
     width: 100%;
   }
 

@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 /**
  * 图鉴查询 /wiki：
  * - 只读浏览：搜索（名称/编号）+ 全部/散件/套装/妆发 四个入口 + 六个散件维度筛选（品类/风格/材质/颜色/获取途径/尺码）；
@@ -12,6 +12,7 @@ import SiteHeader from '../components/SiteHeader.vue';
 import ItemTile from '../components/ItemTile.vue';
 import VirtualGrid from '../components/VirtualGrid.vue';
 import { useWardrobeStore } from '../stores/wardrobe';
+import { useMediaQuery } from '../composables/useMediaQuery';
 import {
   useWikiStore,
   WIKI_FILTER_DIMENSIONS,
@@ -57,6 +58,8 @@ interface ActiveChip {
 
 const wardrobe = useWardrobeStore();
 const wiki = useWikiStore();
+/** 手机两列时物品卡的实际行高；虚拟列表估算对齐实际行高，避免滚动后文档高度漂移 */
+const narrowGrid = useMediaQuery('(max-width: 640px)');
 
 const filtersOpen = ref(false);
 
@@ -471,7 +474,7 @@ onMounted(() => {
             :min-column-width="168"
             :gap="16"
             :row-gap="24"
-            :estimate-size="225"
+            :estimate-size="narrowGrid ? 239 : 225"
           >
             <template #default="{ item }">
               <ItemTile :item="item.item" />

@@ -19,7 +19,7 @@ import {
 import { getClothingSlot } from '../stores/wardrobe';
 import { CLOTHING_COLOR_HEX } from '../lib/clothingColors';
 import { tintForStyle, type TintName } from '../lib/tints';
-import { xingguangStationLinkFor } from '../lib/xingguangStation';
+import StationLink from './StationLink.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -77,12 +77,6 @@ watch(
   },
 );
 const showImage = computed(() => Boolean(props.item.image) && !imageFailed.value);
-
-/**
- * 去星光小站搜：只有「格连商店购买」的散件才有这个入口；
- * TapTap / 受限内置浏览器里整个入口不渲染（见 lib/xingguangStation.ts）。
- */
-const stationLink = computed(() => xingguangStationLinkFor(props.item));
 
 function toggleFlip(): void {
   flipped.value = !flipped.value;
@@ -176,19 +170,7 @@ function toggleFlip(): void {
             class="item-card__back-btn item-card__back-btn--main"
             @click="emit('toggleOwned')"
           >{{ owned ? '取消已拥有' : '标记已拥有' }}</button>
-          <a
-            v-if="stationLink"
-            class="item-card__back-station"
-            :href="stationLink"
-            target="_blank"
-            rel="noopener noreferrer"
-            :aria-label="`在星光小站搜索「${item.name}」`"
-          >
-            去星光小站搜
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M8 16 16 8M9 8h7v7" />
-            </svg>
-          </a>
+          <StationLink class="item-card__back-station" :item="item" variant="card" />
         </div>
       </div>
     </div>
@@ -606,46 +588,6 @@ function toggleFlip(): void {
 .item-card__back-btn--main:hover {
   color: var(--on-primary);
   filter: brightness(1.05);
-}
-
-/* 去星光小站搜：低强调文本链接，视觉约 30px 高，::after 把点击区扩到 44px */
-.item-card__back-station {
-  position: relative;
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 30px;
-  padding: 4px 2px 0;
-  color: var(--primary);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  white-space: nowrap;
-}
-
-.item-card__back-station::after {
-  content: '';
-  position: absolute;
-  inset: -7px 0;
-}
-
-.item-card__back-station svg {
-  flex: none;
-  width: 12px;
-  height: 12px;
-}
-
-.item-card__back-station:hover {
-  text-decoration-thickness: 2px;
-}
-
-.item-card__back-station:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-  border-radius: 4px;
 }
 
 /* 翻面按钮：44×44 点击区，视觉上是一枚 30px 的小圆片，避开右上角角标 */

@@ -11,11 +11,11 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import SiteHeader from '../components/SiteHeader.vue';
 import ItemGlyph from '../components/ItemGlyph.vue';
 import ConfirmSuitOwnedDialog from '../components/ConfirmSuitOwnedDialog.vue';
+import StationLink from '../components/StationLink.vue';
 import { getClothingSlot, useWardrobeStore } from '../stores/wardrobe';
 import { useToast } from '../composables/useToast';
 import { CLOTHING_COLOR_HEX } from '../lib/clothingColors';
 import { glyphKindForItem, tintForStyle, type GlyphKind, type TintName } from '../lib/tints';
-import { xingguangStationLinkFor } from '../lib/xingguangStation';
 import {
   ACCESSORY_SLOT_LABEL,
   ACQUISITION_CHANNEL_LABEL,
@@ -109,16 +109,6 @@ const owned = computed(() => (item.value ? store.isOwned(item.value.id) : false)
 
 /** 非套装：已拥有 / 标记已拥有 */
 const ownedLabel = computed(() => (owned.value ? '已拥有 · 点击取消' : '标记已拥有'));
-
-/**
- * 单品服饰详情底部的「去星光小站搜」：
- * 只对「格连商店购买」的单品服饰出现；套装与妆发没有，TapTap / 受限 WebView 下也不渲染。
- */
-const stationLink = computed(() => {
-  const current = clothing.value;
-  if (current === null || isSuit.value) return null;
-  return xingguangStationLinkFor(current);
-});
 
 /** 套装三态按钮文案 */
 const suitOwnedLabel = computed(() => {
@@ -645,19 +635,12 @@ onMounted(() => {
                 </svg>
                 {{ suitOwnedLabel }}
               </button>
-              <a
-                v-if="stationLink"
+              <StationLink
+                v-if="clothing !== null && !isSuit"
                 class="detail__station"
-                :href="stationLink"
-                target="_blank"
-                rel="noopener noreferrer"
-                :aria-label="`在星光小站搜索「${item?.name ?? ''}」`"
-              >
-                去星光小站搜
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M8 16 16 8M9 8h7v7" />
-                </svg>
-              </a>
+                :item="clothing"
+                variant="detail"
+              />
             </div>
             <p class="detail__hint">
               <template v-if="isSuit">

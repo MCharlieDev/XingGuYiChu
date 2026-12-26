@@ -9,6 +9,7 @@
  *   npm run build
  *   npm run pack:dist                          → release/xinggu-yichu-<version>.zip
  *   npm run pack:dist -- --out release/xinggu-yichu-<version>-debug.zip
+ *   npm run build:taptap && npm run pack:taptap → release/xinggu-yichu-<version>-taptap.zip（星光小站入口整体不进入产物）
  */
 import { zipSync } from 'fflate';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -16,17 +17,23 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const distDir = join(root, 'dist');
+const args = process.argv.slice(2);
+const argValue = (name) => {
+  const idx = args.indexOf(name);
+  return idx >= 0 && args[idx + 1] ? args[idx + 1] : null;
+};
+const distName = argValue('--dist') ?? 'dist';
+const distDir = resolve(root, distName);
 
 if (!existsSync(join(distDir, 'index.html'))) {
-  console.error('✗ 找不到 dist/index.html：请先执行 `npm run build`。');
+  console.error(`✗ 找不到 ${distName}/index.html：请先执行对应的构建命令。`);
   process.exit(1);
 }
 
-const args = process.argv.slice(2);
 const outIdx = args.indexOf('--out');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-const defaultOut = join(root, 'release', `xinggu-yichu-v${pkg.version}.zip`);
+const flavor = distName === 'dist-taptap' ? '-taptap' : '';
+const defaultOut = join(root, 'release', `xinggu-yichu-v${pkg.version}${flavor}.zip`);
 const outFile = resolve(root, outIdx >= 0 && args[outIdx + 1] ? args[outIdx + 1] : defaultOut);
 
 /** 递归收集 dist 下的文件，压缩包内路径相对 dist 根目录 */
