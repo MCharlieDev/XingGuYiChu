@@ -114,8 +114,18 @@ export default defineConfig(({ command, mode }) => {
         '**/*.tmpdir/**',
         '**/.research/**',
         '**/.npm-cache/**',
+        '**/.cache/**',
         '**/dist/**',
         '**/dist-taptap/**',
+        '**/release/**',
+        // 以下为本地素材 / 调研 / 推广工作目录（均不在版本库、不参与应用构建）：
+        // xingbu_extract 约 3.8 GB、promo 约 491 MB，Windows 上被其他程序占用的图片会让
+        // Vite 的文件监听以 EBUSY 崩溃；只需监视 src / public / index.html 等应用文件。
+        '**/xingbu_extract/**',
+        '**/Maps/**',
+        '**/promo/**',
+        '**/docs/research/**',
+        '**/docs/taptap-screenshots/**',
       ],
     },
   },
