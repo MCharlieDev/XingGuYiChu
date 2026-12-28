@@ -212,13 +212,14 @@
   font-weight: 700;
 }
 
-/* ---------- 颜色筛选条（与饰品细分条同款） ---------- */
+/* ---------- 单行横滑筛选条：颜色条与桌面端饰品细分条共用同一套版式 ---------- */
 .colorbar-wrap {
   margin-top: -2px;
 }
 
-/* 颜色行在所有宽度下都只占一行、横向滑动（16 个标签不换行撑高页面） */
-.colorbar {
+/* 一行只占一行、横向滑动：颜色 16 个标签、桌面端细分 7 个选项都不换行 */
+.colorbar,
+.accbar--line {
   flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
@@ -229,23 +230,34 @@
   -webkit-overflow-scrolling: touch;
 }
 
-.colorbar::-webkit-scrollbar {
+.colorbar::-webkit-scrollbar,
+.accbar--line::-webkit-scrollbar {
   display: none;
 }
 
-.colorbar .accbar__label {
+.colorbar .accbar__label,
+.accbar--line .accbar__label {
   width: auto;
   padding-top: 0;
 }
 
-.colorbar__opts {
+.colorbar__opts,
+.accbar--line .accbar__opts {
   flex: 0 0 auto;
   flex-wrap: nowrap;
 }
 
-.colorbar .acc-chip {
+.colorbar .acc-chip,
+.accbar--line .acc-chip {
   flex: 0 0 auto;
   position: relative;
+}
+
+/* 细分 chip 与颜色 chip 统一内边距（手机端仍保持原来的 13px） */
+@media (min-width: 860px) {
+  .accbar--line .acc-chip {
+    padding: 0 11px;
+  }
 }
 
 .color-chip {

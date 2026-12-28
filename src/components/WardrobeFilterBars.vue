@@ -303,7 +303,7 @@ onBeforeUnmount(() => {
   >
     <div
       ref="accbarEl"
-      class="accbar"
+      class="accbar accbar--line"
       role="group"
       aria-label="饰品细分部位"
       @scroll.passive="updateAccbarFade"
@@ -321,6 +321,37 @@ onBeforeUnmount(() => {
           :aria-pressed="store.accessoryFilter === option.value"
           @click="store.setAccessoryFilter(option.value)"
         >{{ option.label }}</button>
+      </div>
+    </div>
+    <span class="accbar__fade accbar__fade--left" aria-hidden="true"></span>
+    <span class="accbar__fade" aria-hidden="true"></span>
+  </div>
+
+  <!-- 颜色筛选：一行横向滑动（标签原词、游戏数据顺序），开头是「全部」 -->
+  <div class="accbar-wrap colorbar-wrap" :class="{ 'has-more': colorbarHasMore, 'has-left': colorbarHasLeft }">
+    <div
+      ref="colorbarEl"
+      class="accbar colorbar"
+      role="group"
+      aria-label="按颜色筛选"
+      @scroll.passive="updateColorbarFade"
+      @wheel="onColorbarWheel"
+      @keydown="onColorbarKeydown"
+    >
+      <span class="accbar__label">颜色</span>
+      <div class="accbar__opts colorbar__opts">
+        <button
+          v-for="option in COLOR_OPTIONS"
+          :key="option.value"
+          type="button"
+          class="acc-chip color-chip"
+          :class="{ 'is-active': (store.colorFilter ?? 'all') === option.value }"
+          :aria-pressed="(store.colorFilter ?? 'all') === option.value"
+          :style="option.value === 'all' ? undefined : { '--dot': colorDot(option.value) }"
+          @click="toggleColorFilter(option.value)"
+        >
+          <span v-if="option.value !== 'all'" class="color-chip__dot" aria-hidden="true"></span>{{ option.label }}
+        </button>
       </div>
     </div>
     <span class="accbar__fade accbar__fade--left" aria-hidden="true"></span>
@@ -371,37 +402,6 @@ onBeforeUnmount(() => {
         <path d="M6 9l6 6 6-6" />
       </svg>
     </button>
-  </div>
-
-  <!-- 颜色筛选：一行横向滑动（标签原词、游戏数据顺序），开头是「全部」 -->
-  <div class="accbar-wrap colorbar-wrap" :class="{ 'has-more': colorbarHasMore, 'has-left': colorbarHasLeft }">
-    <div
-      ref="colorbarEl"
-      class="accbar colorbar"
-      role="group"
-      aria-label="按颜色筛选"
-      @scroll.passive="updateColorbarFade"
-      @wheel="onColorbarWheel"
-      @keydown="onColorbarKeydown"
-    >
-      <span class="accbar__label">颜色</span>
-      <div class="accbar__opts colorbar__opts">
-        <button
-          v-for="option in COLOR_OPTIONS"
-          :key="option.value"
-          type="button"
-          class="acc-chip color-chip"
-          :class="{ 'is-active': (store.colorFilter ?? 'all') === option.value }"
-          :aria-pressed="(store.colorFilter ?? 'all') === option.value"
-          :style="option.value === 'all' ? undefined : { '--dot': colorDot(option.value) }"
-          @click="toggleColorFilter(option.value)"
-        >
-          <span v-if="option.value !== 'all'" class="color-chip__dot" aria-hidden="true"></span>{{ option.label }}
-        </button>
-      </div>
-    </div>
-    <span class="accbar__fade accbar__fade--left" aria-hidden="true"></span>
-    <span class="accbar__fade" aria-hidden="true"></span>
   </div>
 </template>
 

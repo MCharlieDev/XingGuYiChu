@@ -1,8 +1,8 @@
 # 开发与部署
 
-> 对应软件版本：**v1.3.4**（2026-12-27） · 返回 [README](../README.md) · 技术参考见 [技术参考](./TECHNICAL.md) · 界面说明见 [界面与交互指南](./USER-GUIDE.md)
+> 对应软件版本：**v1.3.5**（2026-12-28） · 返回 [README](../README.md) · 技术参考见 [技术参考](./TECHNICAL.md) · 界面说明见 [界面与交互指南](./USER-GUIDE.md)
 >
-> **版号提醒**：本文里的「计划书阶段 V1.5–V1.8.2」是前期设计计划书 / 验收的阶段号，**不是软件发行版号**。软件发布版只有 v1.0.0–v1.3.4（当前 **v1.3.4**）；计划书阶段的内容已包含在首个软件版 v1.0.0 中。完整对照见 [版号说明](./VERSIONS.md)。
+> **版号提醒**：本文里的「计划书阶段 V1.5–V1.8.2」是前期设计计划书 / 验收的阶段号，**不是软件发行版号**。软件发布版只有 v1.0.0–v1.3.5（当前 **v1.3.5**）；计划书阶段的内容已包含在首个软件版 v1.0.0 中。完整对照见 [版号说明](./VERSIONS.md)。
 
 本文面向继续开发、测试、构建与发布的人：完整命令、PWA、GitHub Pages / TapTap 打包、目录结构、测试验收与已知限制。
 
@@ -43,7 +43,7 @@
 
 ## 发布与 GitHub Pages
 
-- **版本**：`package.json` 为 `1.3.4`；GitHub Release `v1.3.4` 附最新发布压缩包 [`xinggu-yichu-v1.3.4.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.3.4/xinggu-yichu-v1.3.4.zip) 与 TapTap 特调包 [`xinggu-yichu-v1.3.4-taptap.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.3.4/xinggu-yichu-v1.3.4-taptap.zip)（**只含构建产物**，zip 根目录直接是 `index.html` + `assets/`）。**v1.3.4**（2026-12-27）：晨光统一声明 `color-scheme: only light` 并同步 meta / 首屏脚本 / 运行时，退出浏览器自动深色（Auto Dark / force-dark），解决系统深色下晨光被压成棕色的问题；同时加 `darkreader-lock`。**v1.3.3**（2026-12-27）：界面默认固定晨光，主题开关新增「跟随浏览器」第三态；修复从很深的滚动位置点「回到顶部」时被虚拟列表行高补偿打断的问题；普通包与 TapTap 特调包同步重建。**v1.3.2**（2026-12-26）：TapTap 特调包在编译期移除全部星光小站外链，普通包不变；另新增「回到顶部」按钮、无下载/分享能力时隐藏「保存图片」、窄屏虚拟列表行高估算校准。v1.3.1 修复了工作区与图鉴卡片里物品图和分类角标（尤其饰品的长角标）重叠的问题；v1.3.0 上新马卡龙「星球衣架」应用图标（衣架为海盐奶蓝，星球 / 星环 / 背景不变）：`public/` 的 favicon、PWA 192 / 512 / maskable、apple-touch-icon 与内页顶栏品牌标同步换新，首页「星谷的窗」窗景新增简笔画版星球衣架（夜间自动换色）与图标联动；设计源文件与四款改色提案见 [`design/icon/`](../design/icon/README.md)。上一版 v1.2.0 新增「星光小站直达」（工作区翻面卡 / 图鉴详情 / 试衣间「本套服装」清单三个入口，仅「格连商店购买」且非 TapTap 客户端 / 不兼容宿主环境可见）与试衣间「本套服装」清单弹窗。上一版 v1.1.1 修复了详情页误显示「图鉴里没有这一件」兜底卡的问题（`v-else` 在 v1.1.0 因中间插入确认弹窗而挂错条件链）；v1.1.0 新增已拥有清单 / `XGYG3` 拥有码 / 颜色筛选 / 翻面卡片 / 搭配卡预览层（见上）。历史：v1.0.3 修复了 360dp 设备在 WebView 100% 缩放（内容区约 328px）时散件 / 图鉴网格掉成单列的问题：列数改为按容器宽度自适应（<520px 时最小卡宽按 148px 估算并保证 ≥280px 宽时至少 2 列，320px 宽也不溢出）。调试版同规格打包见 [v1.0.2 的调试附件](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.2)。
+- **版本**：`package.json` 为 `1.3.5`；GitHub Release `v1.3.5` 附最新发布压缩包 [`xinggu-yichu-v1.3.5.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.3.5/xinggu-yichu-v1.3.5.zip) 与 TapTap 特调包 [`xinggu-yichu-v1.3.5-taptap.zip`](https://github.com/MCharlieDev/XingGuYiChu/releases/download/v1.3.5/xinggu-yichu-v1.3.5-taptap.zip)（**只含构建产物**，zip 根目录直接是 `index.html` + `assets/`）。**v1.3.5**（2026-12-28）：桌面端搭配工作区筛选栏顺序改为「细分（仅饰品页签）→ 颜色 → 风格（含更多筛选）」，并把桌面端细分条统一为颜色条的单行横向 chip 版式。**v1.3.4**（2026-12-27）：晨光统一声明 `color-scheme: only light` 并同步 meta / 首屏脚本 / 运行时，退出浏览器自动深色（Auto Dark / force-dark），解决系统深色下晨光被压成棕色的问题；同时加 `darkreader-lock`。**v1.3.3**（2026-12-27）：界面默认固定晨光，主题开关新增「跟随浏览器」第三态；修复从很深的滚动位置点「回到顶部」时被虚拟列表行高补偿打断的问题；普通包与 TapTap 特调包同步重建。**v1.3.2**（2026-12-26）：TapTap 特调包在编译期移除全部星光小站外链，普通包不变；另新增「回到顶部」按钮、无下载/分享能力时隐藏「保存图片」、窄屏虚拟列表行高估算校准。v1.3.1 修复了工作区与图鉴卡片里物品图和分类角标（尤其饰品的长角标）重叠的问题；v1.3.0 上新马卡龙「星球衣架」应用图标（衣架为海盐奶蓝，星球 / 星环 / 背景不变）：`public/` 的 favicon、PWA 192 / 512 / maskable、apple-touch-icon 与内页顶栏品牌标同步换新，首页「星谷的窗」窗景新增简笔画版星球衣架（夜间自动换色）与图标联动；设计源文件与四款改色提案见 [`design/icon/`](../design/icon/README.md)。上一版 v1.2.0 新增「星光小站直达」（工作区翻面卡 / 图鉴详情 / 试衣间「本套服装」清单三个入口，仅「格连商店购买」且非 TapTap 客户端 / 不兼容宿主环境可见）与试衣间「本套服装」清单弹窗。上一版 v1.1.1 修复了详情页误显示「图鉴里没有这一件」兜底卡的问题（`v-else` 在 v1.1.0 因中间插入确认弹窗而挂错条件链）；v1.1.0 新增已拥有清单 / `XGYG3` 拥有码 / 颜色筛选 / 翻面卡片 / 搭配卡预览层（见上）。历史：v1.0.3 修复了 360dp 设备在 WebView 100% 缩放（内容区约 328px）时散件 / 图鉴网格掉成单列的问题：列数改为按容器宽度自适应（<520px 时最小卡宽按 148px 估算并保证 ≥280px 宽时至少 2 列，320px 宽也不溢出）。调试版同规格打包见 [v1.0.2 的调试附件](https://github.com/MCharlieDev/XingGuYiChu/releases/tag/v1.0.2)。
 - **打包规格（自 2026-12-20 起，只打构建产物）**：上传给 TapTap 等平台的 zip 根目录直接是 `dist/` 的内容——`index.html`、`assets/`、`manifest.webmanifest`、`sw.js`、图标等，**不再包含仓库源码**。仓库根的 `index.html` 是 Vite 开发入口（`<script type="module" src="/src/main.ts">`），被平台当作静态入口加载时会白屏并报「资源加载失败：…/src/main.ts」。历史那种「源码 + `dist/`」的整仓包已废弃。
   - 一键打包：`npm run build && npm run pack:dist` → `release/xinggu-yichu-<version>.zip`；可用 `npm run pack:dist -- --out release/<name>.zip` 指定文件名。脚本 `scripts/pack-dist.mjs` 使用 `fflate`，会校验 `dist/index.html` 不再引用 `/src/main.ts`，并拒绝打包空的 / 不完整的 `dist/`。
   - **TapTap 特调包（V1.3.2）**：`npm run build:taptap && npm run pack:taptap` → `release/xinggu-yichu-<version>-taptap.zip`（Vite 输出到单独的 `dist-taptap/`，不影响普通 `dist/` 与 GitHub Pages）。`vite.config.ts` 在 `--mode taptap` 下把 `StationLink.vue` / `StationHint.vue` 别名到同目录的 `StationLink.taptap.vue` / `StationHint.taptap.vue` 空实现（声明同名 props、渲染空 `<span>`，不产生任何链接或说明文字）；工作区翻面卡、图鉴详情、试衣间「本套服装」清单改用这两个组件，`OutfitListRow.stationUrl` 已删除，`xingguangStation.ts` 不再被任何页面引用。产物里没有「星光小站」文案与外链规则，原有的查看详情 / 标记已拥有 / 搭配码 / 本套服装清单等操作照常。
@@ -105,8 +105,9 @@
 
 ## 测试与验证
 
-| 检查 | 结果（V1.3.4） |
+| 检查 | 结果（V1.3.5） |
 | --- | --- |
+| V1.3.5 新增验收 | `.research/filterbar-check.mjs` **26/26**：1440×900 默认上装页签顺序 大类→颜色→风格、无细分条；饰品页签顺序 大类→细分→颜色→风格；细分与颜色条的容器 padding / gap / flexWrap / alignItems、chip 高度 / 内边距 / 圆角 / 字号一致（同为 48px 高、924px 宽、30px chip、11px 内边距），细分无圆点（0 / 15）、7 个选项齐全，点「头饰」仍筛选生效；1280×800 顺序与单行样式一致、夜间正常；390×844 手机端细分条仍单行横滑（46px 高、504 / 356、chip 内边距 13px）、风格条隐藏、细分在颜色上方。回归：typecheck 通过；Vitest 13 文件 216 例；`v11.mjs` 120/120、`v12.mjs` 68/68、`v181-check.mjs` 56/56、`perf-check.mjs` 20/20、`theme-check.mjs` 24/24、`forcedark-check.mjs` 14/14、`backtop-check.mjs` 33/33、`backtop-far-check.mjs` 16/16、`tagfix-check.mjs` 通过、`pwa-check.mjs` 30/30、`taptap-check.mjs` 28/28；普通与 TapTap 构建通过，两份 zip 发布 |
 | V1.3.4 新增验收 | `.research/forcedark-check.mjs` 14/14：Chrome 带 `--force-dark-mode --enable-features=WebContentsForceDark`、系统深色上下文下，默认仍固定晨光，`color-scheme` 计算值 / inline 值为 `light only` 序列化且 meta 为 `only light`、`darkreader-lock` 存在；首页与工作区晨光截图像素对齐未开启强制深色的基线（平均差 0，无棕色压暗）；星夜与星夜基线一致；切回晨光、`auto` 随系统切换均正常。`.research/theme-check.mjs` 24/24（断言更新为 `only light`）；`npm run typecheck` 通过；Vitest 13 文件 216 例全绿；回归：`v11.mjs` 120/120、`v12.mjs` 68/68、`v181-check.mjs` 56/56、`perf-check.mjs` 20/20、`backtop-check.mjs` 33/33、`backtop-far-check.mjs` 16/16、`pwa-check.mjs` 30/30；普通与 TapTap 特调构建均通过，两份 zip 发布 |
 | V1.3.3 新增验收 | `.research/theme-check.mjs` 24/24：系统深色 + 无存储默认晨光；主题开关三按钮（晨光 / 星夜 / 跟随浏览器）与 44px 触控热区；显式 day / night 不受系统变化影响且刷新保持；`auto` 实时跟随 `prefers-color-scheme` 变化并跨刷新记忆；非法存储值回退固定晨光；手机 390 / 360 宽顶栏不溢出、无横向滚动。`.research/backtop-far-check.mjs` 16/16：桌面 / 手机 × 散件 / 图鉴四组「跳到最底部 → 点回到顶部 → scrollY < 2 → 按钮隐藏」，无 JS 错误。回归复跑：`backtop-check.mjs` 33/33、`backtop-far-check.mjs` 16/16、`perf-check.mjs` 20/20、`v11.mjs` 120/120、`v12.mjs` 68/68、`v181-check.mjs` 56/56、`pwa-check.mjs` 30/30（子路径构建）、`tagfix-check.mjs` 通过；`npm run typecheck` 通过；Vitest 13 文件 216 例全绿；普通与 TapTap 特调构建均通过 |
 | `npm run typecheck` | 通过（`vue-tsc --noEmit` 无输出） |
@@ -118,7 +119,7 @@
 | V1.3.2 新增验收 | `.research/taptap-check.mjs` 28/28：同一套流程分别跑普通 `dist/` 与 `dist-taptap/`（工作区翻面卡 / 图鉴详情 / 试衣间「本套服装」清单）——特调包三处均无外链、无「星光小站」文案、清单无说明行，原有操作齐全；普通包三处入口照常。`.research/backtop-check.mjs`（按钮显隐阈值、滚回顶部、不压手机 dock / 底栏 / 安全区、桌面与手机、夜间主题）；`.research/perf-check.mjs` 20/20（窄屏估算行高 239 校准后滚动不漂移）；`v11.mjs` 120/120、`v12.mjs` 68/68、`v181-check.mjs` 56/56 复跑全绿 |
 | 线上验证 | <https://mcharliedev.github.io/XingGuYiChu/>：首页渲染、730 条数据加载、manifest 可访问、Service Worker 激活并接管、断网刷新首页与工作区均可打开、无页面报错 |
 
-> `.research/` 是本地验收与研究脚本目录（未纳入版本库，`.gitignore` 已忽略）；`.github/workflows/deploy-pages.yml` 在 CI 中执行 typecheck、单元测试与生产构建。历次版本（V1.0 → V1.3.4）的详细验收记录、旧版行为与历史脚本见 [CHANGELOG](./CHANGELOG.md)。
+> `.research/` 是本地验收与研究脚本目录（未纳入版本库，`.gitignore` 已忽略）；`.github/workflows/deploy-pages.yml` 在 CI 中执行 typecheck、单元测试与生产构建。历次版本（V1.0 → V1.3.5）的详细验收记录、旧版行为与历史脚本见 [CHANGELOG](./CHANGELOG.md)。
 
 ## 已知限制与后续
 
